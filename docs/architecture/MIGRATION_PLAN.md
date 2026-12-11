@@ -13,14 +13,14 @@ Companions: [`AUDIT.md`](AUDIT.md) · [`TARGET_ARCHITECTURE.md`](TARGET_ARCHITEC
 |---|---|---|
 | 0 | Audit + this document set | ✅ Done 2026-12-11 (AUDIT / TARGET / MIGRATION) |
 | 1 | Rust foundation (isolated, independently startable) | ✅ Done — verified by Docker build + `cargo test` (6/6) + live smoke tests (see below) |
-| 2 | Database foundation (PostGIS geometry column + indexes) | ⬅ **Next** — design ready, not yet executed |
-| 3 | Places vertical slice (writes, auth, frontend switch) | Read slice ✅ parity-verified; writes/auth pending |
-| 4 | Geometry engine consolidation | Validator prototype ✅ (in skeleton); parity + topology pending |
-| 5 | Map Studio pipeline (revisions, conflicts, publish parity) | Not started |
-| 6 | Roads & buildings workflows | Not started |
-| 7 | Auth, reviews, ratings, media | Not started |
-| 8 | Routing helpers & integrations (OAuth vault, elevation proxy) | Not started |
-| 9 | Benchmarks & optimisation | Not started (baselines in AUDIT §8) |
+| 2 | Database foundation (PostGIS geometry column + indexes) | ✅ Done 2026-12-11 (see Phase 2 outcome below) |
+| 3 | Places vertical slice (writes, auth, frontend switch) | ✅ Done via parallel Rust work (Studio writes + JWT auth, commits `9c706b2`, `74398d7`) |
+| 4 | Geometry engine consolidation | Partial — Rust validator shipped; shared-fixture parity corpus + PostGIS topology checks still pending |
+| 5 | Map Studio pipeline | ✅ Done (commit `7d856c3`); RBAC permission gating added later |
+| 6 | Roads & buildings workflows | ✅ Done (`74398d7` phases 6–7) |
+| 7 | Auth, reviews, ratings, media | ✅ Done incl. media upload/submissions/moderation parity (`fafc362`, `17799df`); RBAC hardening on top |
+| 8 | Routing helpers & integrations (OAuth vault, elevation proxy) | Partial — community/media reads+writes done (8a–8c); OAuth vault + elevation proxy still Node-only |
+| 9 | Benchmarks & optimisation | Baseline measured + Node compression live; Rust compression coded but deploy blocked on parallel integrations WIP compile errors (see Phase 9 outcome) |
 | 10 | Retire Node backend | Gated (criteria below) — not started |
 
 ## Phase 1 — delivered & verified
@@ -59,7 +59,7 @@ the CI-verifiable path on this machine).
 
 **Rollback:** `docker compose stop rust-api` — Node/front-end untouched.
 
-## Phase 2 — database foundation (next)
+## Phase 2 — database foundation
 
 Goal: make spatial queries indexed without changing any API payload.
 
@@ -78,6 +78,21 @@ Goal: make spatial queries indexed without changing any API payload.
 
 Exit criteria: indexed bbox proven by `EXPLAIN`, counts identical,
 pg_dump restore rehearsed, rollback rehearsed on the scratch DB.
+
+**Phase 2 outcome (2026-12-11, executed):** migration scripts live in
+`docs/architecture/migrations/0002_features_geom.sql` /
+`0002_rollback.sql` and are embedded idempotently in both backends'
+`migrate()`. Backup taken first (`pg_dump`, 553 KB, kept outside the repo);
+pre-flight found 83 features / 0 invalid geometries. Live DB migrated:
+83/83 rows have `geom`, GiST + `(publish_state,kind,id)` indexes exist.
+`EXPLAIN`: old cast query = Seq Scan; new `ST_Intersects(geom, …)` =
+Index Scan using `features_geom_gist`. Rust bbox endpoint switched to
+`geom`; API counts match SQL exactly (small bbox 32, campus-wide 83) and
+Node's public feed is unchanged (83). Rollback rehearsed end-to-end on a
+scratch database (restore → migrate → rollback → 83 rows intact, column
+and indexes gone, scratch dropped). Note: with only hundreds of rows the
+index is a correctness/scalability foundation, not a measured speedup —
+Phase 9 owns timing claims.
 
 ## Phase 3 — places vertical slice (complete the slice)
 
@@ -160,6 +175,39 @@ wall-time on the 84-feature DB). Then optimise only indicted bottlenecks
 (likely candidates: Overture payload delivery, unbounded public feed,
 per-row JSONB casts — the last already addressed in Phase 2). Record
 before/after numbers in this document; no claim without a table.
+
+**Phase 9 outcome so far (2026-12-11, local compose stack, warm loopback):**
+
+| Measurement | Node | Rust |
+|---|---|---|
+| `GET health` median / p95 (25 samples) | 9.1 ms / 24.7 ms | 3.6 ms / 11.7 ms |
+| `GET /api/public/features` (44,198 B) median / p95 | 30.2 ms / 95.3 ms | 13.1 ms / 22.0 ms |
+| `GET /api/places?bbox=…` (Rust only) | — | 9.1 ms small bbox, 14.8 ms campus-wide |
+| Idle memory (`docker stats`) | 36.8 MiB | 8.8 MiB |
+
+DB scale test (scratch restore + 50,000 synthetic buildings, selective
+bbox, `EXPLAIN ANALYZE` ×3): old JSONB-cast query **1005–1686 ms**
+(parallel seq scan) vs indexed `geom` query **4.5–14 ms** — the Phase 2
+index is worth ~100× at 50k rows (at the real 83-row scale both are
+sub-ms-to-ms; the index is insurance for growth, already proven correct).
+
+GeoJSON parse (Node `JSON.parse`, median): `places` 1.5 ms,
+`campus_buildings` 39.5 ms, `overture_buildings` **191.6 ms for 4.7 MB** —
+first-load payload/parse of the static Overture file is the largest
+remaining front-door cost (gzip potential: 4.71 MB → 645 KB, −86%).
+
+Optimisation applied: **gzip compression** — public-features body
+44,198 B → 9,449 B potential (−79%). Node: `compression` middleware,
+verified live (9,293 B on the wire). Rust: `CompressionLayer`
+(feature `compression-gzip`) is in code but its deploy is currently
+blocked by compile errors in the parallel session's in-progress
+`routes/integrations.rs` (4 handler trait-bound errors + 1 unresolved
+import at time of writing); rebuild `rust-api` once that lands to activate.
+Remaining recommendations (not yet done): paginate/cap the unbounded
+public feed before feature counts grow into the thousands; serve/filter
+the Overture buildings payload server-side instead of shipping 4.7 MB
+static to every visitor; measure a WAN-side baseline before any
+production performance claim.
 
 ## Phase 10 — Retire Node (gated)
 

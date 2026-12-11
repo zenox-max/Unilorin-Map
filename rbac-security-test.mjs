@@ -15,7 +15,6 @@ const APIS = [
 const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL || "admin@unilorin.local";
 const ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD || "admin1234";
 const stamp = Date.now();
-const viewerEmail = `rbac-viewer-${stamp}@example.com`;
 const viewerPass = "rbac-test-pass-123";
 
 let failures = 0;
@@ -36,6 +35,7 @@ async function req(base, path, { method = "GET", token, body } = {}) {
 }
 
 for (const { name, base } of APIS) {
+  const viewerEmail = `rbac-viewer-${name.toLowerCase()}-${stamp}@example.com`; // shared DB: unique per API
   console.log(`\n=== ${name} (${base}) ===`);
   // 10. Public registration attempting role elevation must yield a viewer.
   const reg = await req(base, "/api/auth/register", {

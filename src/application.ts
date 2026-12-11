@@ -11,11 +11,12 @@ import {
   simplifyLine, smoothLine, squareRing, straightenLine, translatePoints, trimLine,
   type LngLat as GeoLngLat,
 } from "./modules/geometry-engine";
-import { createDefaultModel, cloneModel as cloneBuildingModel, type BuildingModel, type FootprintRings } from "./modules/building-models/types";
+import { createDefaultModel, cloneModel as cloneBuildingModel, validateModel as validateBuildingModel, type BuildingModel, type FootprintRings } from "./modules/building-models/types";
 import { buildingModelStore } from "./modules/building-models/store";
-import { validateModel as validateBuildingModel } from "./modules/building-models/procedural";
-import { BuildingModelMapLayer, type BuildingMapEntry } from "./modules/building-models/map-layer";
-import { BuildingModelEditor } from "./modules/building-models/editor";
+// Three.js-backed modules (map layer + editor) load lazily on first use so
+// the initial bundle does not carry the 3D stack — see ensureBuildingLayer().
+import type { BuildingModelMapLayer, BuildingMapEntry } from "./modules/building-models/map-layer";
+import type { BuildingModelEditor } from "./modules/building-models/editor";
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -40,6 +41,7 @@ type PlaceProps = {
   campus?: string;
   description?: string | null;
   photograph?: string | null;
+  photos?: string[];
   image?: string | null;
   sources?: string[];
   updated_at?: string;
@@ -1436,6 +1438,9 @@ locationBack.addEventListener("click", () => navigateBack());
 locationHero.append(locationBack, locationClose);
 const locationBody = document.createElement("div");
 locationBody.className = "location-panel__body";
+const locationPhotoStrip = document.createElement("div");
+locationPhotoStrip.className = "location-photos";
+locationPhotoStrip.hidden = true;
 const locationCategory = document.createElement("div");
 locationCategory.className = "location-panel__category";
 const locationTitle = document.createElement("h2");
@@ -1517,7 +1522,7 @@ locationInfoExtra.className = "place-info-extra";
 placeOverviewPanel.append(locationAboutTitle, locationAbout, locationOverviewInfo, locationNearbyHead, locationNearby);
 placeInformationPanel.append(locationMeta, locationInfoExtra);
 locationBody.append(locationCategory, locationTitle, locationSubtitle, locationRatingSummary, locationActions, locationTabs, placeOverviewPanel, placePhotosPanel, placeVideosPanel, placeReviewsPanel, placeInformationPanel);
-locationPanel.append(locationHero, locationBody);
+locationPanel.append(locationHero, locationPhotoStrip, locationBody);
 document.body.appendChild(locationPanel);
 let selectedCoordinates: [number, number] | null = null;
 let selectedPlace: Place | null = null;
@@ -1590,6 +1595,30 @@ function metaRow(label: string, value: string, valueClass = ""): HTMLDivElement 
   row.append(l, v);
   return row;
 }
+function renderLocationPhotoStrip(photos: string[]): void {
+  locationPhotoStrip.replaceChildren();
+  locationPhotoStrip.hidden = photos.length <= 1;
+  if (photos.length <= 1) return;
+  photos.forEach((url, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `location-photos__thumb${i === 0 ? " location-photos__thumb--active" : ""}`;
+    btn.setAttribute("aria-label", `Show photo ${i + 1} of ${photos.length}`);
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = "";
+    img.loading = "lazy";
+    btn.appendChild(img);
+    btn.addEventListener("click", () => {
+      locationHeroImg.src = url;
+      locationHeroImg.hidden = false;
+      locationHeroInitials.hidden = true;
+      for (const b of locationPhotoStrip.querySelectorAll(".location-photos__thumb")) b.classList.remove("location-photos__thumb--active");
+      btn.classList.add("location-photos__thumb--active");
+    });
+    locationPhotoStrip.appendChild(btn);
+  });
+}
 function showLocationDetails(pl: Place): void {
   const p = pl.properties;
   const coords = pl.geometry.type === "Point" && Array.isArray(pl.geometry.coordinates)
@@ -1603,7 +1632,11 @@ function showLocationDetails(pl: Place): void {
   locationSubtitle.textContent = `${categoryLabel(p.category)} · University of Ilorin`;
   locationHeroInitials.textContent = initialsOf(p.common_name);
   locationHeroCategory.textContent = categoryLabel(p.category);
-  const photoUrl = [p.photograph, p.image].find((u) => typeof u === "string" && /^(https?:\/\/|\/)/.test(u));
+  const photoList = [...new Set((Array.isArray(p.photos) ? p.photos : []).filter((u) => typeof u === "string" && /^(https?:\/\/|\/)/.test(u)))];
+  for (const u of [p.photograph, p.image]) {
+    if (typeof u === "string" && /^(https?:\/\/|\/)/.test(u) && !photoList.includes(u)) photoList.push(u);
+  }
+  const photoUrl = photoList[0];
   if (photoUrl) {
     locationHeroImg.src = photoUrl;
     locationHeroImg.hidden = false;
@@ -1612,6 +1645,7 @@ function showLocationDetails(pl: Place): void {
     locationHeroImg.removeAttribute("src");
   }
   locationHero.classList.toggle("location-panel__hero--has-photo", Boolean(photoUrl));
+  renderLocationPhotoStrip(photoList);
   locationHeroBadge.hidden = !/VERIFIED/i.test(p.status || "");
   locationHero.style.background = `linear-gradient(150deg, ${tileColorFor(p)} 0%, #171826 62%, #0d1526 100%)`;
   saveLocationButton.classList.remove("place-action--saved");
@@ -5855,9 +5889,8 @@ let studioPreview: StudioPreview | null = null;
 let vertexDragActive = false;
 let buildingModelsVisible = true;
 const BUILDING_LAYER_ID = "studio-building-models";
-const buildingLayer = new BuildingModelMapLayer(BUILDING_LAYER_ID, CAMPUS_CENTER, (debug) => {
-  (window as Window & { __UNILORIN_BUILDING_DEBUG__?: unknown }).__UNILORIN_BUILDING_DEBUG__ = debug;
-});
+let buildingLayer: BuildingModelMapLayer | null = null;
+let buildingLayerPromise: Promise<BuildingModelMapLayer> | null = null;
 let buildingEditor: BuildingModelEditor | null = null;
 const STUDIO_HIT_LAYERS = ["studio-poly-fill", "studio-lines-road", "studio-lines-road-covered", "studio-lines-path", "studio-lines-path-covered", "studio-lines-path-steps", "studio-lines-bridge", "studio-points"];
 function denyIfLocked(f: StudioFeature): boolean {
@@ -8293,17 +8326,29 @@ function derivedModelFor(id: string, name: string, levels: number | null | undef
 function modelForFeature(f: StudioFeature): BuildingModel {
   return cloneBuildingModel(buildingModelStore.get(f.id) ?? derivedModelFor(f.id, f.properties.name || f.id, f.properties.levels, f.properties.height_m, f.properties.category));
 }
-function ensureBuildingLayer(): void {
+async function ensureBuildingLayer(): Promise<BuildingModelMapLayer> {
+  if (!buildingLayerPromise) {
+    buildingLayerPromise = (async () => {
+      const { BuildingModelMapLayer: Ctor } = await import("./modules/building-models/map-layer");
+      buildingLayer = new Ctor(BUILDING_LAYER_ID, CAMPUS_CENTER, (debug) => {
+        (window as Window & { __UNILORIN_BUILDING_DEBUG__?: unknown }).__UNILORIN_BUILDING_DEBUG__ = debug;
+      });
+      return buildingLayer;
+    })();
+  }
+  const layer = await buildingLayerPromise;
   if (!map.getLayer(BUILDING_LAYER_ID)) {
     const beforeId = map.getStyle().layers?.find((l) => l.type === "symbol")?.id;
-    map.addLayer(buildingLayer, beforeId);
+    map.addLayer(layer, beforeId);
   }
-  (window as Window & { __UNILORIN_BUILDING_LAYER__?: BuildingModelMapLayer }).__UNILORIN_BUILDING_LAYER__ = buildingLayer;
+  (window as Window & { __UNILORIN_BUILDING_LAYER__?: BuildingModelMapLayer }).__UNILORIN_BUILDING_LAYER__ = layer;
+  return layer;
 }
 const NON_BUILDING_PLACE_CATS = new Set(["grounds", "residential_area", "parking", "water", "recreation", "venue", "covered_walkway", "transport", "entrance", "other"]);
-function syncBuildingModels(force = false): void {
+async function syncBuildingModels(force = false): Promise<void> {
   if (vertexDragActive) return;
-  try { ensureBuildingLayer(); } catch { return; }
+  let layer: BuildingModelMapLayer;
+  try { layer = await ensureBuildingLayer(); } catch { return; }
   const byId = new Map<string, BuildingMapEntry>();
   for (const pl of places) {
     const polys = polygonsOfPlaceGeometry(pl.geometry);
@@ -8339,10 +8384,10 @@ function syncBuildingModels(force = false): void {
     entries.sort((a, b) => (Number(b.modelled) - Number(a.modelled)) || (distOf(a) - distOf(b)));
     entries = entries.slice(0, MAX_RENDERED);
   }
-  buildingLayer.sync(entries);
-  if (force) buildingLayer.forceRebuild();
+  layer.sync(entries);
+  if (force) layer.forceRebuild();
 }
-function openBuildingEditor(): void {
+async function openBuildingEditor(): Promise<void> {
   const f = primaryStudioFeature();
   if (!f || f.kind !== "building" || footprintPolygonsOf(f).length === 0) {
     toast("Select a building footprint first, then open the 3D editor.");
@@ -8354,7 +8399,16 @@ function openBuildingEditor(): void {
   const host = studioEl.querySelector<HTMLElement>("#studioModelHost");
   if (!workspace || !host) return;
   workspace.hidden = false;
-  buildingEditor = new BuildingModelEditor(host, {
+  let EditorCtor: typeof import("./modules/building-models/editor").BuildingModelEditor;
+  try {
+    ({ BuildingModelEditor: EditorCtor } = await import("./modules/building-models/editor"));
+  } catch {
+    workspace.hidden = true;
+    toast("3D editor failed to load — check your connection and try again.");
+    return;
+  }
+  if (workspace.hidden) return; // closed while the editor chunk was loading
+  buildingEditor = new EditorCtor(host, {
     featureId: f.id,
     featureName: f.properties.name || f.id,
     footprint: footprintPolygonsOf(f)[0] ?? [],
@@ -9637,6 +9691,7 @@ function studioFeatureToPlace(f: StudioFeature): Place {
       review_note: p.description ?? null,
       description: p.description ?? null,
       photograph: p.photograph ?? null,
+      photos: Array.isArray(p.photos) ? (p.photos as string[]) : undefined,
       searchable: p.verification !== "rejected",
       centroid_lng: c[0],
       centroid_lat: c[1],
@@ -13081,7 +13136,7 @@ map.on("load", async () => {
   if (mapPreferences.terrain) setTerrain(true);
   await addOvertureBuildings(); // drawn first so named places sit on top
   try {
-    const res = await fetch("/places.geojson");
+    const res = await fetch("/places.geojson", { cache: "no-cache" });
     if (!res.ok) throw new Error(`places.geojson: HTTP ${res.status}`);
     const data = await res.json();
     places = data.features as Place[];
@@ -13089,17 +13144,26 @@ map.on("load", async () => {
     // { photograph?, description? } (real photos/descriptions added by the
     // project owner; safely ignored when absent or invalid).
     try {
-      const detRes = await fetch("/place-details.json");
+      const detRes = await fetch("/place-details.json", { cache: "no-cache" });
       if (detRes.ok) {
-        const details = (await detRes.json()) as Record<string, { photograph?: unknown; image?: unknown; description?: unknown }>;
+        const details = (await detRes.json()) as Record<string, { photograph?: unknown; image?: unknown; photos?: unknown; description?: unknown }>;
         if (details && typeof details === "object") {
           for (const f of places) {
             const d = details[f.properties.id];
             if (!d || typeof d !== "object") continue;
-            const photo = typeof d.photograph === "string" ? d.photograph : typeof d.image === "string" ? d.image : "";
-            if (photo) f.properties.photograph = photo;
+            const rawPhotos: unknown[] = [];
+            if (Array.isArray(d.photos)) rawPhotos.push(...d.photos);
+            if (typeof d.photograph === "string") rawPhotos.push(d.photograph);
+            else if (Array.isArray(d.photograph)) rawPhotos.push(...d.photograph);
+            if (typeof d.image === "string") rawPhotos.push(d.image);
+            const photoList = [...new Set(rawPhotos.filter((u): u is string => typeof u === "string" && /^(https?:\/\/|\/)/.test(u)))];
+            if (photoList.length > 0) {
+              f.properties.photos = photoList;
+              f.properties.photograph = photoList[0];
+            }
             if (typeof d.description === "string" && d.description.trim()) f.properties.description = d.description.trim();
           }
+          if (selectedPlace) showLocationDetails(selectedPlace);
         }
       }
     } catch {

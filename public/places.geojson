@@ -1,1 +1,5744 @@
-{"type":"FeatureCollection","name":"unilorin_places","features":[{"type":"Feature","properties":{"id":"uil-main-arafims-2-hostel","common_name":"Arafims 2 Hostel","osm_name":"ARAFIMS 2 HOSTEL","official_name":null,"aliases":[],"category":"hostel","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":5309,"centroid_lng":4.664391,"centroid_lat":8.480187,"status":"PROVISIONAL","needs_review":false,"review_note":"Name tidied from \"ARAFIMS 2 HOSTEL\".","searchable":true,"osm_refs":["way/1589195742"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6638856,8.4800023],[4.6642367,8.4797141],[4.664898,8.4803386],[4.6645244,8.4806711],[4.6638856,8.4800023]]]}},{"type":"Feature","properties":{"id":"uil-main-accounting-finance","common_name":"Accounting/Finance","osm_name":"Accounting/Finance","official_name":null,"aliases":[],"category":"department_building","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":579,"centroid_lng":4.674673,"centroid_lat":8.486454,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078465245"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6744812,8.4864784],[4.6745115,8.4863491],[4.6748664,8.4864323],[4.6748384,8.486557],[4.6744812,8.4864784]]]}},{"type":"Feature","properties":{"id":"uil-main-amphitheater","common_name":"Amphitheater","osm_name":"Amphitheater","official_name":null,"aliases":[],"category":"venue","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":420,"centroid_lng":4.674141,"centroid_lat":8.484722,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532847"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6740351,8.4846463],[4.6742312,8.4846232],[4.6742476,8.4847987],[4.6740491,8.4848172],[4.6740351,8.4846463]]]}},{"type":"Feature","properties":{"id":"uil-main-art-theater","common_name":"Art Theater","osm_name":"Art Theater","official_name":null,"aliases":[],"category":"venue","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1655,"centroid_lng":4.672943,"centroid_lat":8.484947,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1150915855"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6729685,8.4850406],[4.6729503,8.4851246],[4.6728805,8.4851441],[4.6728547,8.4851186],[4.6728122,8.4851396],[4.6727682,8.4851186],[4.6727257,8.4851156],[4.6726742,8.4849431],[4.6727075,8.484937],[4.6726802,8.4848995],[4.6727637,8.484883],[4.6727531,8.4848575],[4.6728259,8.4848365],[4.6728471,8.4848755],[4.672882,8.4848695],[4.6730125,8.4846999],[4.6731172,8.484769],[4.6731263,8.484808],[4.6731491,8.484832],[4.6731718,8.4848635],[4.6731885,8.484904],[4.6731976,8.4849626],[4.6731475,8.4850181],[4.6731202,8.4850796],[4.6729685,8.4850406]]]}},{"type":"Feature","properties":{"id":"uil-main-atlantic-heights-hostel-unilorin","common_name":"Atlantic Heights Hostel Unilorin","osm_name":"Atlantic Heights Hostel Unilorin","official_name":null,"aliases":[],"category":"hostel","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":0,"footprint_area_m2":null,"centroid_lng":4.669824,"centroid_lat":8.491924,"status":"PROVISIONAL","needs_review":true,"review_note":"Private hostel, point only (no footprint). Confirm its location.","searchable":true,"osm_refs":["node/6830966285"],"sources":["OSM"]},"geometry":{"type":"Point","coordinates":[4.6698242,8.4919241]}},{"type":"Feature","properties":{"id":"uil-main-block-1","common_name":"Block 1","osm_name":"Block 1","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":722,"centroid_lng":4.673929,"centroid_lat":8.480703,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532858"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6737365,8.4807924],[4.6737311,8.4807499],[4.6736641,8.4807539],[4.6736547,8.4806571],[4.6739176,8.4806266],[4.673931,8.4807101],[4.6740222,8.4807035],[4.6740208,8.4806571],[4.674281,8.4806319],[4.6742837,8.4807234],[4.6741898,8.4807314],[4.6741871,8.4806942],[4.6740342,8.4807101],[4.6740329,8.4807619],[4.6737365,8.4807924]]]}},{"type":"Feature","properties":{"id":"uil-main-block-10","common_name":"Block 10","osm_name":"Block 10","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1758,"centroid_lng":4.674676,"centroid_lat":8.484651,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532846"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6742779,8.48457],[4.6746072,8.48454],[4.6746142,8.4846347],[4.6747332,8.4846209],[4.6747286,8.4845654],[4.6751559,8.4845354],[4.6751699,8.484644],[4.6748453,8.4846786],[4.6748523,8.4847525],[4.6744507,8.4847987],[4.6744507,8.4847271],[4.6742919,8.4847386],[4.6742779,8.48457]]]}},{"type":"Feature","properties":{"id":"uil-main-block-2","common_name":"Block 2","osm_name":"Block 2","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1114,"centroid_lng":4.6739,"centroid_lat":8.481118,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532857"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6737151,8.4812527],[4.6736936,8.4810258],[4.6740825,8.4809781],[4.6741026,8.4812182],[4.6737151,8.4812527]]]}},{"type":"Feature","properties":{"id":"uil-main-block-3","common_name":"Block 3","osm_name":"Block 3","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1132,"centroid_lng":4.674289,"centroid_lat":8.481532,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532856"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6739457,8.4816201],[4.6739417,8.4815896],[4.6738746,8.4815975],[4.6738666,8.4814914],[4.6740691,8.4814636],[4.6740785,8.4815484],[4.6742649,8.4815339],[4.6742662,8.4814662],[4.6742877,8.4814649],[4.6742917,8.4814423],[4.6743923,8.481433],[4.6744057,8.4814529],[4.6744607,8.4814476],[4.6744634,8.4814264],[4.6746042,8.4814198],[4.674619,8.4816134],[4.6744084,8.4816307],[4.6744004,8.4815484],[4.674277,8.4815538],[4.6742756,8.4815909],[4.6739457,8.4816201]]]}},{"type":"Feature","properties":{"id":"uil-main-block-4","common_name":"Block 4","osm_name":"Block 4","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1089,"centroid_lng":4.674125,"centroid_lat":8.482009,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532855"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.673939,8.4821467],[4.6739229,8.4819159],[4.6743105,8.4818748],[4.6743306,8.4820989],[4.673939,8.4821467]]]}},{"type":"Feature","properties":{"id":"uil-main-block-5","common_name":"Block 5","osm_name":"Block 5","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1056,"centroid_lng":4.674309,"centroid_lat":8.482396,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532854"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6739739,8.4825035],[4.6739685,8.4823509],[4.6743561,8.4823098],[4.6743628,8.4823496],[4.6746914,8.4823231],[4.6746941,8.4824305],[4.6743561,8.482469],[4.6743534,8.4824027],[4.6741683,8.4824266],[4.6741737,8.4824849],[4.6739739,8.4825035]]]}},{"type":"Feature","properties":{"id":"uil-main-block-6","common_name":"Block 6","osm_name":"Block 6","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1183,"centroid_lng":4.674278,"centroid_lat":8.482829,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532852"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6738917,8.4829544],[4.6738855,8.4828386],[4.6739595,8.482834],[4.6739564,8.4827898],[4.6742014,8.4827593],[4.6742137,8.4828112],[4.674397,8.4827883],[4.6743908,8.4827106],[4.6745957,8.4826862],[4.6746111,8.4828751],[4.6742106,8.4829163],[4.6741998,8.4828355],[4.6740858,8.4828508],[4.6740889,8.4829315],[4.6738917,8.4829544]]]}},{"type":"Feature","properties":{"id":"uil-main-block-7","common_name":"Block 7","osm_name":"Block 7","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":3966,"centroid_lng":4.674486,"centroid_lat":8.483279,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532851"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6740365,8.4833917],[4.6740304,8.4832576],[4.6740196,8.4831357],[4.6742537,8.4831067],[4.674263,8.4831966],[4.6743569,8.4831875],[4.6743523,8.4830915],[4.6746697,8.483061],[4.6746805,8.4831418],[4.6747621,8.4831342],[4.674759,8.4830519],[4.6749192,8.4830367],[4.6749547,8.4834237],[4.6747852,8.4834359],[4.6747806,8.4833688],[4.674719,8.483378],[4.6747251,8.483448],[4.67436,8.4834785],[4.6743523,8.483413],[4.6742984,8.4834176],[4.6743077,8.4834861],[4.6740519,8.4835105],[4.6740365,8.4833917]]]}},{"type":"Feature","properties":{"id":"uil-main-block-8","common_name":"Block 8","osm_name":"Block 8","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1674,"centroid_lng":4.674548,"centroid_lat":8.483767,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532850"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6741026,8.483921],[4.6740933,8.4837779],[4.6743268,8.4837525],[4.6743174,8.4837017],[4.6747097,8.4836508],[4.6747167,8.4836901],[4.6748101,8.4836832],[4.6748008,8.4836508],[4.6750063,8.4836231],[4.6750366,8.4837663],[4.6745953,8.4838241],[4.6745906,8.4837732],[4.6744739,8.4837848],[4.6744762,8.4838864],[4.6741026,8.483921]]]}},{"type":"Feature","properties":{"id":"uil-main-block-9","common_name":"Block 9","osm_name":"Block 9","official_name":null,"aliases":[],"category":"academic_block","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1728,"centroid_lng":4.674334,"centroid_lat":8.484241,"status":"PROVISIONAL","needs_review":true,"review_note":"Generic name. Confirm which faculty or department uses this block, and any name students use.","searchable":true,"osm_refs":["way/1078532849"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6741288,8.484419],[4.6741031,8.4840957],[4.6745304,8.484061],[4.6745724,8.4843844],[4.6741288,8.484419]]]}},{"type":"Feature","properties":{"id":"uil-main-cis-lecture-theater","common_name":"CIS Lecture Theater","osm_name":"CIS Lecture Theater","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1985,"centroid_lng":4.674177,"centroid_lat":8.489651,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1079750387"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6739215,8.4895794],[4.6740232,8.4895413],[4.6742188,8.4893569],[4.6743713,8.4895154],[4.6743698,8.4897942],[4.6742142,8.4899374],[4.6740278,8.4897683],[4.6739277,8.4897424],[4.6739215,8.4895794]]]}},{"type":"Feature","properties":{"id":"uil-main-car-park","common_name":"Car Park","osm_name":"Car Park","official_name":null,"aliases":[],"category":"parking","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":4158,"centroid_lng":4.675265,"centroid_lat":8.486589,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532845"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.674986,8.4869717],[4.6751818,8.4860883],[4.6754661,8.4861308],[4.6754715,8.4866985],[4.6753857,8.4870486],[4.674986,8.4869717]]]}},{"type":"Feature","properties":{"id":"uil-main-ecn-psy","common_name":"ECN/PSY","osm_name":"ECN/PSY","official_name":null,"aliases":[],"category":"department_building","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":921,"centroid_lng":4.674692,"centroid_lat":8.486854,"status":"PROVISIONAL","needs_review":true,"review_note":"Abbreviation. Confirm which departments it houses.","searchable":true,"osm_refs":["way/1078465246"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6744205,8.4868641],[4.6744555,8.4867232],[4.6749622,8.4868433],[4.6749295,8.4869842],[4.6744205,8.4868641]]]}},{"type":"Feature","properties":{"id":"uil-main-faculty-toilet-1","common_name":"Faculty Toilet","osm_name":"Faculty Toilet","official_name":null,"aliases":[],"category":"utility","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":23,"centroid_lng":4.673745,"centroid_lat":8.486282,"status":"PROVISIONAL","needs_review":true,"review_note":"Small utility building; confirm. Not shown in search.","searchable":false,"osm_refs":["way/1150915852"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6737274,8.4863105],[4.6737292,8.4862534],[4.6737608,8.4862516],[4.6737599,8.4863123],[4.6737274,8.4863105]]]}},{"type":"Feature","properties":{"id":"uil-main-faculty-toilet-2","common_name":"Faculty Toilet","osm_name":"Faculty Toilet","official_name":null,"aliases":[],"category":"utility","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":23,"centroid_lng":4.673758,"centroid_lat":8.486146,"status":"PROVISIONAL","needs_review":true,"review_note":"Small utility building; confirm. Not shown in search.","searchable":false,"osm_refs":["way/1150915853"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6737383,8.4861699],[4.6737401,8.4861127],[4.6737717,8.486111],[4.6737708,8.4861716],[4.6737383,8.4861699]]]}},{"type":"Feature","properties":{"id":"uil-main-faculty-of-cis","common_name":"Faculty of CIS","osm_name":"Faculty of CIS","official_name":null,"aliases":[],"category":"faculty","campus":"main","levels":4,"height_est_m":12.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":2942,"centroid_lng":4.674451,"centroid_lat":8.488837,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1079750388"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6741803,8.4890522],[4.6742851,8.488528],[4.6747303,8.4886179],[4.6746009,8.4891573],[4.6741803,8.4890522]]]}},{"type":"Feature","properties":{"id":"uil-main-faculty-of-arts","common_name":"Faculty of Arts","osm_name":"Facultyof Arts","official_name":null,"aliases":[],"category":"faculty","campus":"main","levels":4,"height_est_m":12.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1499,"centroid_lng":4.67199,"centroid_lat":8.485489,"status":"PROVISIONAL","needs_review":false,"review_note":"Name tidied from \"Facultyof Arts\".","searchable":true,"osm_refs":["way/1150915854"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6722201,8.4857339],[4.6722354,8.4858474],[4.6721359,8.4858525],[4.6719445,8.4857112],[4.6718578,8.4856682],[4.6718221,8.4853881],[4.6718884,8.4853149],[4.6718399,8.4852695],[4.6718731,8.4852316],[4.6719241,8.4852417],[4.6719854,8.4851736],[4.6720951,8.4851433],[4.6721461,8.4852594],[4.6720925,8.4852972],[4.6719854,8.4854361],[4.6720109,8.4856405],[4.6721589,8.485749],[4.6722201,8.4857339]]]}},{"type":"Feature","properties":{"id":"uil-main-geography","common_name":"Geography","osm_name":"Geography","official_name":null,"aliases":[],"category":"department_building","campus":"main","levels":3,"height_est_m":9.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1061,"centroid_lng":4.674982,"centroid_lat":8.48651,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078465247"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6748524,8.4867717],[4.6748921,8.4865847],[4.6748571,8.4865708],[4.6748875,8.486423],[4.6749365,8.4864346],[4.6749879,8.4862267],[4.6751326,8.4862544],[4.6749832,8.4868018],[4.6748524,8.4867717]]]}},{"type":"Feature","properties":{"id":"uil-main-jaiz-bank","common_name":"Jaiz Bank","osm_name":"Jaiz Bank","official_name":null,"aliases":[],"category":"bank","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":451,"centroid_lng":4.673697,"centroid_lat":8.481602,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532867"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6738013,8.4816862],[4.6736116,8.4817141],[4.6735977,8.4815131],[4.6737781,8.4814915],[4.6738013,8.4816862]]]}},{"type":"Feature","properties":{"id":"uil-main-lh","common_name":"LH","osm_name":"LH","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":485,"centroid_lng":4.673979,"centroid_lat":8.486677,"status":"PROVISIONAL","needs_review":true,"review_note":"Abbreviation. Confirm full name and what it is.","searchable":true,"osm_refs":["way/1078465243"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6738157,8.4867048],[4.6738554,8.4865778],[4.6741426,8.486647],[4.6740982,8.4867787],[4.6738157,8.4867048]]]}},{"type":"Feature","properties":{"id":"uil-main-lt-1","common_name":"LT 1","osm_name":"LT 1","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":556,"centroid_lng":4.673441,"centroid_lat":8.481832,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532864"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6733301,8.4818905],[4.673322,8.481792],[4.673384,8.4817176],[4.6734613,8.4817025],[4.6735517,8.4817709],[4.6735598,8.4818674],[4.6735019,8.4819478],[4.6734064,8.4819548],[4.6733301,8.4818905]]]}},{"type":"Feature","properties":{"id":"uil-main-lt-2","common_name":"LT 2","osm_name":"LT 2","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":263,"centroid_lng":4.673515,"centroid_lat":8.482213,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532863"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6734379,8.4822011],[4.6734816,8.4821348],[4.6735558,8.4821237],[4.6735944,8.4821629],[4.6735863,8.4822403],[4.6735476,8.4822916],[4.6734867,8.4823067],[4.6734389,8.4822654],[4.6734379,8.4822011]]]}},{"type":"Feature","properties":{"id":"uil-main-lt-3","common_name":"LT 3","osm_name":"LT 3","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":257,"centroid_lng":4.673679,"centroid_lat":8.483803,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532862"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6735863,8.4837783],[4.6736411,8.4837281],[4.673695,8.483722],[4.6737682,8.4837824],[4.6737702,8.4838216],[4.6736991,8.4838919],[4.6736706,8.4838889],[4.6735852,8.4838135],[4.6735863,8.4837783]]]}},{"type":"Feature","properties":{"id":"uil-main-lt-4","common_name":"LT 4","osm_name":"LT 4","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":286,"centroid_lng":4.673695,"centroid_lat":8.484156,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532861"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6736086,8.4841432],[4.6736655,8.4840709],[4.6737255,8.4840699],[4.6737824,8.484106],[4.6737834,8.4841754],[4.6737143,8.4842408],[4.6736645,8.4842428],[4.6736066,8.4842026],[4.6736086,8.4841432]]]}},{"type":"Feature","properties":{"id":"uil-main-lagos-female-hostel","common_name":"Lagos Female Hostel","osm_name":"Lagos Female Hostel","official_name":null,"aliases":[],"category":"hostel","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":5,"footprint_area_m2":8201,"centroid_lng":4.670244,"centroid_lat":8.481489,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1150932913","way/1150932914","way/1150932915","way/1150932916","way/1150932917"],"sources":["OSM"]},"geometry":{"type":"MultiPolygon","coordinates":[[[[4.6698852,8.481068],[4.6699503,8.4807656],[4.6703455,8.4808488],[4.6702804,8.4811512],[4.670092,8.4811115],[4.6698852,8.481068]]],[[[4.6695603,8.4814621],[4.6696251,8.4811466],[4.6700252,8.4812271],[4.6699604,8.4815425],[4.6695603,8.4814621]]],[[[4.6696934,8.4819486],[4.6697643,8.4816336],[4.6701709,8.4817231],[4.6701001,8.4820381],[4.6696934,8.4819486]]],[[[4.670255,8.4819574],[4.6703393,8.481647],[4.6707219,8.4817486],[4.6706376,8.482059],[4.670255,8.4819574]]],[[[4.6705487,8.4815742],[4.6706067,8.4812311],[4.6710477,8.481304],[4.6709897,8.481647],[4.6705487,8.4815742]]]]}},{"type":"Feature","properties":{"id":"uil-main-lagos-male-hostel-1","common_name":"Lagos Male Hostel","osm_name":"Lagos Male Hostel","official_name":null,"aliases":[],"category":"hostel","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":6,"footprint_area_m2":9528,"centroid_lng":4.671569,"centroid_lat":8.480268,"status":"PROVISIONAL","needs_review":true,"review_note":"One footprint is tagged commercial (1 level); confirm what it is. Grouped as one hostel.","searchable":true,"osm_refs":["way/1079750390","way/1079750391","way/1079750392","way/1079750393","way/1079750394","way/1079750395"],"sources":["OSM"]},"geometry":{"type":"MultiPolygon","coordinates":[[[[4.6710931,8.4799862],[4.6711818,8.4796483],[4.6715814,8.479751],[4.6714927,8.4800888],[4.6710931,8.4799862]]],[[[4.6707522,8.4803603],[4.6708409,8.4800224],[4.6712405,8.4801251],[4.6711518,8.480463],[4.6707522,8.4803603]]],[[[4.6714783,8.4808684],[4.6715671,8.4805305],[4.6719667,8.4806332],[4.6718779,8.4809711],[4.6714783,8.4808684]]],[[[4.6717784,8.4804908],[4.6718672,8.4801529],[4.6722667,8.4802556],[4.672178,8.4805935],[4.6717784,8.4804908]]],[[[4.6716476,8.4799931],[4.6717364,8.4796552],[4.672136,8.4797579],[4.6720472,8.4800958],[4.6716476,8.4799931]]],[[[4.6711518,8.4808359],[4.6711137,8.4808166],[4.6711491,8.4807283],[4.6711766,8.4807256],[4.6711969,8.4806451],[4.6713119,8.4806582],[4.6712995,8.4807291],[4.6714491,8.480737],[4.671411,8.480863],[4.6713933,8.4808639],[4.6713694,8.4809304],[4.6712712,8.4809077],[4.6712633,8.4809339],[4.6711429,8.4809059],[4.6711518,8.4808359]]]]}},{"type":"Feature","properties":{"id":"uil-main-lagos-male-hostel-grounds-2","common_name":"Lagos Male Hostel (grounds)","osm_name":"Lagos Male Hostel","official_name":null,"aliases":[],"category":"grounds","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":18414,"centroid_lng":4.671573,"centroid_lat":8.480286,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":false,"osm_refs":["way/1079750396"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6707758,8.4800096],[4.6710453,8.4800511],[4.6711729,8.4796136],[4.671607,8.4796931],[4.6716394,8.4796086],[4.6722011,8.4796932],[4.6721032,8.4800275],[4.6721877,8.480176],[4.6723165,8.4802198],[4.6722789,8.4804506],[4.672181,8.4806191],[4.6720134,8.4806336],[4.6719986,8.4809202],[4.6717993,8.4810389],[4.6711312,8.4809106],[4.6711452,8.4808419],[4.6711014,8.4808211],[4.6711451,8.4807235],[4.6711722,8.4807224],[4.6711915,8.4806382],[4.6711366,8.4804765],[4.6706941,8.4803768],[4.6707758,8.4800096]]]}},{"type":"Feature","properties":{"id":"uil-main-lawee-business-concept","common_name":"Lawee Business Concept","osm_name":"Lawee Business Concept","official_name":null,"aliases":[],"category":"commercial","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":0,"footprint_area_m2":null,"centroid_lng":4.671492,"centroid_lat":8.479847,"status":"PROVISIONAL","needs_review":true,"review_note":"Point only. Private business; confirm it is still there.","searchable":true,"osm_refs":["node/13418577325"],"sources":["OSM"]},"geometry":{"type":"Point","coordinates":[4.6714918,8.4798468]}},{"type":"Feature","properties":{"id":"uil-main-lecture-rooms-lr","common_name":"Lecture Rooms (LR)","osm_name":"Lecture Rooms (LR)","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":905,"centroid_lng":4.67415,"centroid_lat":8.485941,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078465241"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.673947,8.4860005],[4.6739937,8.4857994],[4.6743495,8.4858859],[4.6743169,8.4860769],[4.673947,8.4860005]]]}},{"type":"Feature","properties":{"id":"uil-main-life-sciences-library","common_name":"Life Sciences Library","osm_name":"Life Sciences Library","official_name":null,"aliases":[],"category":"library","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":389,"centroid_lng":4.673791,"centroid_lat":8.482438,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532866"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6737181,8.4825432],[4.6736975,8.4823533],[4.6738701,8.4823368],[4.6738814,8.4825235],[4.6737181,8.4825432]]]}},{"type":"Feature","properties":{"id":"uil-main-mlr-6-7-8","common_name":"MLR (6,7&8)","osm_name":"MLR (6,7&8)","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":777,"centroid_lng":4.665984,"centroid_lat":8.480906,"status":"PROVISIONAL","needs_review":true,"review_note":"Abbreviation. Confirm what MLR stands for and which rooms 6, 7 and 8 are.","searchable":true,"osm_refs":["way/1589203507"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6658562,8.4810339],[4.6658749,8.4807653],[4.6661082,8.4807765],[4.6660952,8.4810468],[4.6658562,8.4810339]]]}},{"type":"Feature","properties":{"id":"uil-main-main-auditorium","common_name":"Main Auditorium","osm_name":"Main Auditorium","official_name":null,"aliases":[],"category":"auditorium","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1676,"centroid_lng":4.673691,"centroid_lat":8.479466,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1079418827"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6734128,8.479498],[4.6735514,8.4793121],[4.6737517,8.4792634],[4.6739674,8.4794218],[4.673727,8.4797083],[4.6734128,8.479498]]]}},{"type":"Feature","properties":{"id":"uil-main-market","common_name":"Market","osm_name":"Market","official_name":null,"aliases":[],"category":"commercial","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1862,"centroid_lng":4.667857,"centroid_lat":8.481132,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1150932911"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6676005,8.4812389],[4.6677401,8.4808824],[4.6681131,8.4810253],[4.6679734,8.4813818],[4.6676005,8.4812389]]]}},{"type":"Feature","properties":{"id":"uil-main-mega-standard","common_name":"Mega Standard","osm_name":"Mega Standard","official_name":null,"aliases":[],"category":"commercial","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":0,"footprint_area_m2":null,"centroid_lng":4.666873,"centroid_lat":8.483364,"status":"PROVISIONAL","needs_review":true,"review_note":"Point only. Tagged as a laundry; confirm it is still there.","searchable":true,"osm_refs":["node/13418653973"],"sources":["OSM"]},"geometry":{"type":"Point","coordinates":[4.6668732,8.483364]}},{"type":"Feature","properties":{"id":"uil-main-meteorological-enclosure","common_name":"Meteorological Enclosure","osm_name":"Meteorological Enclosure","official_name":null,"aliases":[],"category":"facility","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":421,"centroid_lng":4.675066,"centroid_lat":8.487271,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078465249"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6749528,8.4873399],[4.6750019,8.4871551],[4.675184,8.4872105],[4.675128,8.4873837],[4.6749528,8.4873399]]]}},{"type":"Feature","properties":{"id":"uil-main-nslt-i-new-science-lecture-theatre","common_name":"NSLT I (New Science Lecture Theatre)","osm_name":"NSLT I ( NEW SCIENCE LECTURE THEATRE)","official_name":null,"aliases":["NSLT I","New Science Lecture Theatre"],"category":"lecture_hall","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":1036,"centroid_lng":4.675955,"centroid_lat":8.480385,"status":"PROVISIONAL","needs_review":false,"review_note":"Name tidied from \"NSLT I ( NEW SCIENCE LECTURE THEATRE)\".","searchable":true,"osm_refs":["way/1589203580"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6757891,8.4805052],[4.6757524,8.4803936],[4.675837,8.4803601],[4.6758258,8.4802736],[4.6758935,8.4801926],[4.6760346,8.4802819],[4.6761107,8.4802596],[4.6761446,8.4804103],[4.6761192,8.4804326],[4.676091,8.4803992],[4.6760402,8.4805722],[4.6758963,8.4805275],[4.6758794,8.4804605],[4.6757891,8.4805052]]]}},{"type":"Feature","properties":{"id":"uil-main-pos-soc","common_name":"POS/SOC","osm_name":"POS/SOC","official_name":null,"aliases":[],"category":"department_building","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1012,"centroid_lng":4.674846,"centroid_lat":8.486099,"status":"PROVISIONAL","needs_review":true,"review_note":"Abbreviation. Confirm which departments it houses.","searchable":true,"osm_refs":["way/1078465244"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6745769,8.4860882],[4.6746143,8.4859611],[4.6751326,8.4860766],[4.6750953,8.4861967],[4.6749248,8.4861551],[4.6749015,8.4862429],[4.674738,8.4862152],[4.674752,8.4861297],[4.6745769,8.4860882]]]}},{"type":"Feature","properties":{"id":"uil-main-pyramid-hostel","common_name":"Pyramid Hostel","osm_name":"PYRAMID HOSTEL","official_name":null,"aliases":[],"category":"hostel","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":574,"centroid_lng":4.665976,"centroid_lat":8.48005,"status":"PROVISIONAL","needs_review":false,"review_note":"Name tidied from \"PYRAMID HOSTEL\".","searchable":true,"osm_refs":["way/1589203508"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6657311,8.4798697],[4.6657877,8.4798137],[4.6658565,8.47988],[4.665924,8.4799449],[4.6659856,8.4800043],[4.6660273,8.4800444],[4.666089,8.4801038],[4.6661651,8.4801771],[4.6662152,8.4802254],[4.6661501,8.4802842],[4.6660227,8.4801498],[4.6658953,8.4800238],[4.6657311,8.4798697]]]}},{"type":"Feature","properties":{"id":"uil-main-pavilion-1","common_name":"Pavilion","osm_name":"Pavilion","official_name":null,"aliases":[],"category":"recreation","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":214,"centroid_lng":4.675348,"centroid_lat":8.487133,"status":"PROVISIONAL","needs_review":true,"review_note":"Purpose unclear. Confirm what it is used for and what students call it.","searchable":true,"osm_refs":["way/1078465248"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6752657,8.4871828],[4.6753031,8.4870535],[4.6754268,8.4870812],[4.6753965,8.4872128],[4.6752657,8.4871828]]]}},{"type":"Feature","properties":{"id":"uil-main-pavilion-2","common_name":"Pavilion","osm_name":"Pavilion","official_name":null,"aliases":[],"category":"recreation","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":197,"centroid_lng":4.674797,"centroid_lat":8.489278,"status":"PROVISIONAL","needs_review":true,"review_note":"Purpose unclear. Confirm what it is used for and what students call it.","searchable":true,"osm_refs":["way/1079750389"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.674721,8.4893278],[4.6747535,8.4892011],[4.6748653,8.4892192],[4.674843,8.489358],[4.674721,8.4893278]]]}},{"type":"Feature","properties":{"id":"uil-main-seat-out","common_name":"Seat Out","osm_name":"SEAT OUT","official_name":null,"aliases":[],"category":"recreation","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":1581,"centroid_lng":4.669164,"centroid_lat":8.482828,"status":"PROVISIONAL","needs_review":true,"review_note":"Outdoor seating area. Confirm what it belongs to. Name tidied from \"SEAT OUT\".","searchable":true,"osm_refs":["way/1589203569"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6689779,8.4829584],[4.6689928,8.482627],[4.669352,8.4826675],[4.6693316,8.4830321],[4.668963,8.4829824],[4.6689779,8.4829584]]]}},{"type":"Feature","properties":{"id":"uil-main-sky-hostel","common_name":"Sky Hostel","osm_name":"SKY HOSTEL","official_name":null,"aliases":[],"category":"hostel","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":3069,"centroid_lng":4.664826,"centroid_lat":8.479856,"status":"PROVISIONAL","needs_review":false,"review_note":"Name tidied from \"SKY HOSTEL\".","searchable":true,"osm_refs":["way/1589203506"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6644347,8.4796586],[4.6646589,8.4794554],[4.6649727,8.4797806],[4.6652118,8.4800466],[4.6649877,8.480261],[4.6644347,8.4796586]]]}},{"type":"Feature","properties":{"id":"uil-main-slt","common_name":"SLT","osm_name":"SLT","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":727,"centroid_lng":4.675431,"centroid_lat":8.481909,"status":"PROVISIONAL","needs_review":true,"review_note":"Abbreviation. Confirm full name and what it is.","searchable":true,"osm_refs":["way/1436993844"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6755366,8.4818001],[4.6755795,8.4819593],[4.6754508,8.4820654],[4.6753274,8.4819964],[4.6752791,8.4818638],[4.6753542,8.4817736],[4.6755366,8.4818001]]]}},{"type":"Feature","properties":{"id":"uil-main-sslt","common_name":"SSLT","osm_name":"SSLT","official_name":null,"aliases":[],"category":"lecture_hall","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":727,"centroid_lng":4.674026,"centroid_lat":8.486284,"status":"PROVISIONAL","needs_review":true,"review_note":"Abbreviation. Confirm full name and what it is.","searchable":true,"osm_refs":["way/1078465242"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.673884,8.4863061],[4.6739043,8.4861955],[4.6739978,8.4861372],[4.6741299,8.4861895],[4.6741706,8.4862699],[4.674138,8.4863845],[4.674071,8.4864267],[4.6739327,8.4863905],[4.673884,8.4863061]]]}},{"type":"Feature","properties":{"id":"uil-main-sub","common_name":"SUB","osm_name":"SUB","official_name":null,"aliases":[],"category":"facility","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1541,"centroid_lng":4.667423,"centroid_lat":8.48256,"status":"PROVISIONAL","needs_review":true,"review_note":"Abbreviation. Confirm full name and what it is.","searchable":true,"osm_refs":["way/1150932912"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6673514,8.4824703],[4.6673363,8.4823584],[4.6673861,8.4823405],[4.6674268,8.4823346],[4.6674539,8.4823435],[4.6675097,8.4823525],[4.6675398,8.4823644],[4.6675805,8.4824151],[4.6676227,8.4824628],[4.6676348,8.4824941],[4.6676333,8.4825284],[4.6676318,8.4825836],[4.6676182,8.4826164],[4.6676001,8.4826447],[4.6675685,8.4826954],[4.6674901,8.4826671],[4.667475,8.4826984],[4.6673589,8.4827834],[4.6673016,8.482764],[4.6672594,8.4827371],[4.6672308,8.4827103],[4.6672067,8.4826775],[4.6671916,8.4826432],[4.6671826,8.4826119],[4.6673212,8.4824807],[4.6673514,8.4824703]]]}},{"type":"Feature","properties":{"id":"uil-main-school-clinic","common_name":"School Clinic","osm_name":"School Clinic","official_name":null,"aliases":[],"category":"health","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1635,"centroid_lng":4.669104,"centroid_lat":8.48346,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1150932919"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6689572,8.4836899],[4.6689595,8.4832285],[4.6692505,8.4832299],[4.6692482,8.4836913],[4.6689572,8.4836899]]]}},{"type":"Feature","properties":{"id":"uil-main-school-dental-clinic","common_name":"School Dental Clinic","osm_name":"School Dental Clinic","official_name":null,"aliases":[],"category":"health","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":368,"centroid_lng":4.669068,"centroid_lat":8.483983,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1150932918"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6689687,8.4840607],[4.6690258,8.4838645],[4.6691681,8.483905],[4.669111,8.4841012],[4.6689687,8.4840607]]]}},{"type":"Feature","properties":{"id":"uil-main-security","common_name":"Security","osm_name":"Security","official_name":null,"aliases":[],"category":"security","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":413,"centroid_lng":4.673513,"centroid_lat":8.480771,"status":"PROVISIONAL","needs_review":true,"review_note":"Confirm whether this is a security post, office or other.","searchable":true,"osm_refs":["way/1078532868"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6736075,8.4808582],[4.6734326,8.480876],[4.6734168,8.4806863],[4.6735918,8.4806641],[4.6736075,8.4808582]]]}},{"type":"Feature","properties":{"id":"uil-main-senate-area","common_name":"Senate Area","osm_name":"Senate Area","official_name":null,"aliases":[],"category":"grounds","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":16505,"centroid_lng":4.67349,"centroid_lat":8.479818,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1079418828"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6730985,8.4796465],[4.6731412,8.4796184],[4.6732062,8.4794395],[4.6735294,8.4789831],[4.6736717,8.4790353],[4.6736961,8.4791721],[4.6738485,8.4792826],[4.6740925,8.4792605],[4.6741189,8.4802959],[4.673755,8.4803],[4.6729298,8.4804889],[4.6728037,8.479926],[4.6727183,8.4796224],[4.6727631,8.4795701],[4.6730985,8.4796465]]]}},{"type":"Feature","properties":{"id":"uil-main-senate-building","common_name":"Senate Building","osm_name":"Senate BUilding","official_name":null,"aliases":[],"category":"administration","campus":"main","levels":6,"height_est_m":18.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":758,"centroid_lng":4.673827,"centroid_lat":8.480083,"status":"PROVISIONAL","needs_review":false,"review_note":"Name tidied from \"Senate BUilding\".","searchable":true,"osm_refs":["way/1079418826"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6736531,8.4801105],[4.673801,8.4799094],[4.6740043,8.4800557],[4.6738472,8.4802568],[4.6736531,8.4801105]]]}},{"type":"Feature","properties":{"id":"uil-main-shop-studio","common_name":"Shop/Studio","osm_name":"Shop/Studio","official_name":null,"aliases":[],"category":"commercial","campus":"main","levels":1,"height_est_m":3.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":424,"centroid_lng":4.673909,"centroid_lat":8.483326,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1078532865"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6738052,8.4832447],[4.6739905,8.4832199],[4.6740097,8.4834145],[4.6738294,8.483427],[4.6738052,8.4832447]]]}},{"type":"Feature","properties":{"id":"uil-main-takleema-hostel","common_name":"Takleema Hostel","osm_name":"TAKLEEMA HOSTEL","official_name":null,"aliases":[],"category":"hostel","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":3056,"centroid_lng":4.663985,"centroid_lat":8.479438,"status":"PROVISIONAL","needs_review":false,"review_note":"Name tidied from \"TAKLEEMA HOSTEL\".","searchable":true,"osm_refs":["way/1589195741"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6636391,8.4795738],[4.6636131,8.4795352],[4.6641042,8.479072],[4.6643579,8.4793197],[4.663883,8.4798054],[4.6636391,8.4795738]]]}},{"type":"Feature","properties":{"id":"uil-main-unilorin-lake","common_name":"Unilorin Lake","osm_name":"Unilorin Lake","official_name":null,"aliases":[],"category":"water","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":312231,"centroid_lng":4.66958,"centroid_lat":8.461482,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1482800402"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6683192,8.4665911],[4.6673456,8.4672494],[4.6668711,8.4674322],[4.6661193,8.4674079],[4.6659899,8.4671336],[4.665688,8.4671214],[4.6655524,8.4668776],[4.6654561,8.466819],[4.6655524,8.4666643],[4.665688,8.4666033],[4.6657619,8.4666765],[4.6660084,8.4667008],[4.6659653,8.466262],[4.6664706,8.4662559],[4.6668465,8.4659756],[4.6675305,8.4655184],[4.6678201,8.4649943],[4.6679926,8.4645737],[4.667968,8.4642507],[4.6684301,8.4633974],[4.669225,8.4628244],[4.6696872,8.4619955],[4.6698905,8.46177],[4.6699398,8.4610874],[4.6701802,8.4605998],[4.6705992,8.4598745],[4.6705684,8.4595148],[4.6701555,8.4591857],[4.6698536,8.4588749],[4.6695824,8.4585457],[4.6694654,8.4582958],[4.6692189,8.4581922],[4.6690094,8.4574547],[4.6691449,8.4571743],[4.6686643,8.4565526],[4.6685226,8.4562601],[4.6684055,8.455614],[4.6680974,8.4549496],[4.6681898,8.4540719],[4.6687752,8.4536757],[4.6694222,8.453499],[4.6696502,8.4544986],[4.6697611,8.455358],[4.6695763,8.4558639],[4.669909,8.4561077],[4.6700015,8.4571073],[4.6702911,8.4578082],[4.6707717,8.4582471],[4.6713879,8.4582166],[4.6716098,8.4583446],[4.6720658,8.4590943],[4.6720904,8.459588],[4.6718932,8.4599049],[4.6721767,8.4608314],[4.6723615,8.4612946],[4.6720103,8.4615567],[4.6714989,8.46241],[4.6711291,8.4629707],[4.6711538,8.463629],[4.6713818,8.4638728],[4.6712154,8.464013],[4.6713078,8.4641775],[4.6711045,8.4641105],[4.6708333,8.4638606],[4.6703404,8.4635985],[4.6701185,8.4635254],[4.6696687,8.4638179],[4.6692374,8.4642019],[4.6692066,8.464592],[4.6696749,8.4655916],[4.6699522,8.4658719],[4.6699953,8.4661828],[4.6704704,8.4659552],[4.6708942,8.4659578],[4.6710471,8.4661542],[4.6711061,8.4664433],[4.6707467,8.4666211],[4.670508,8.4667617],[4.6702237,8.4669792],[4.6698911,8.4669235],[4.6696121,8.4668519],[4.6693734,8.4667723],[4.6692983,8.4665415],[4.669136,8.4664049],[4.6690757,8.4661091],[4.6689308,8.4661024],[4.6688557,8.4661621],[4.6686036,8.4664433],[4.668432,8.4665362],[4.6683192,8.4665911]]]}},{"type":"Feature","properties":{"id":"uil-main-university-central-mosque","common_name":"University Central Mosque","osm_name":"University Central Mosque","official_name":null,"aliases":[],"category":"worship","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":4838,"centroid_lng":4.670967,"centroid_lat":8.477935,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1147907307"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6705387,8.478048],[4.6706932,8.4777594],[4.6708563,8.4775047],[4.671397,8.4778316],[4.6710923,8.4783621],[4.6705387,8.478048]]]}},{"type":"Feature","properties":{"id":"uil-main-university-library","common_name":"University Library","osm_name":"University Library","official_name":null,"aliases":[],"category":"library","campus":"main","levels":3,"height_est_m":9.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":3506,"centroid_lng":4.672456,"centroid_lat":8.483268,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/1150932920"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6722483,8.4836385],[4.6722569,8.4835878],[4.6722091,8.4835799],[4.6722247,8.4834878],[4.6722318,8.483446],[4.6722811,8.4834541],[4.6722892,8.4834065],[4.672359,8.483418],[4.6723862,8.483257],[4.6721226,8.4832351],[4.6720254,8.4831974],[4.6720412,8.4831037],[4.6720849,8.4831109],[4.6721019,8.4830105],[4.67235,8.4830515],[4.6723665,8.4829538],[4.6725082,8.4829772],[4.6725026,8.4830102],[4.6728938,8.4830748],[4.6728852,8.4831253],[4.6729454,8.4831352],[4.6729336,8.4832048],[4.6728699,8.4831943],[4.6728551,8.4832817],[4.6724808,8.4832198],[4.6724699,8.483284],[4.672446,8.4834258],[4.6725848,8.4834488],[4.6725763,8.4834988],[4.6726336,8.4835082],[4.6726119,8.4836366],[4.672553,8.4836269],[4.6725428,8.4836872],[4.6722483,8.4836385]]]}},{"type":"Feature","properties":{"id":"uil-main-university-senior-staff-quarters","common_name":"University Senior Staff Quarters","osm_name":"University Senior Staff Quarters","official_name":null,"aliases":[],"category":"residential_area","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":1062218,"centroid_lng":4.645756,"centroid_lat":8.466994,"status":"PROVISIONAL","needs_review":false,"review_note":null,"searchable":true,"osm_refs":["way/317431187"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6514724,8.4603176],[4.6516643,8.4623739],[4.6494894,8.4627218],[4.6514084,8.4669926],[4.650321,8.4678783],[4.6462271,8.4687641],[4.6460672,8.4699979],[4.6453315,8.4736358],[4.6454595,8.4758819],[4.6442121,8.4765146],[4.642613,8.4747114],[4.6413976,8.4730981],[4.6423571,8.4712949],[4.6421332,8.4681631],[4.6417174,8.4647149],[4.6421332,8.4629433],[4.6435405,8.4613299],[4.6456834,8.4617411],[4.6487538,8.461583],[4.6497453,8.4602543],[4.6514724,8.4603176]]]}},{"type":"Feature","properties":{"id":"uil-main-university-stadium","common_name":"University Stadium","osm_name":"University Stadium","official_name":null,"aliases":[],"category":"sports","campus":"main","levels":null,"height_est_m":null,"height_method":null,"footprint_count":1,"footprint_area_m2":20941,"centroid_lng":4.668697,"centroid_lat":8.474867,"status":"PROVISIONAL","needs_review":true,"review_note":"Outline is tagged as a grass football pitch. The wider stadium complex is not mapped as an area.","searchable":true,"osm_refs":["way/1081016298"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6679878,8.4752693],[4.6680522,8.4752693],[4.6681058,8.475317],[4.6681327,8.4753754],[4.6681756,8.4754603],[4.6682078,8.475524],[4.6682775,8.4756089],[4.668358,8.4756513],[4.6684545,8.4756778],[4.6685672,8.4756725],[4.6686637,8.4756513],[4.6687603,8.4756142],[4.6688354,8.4755717],[4.6689534,8.4756407],[4.6690285,8.4755929],[4.6690768,8.475524],[4.669109,8.475455],[4.6691626,8.4753595],[4.6691894,8.4752534],[4.6692324,8.4751632],[4.6692753,8.4750783],[4.6693236,8.4749881],[4.6693557,8.474882],[4.6693933,8.4747811],[4.6694255,8.4746909],[4.6694308,8.4746114],[4.6694416,8.4745371],[4.6693236,8.4745052],[4.6692967,8.4743991],[4.6692538,8.4742983],[4.6691894,8.4742081],[4.6691143,8.4741444],[4.6690285,8.474102],[4.6689373,8.4740808],[4.6688247,8.4740596],[4.6687496,8.4740596],[4.6686476,8.4740808],[4.6685672,8.4741179],[4.6684867,8.4741498],[4.668417,8.4741922],[4.6683633,8.4742506],[4.6682882,8.47424],[4.6682453,8.474293],[4.6682131,8.4743885],[4.6681648,8.474484],[4.6681273,8.4745689],[4.6680844,8.4746803],[4.6680307,8.4747971],[4.6679878,8.474882],[4.6679771,8.4749775],[4.6680576,8.475004],[4.6679878,8.4752693]]]}},{"type":"Feature","properties":{"id":"uil-main-walkway-1","common_name":"Walkway","osm_name":"Walkway","official_name":null,"aliases":[],"category":"covered_walkway","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":1526,"centroid_lng":4.674008,"centroid_lat":8.484025,"status":"PROVISIONAL","needs_review":true,"review_note":"Mapped as a 2-level building. Probably a covered walkway; confirm.","searchable":false,"osm_refs":["way/1078532848"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.674008,8.484643],[4.6739064,8.4834218],[4.6740097,8.4834145],[4.6741088,8.4846302],[4.674008,8.484643]]]}},{"type":"Feature","properties":{"id":"uil-main-walkway-2","common_name":"Walkway","osm_name":"Walkway","official_name":null,"aliases":[],"category":"covered_walkway","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":852,"centroid_lng":4.673776,"centroid_lat":8.48289,"status":"PROVISIONAL","needs_review":true,"review_note":"Mapped as a 2-level building. Probably a covered walkway; confirm.","searchable":false,"osm_refs":["way/1078532853"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6737707,8.4832494],[4.6736833,8.4825474],[4.6737181,8.4825432],[4.6737832,8.4825355],[4.6738673,8.4832363],[4.6738052,8.4832447],[4.6737707,8.4832494]]]}},{"type":"Feature","properties":{"id":"uil-main-walkway-3","common_name":"Walkway","osm_name":"Walkway","official_name":null,"aliases":[],"category":"covered_walkway","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":760,"centroid_lng":4.673785,"centroid_lat":8.482019,"status":"PROVISIONAL","needs_review":true,"review_note":"Mapped as a 2-level building. Probably a covered walkway; confirm.","searchable":false,"osm_refs":["way/1078532859"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6737662,8.4823467],[4.6737079,8.4817],[4.6738013,8.4816862],[4.6738631,8.4823375],[4.6737662,8.4823467]]]}},{"type":"Feature","properties":{"id":"uil-main-walkway-4","common_name":"Walkway","osm_name":"Walkway","official_name":null,"aliases":[],"category":"covered_walkway","campus":"main","levels":2,"height_est_m":6.0,"height_method":"assumed 3.0 m per level; not measured","footprint_count":1,"footprint_area_m2":786,"centroid_lng":4.673587,"centroid_lat":8.481184,"status":"PROVISIONAL","needs_review":true,"review_note":"Mapped as a 2-level building. Probably a covered walkway; confirm.","searchable":false,"osm_refs":["way/1078532860"],"sources":["OSM"]},"geometry":{"type":"Polygon","coordinates":[[[4.6735701,8.4815164],[4.6735059,8.4808686],[4.6736075,8.4808582],[4.6736658,8.4815049],[4.6735977,8.4815131],[4.6735701,8.4815164]]]}}]}
+{
+ "type": "FeatureCollection",
+ "name": "unilorin_places",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-arafims-2-hostel",
+    "common_name": "Arafims 2 Hostel",
+    "osm_name": "ARAFIMS 2 HOSTEL",
+    "official_name": null,
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 5309,
+    "centroid_lng": 4.664391,
+    "centroid_lat": 8.480187,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": "Name tidied from \"ARAFIMS 2 HOSTEL\".",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589195742"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6638856,
+       8.4800023
+      ],
+      [
+       4.6642367,
+       8.4797141
+      ],
+      [
+       4.664898,
+       8.4803386
+      ],
+      [
+       4.6645244,
+       8.4806711
+      ],
+      [
+       4.6638856,
+       8.4800023
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-accounting-finance",
+    "common_name": "Accounting/Finance",
+    "osm_name": "Accounting/Finance",
+    "official_name": null,
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 579,
+    "centroid_lng": 4.674673,
+    "centroid_lat": 8.486454,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465245"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6744812,
+       8.4864784
+      ],
+      [
+       4.6745115,
+       8.4863491
+      ],
+      [
+       4.6748664,
+       8.4864323
+      ],
+      [
+       4.6748384,
+       8.486557
+      ],
+      [
+       4.6744812,
+       8.4864784
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-amphitheater",
+    "common_name": "Amphitheater",
+    "osm_name": "Amphitheater",
+    "official_name": null,
+    "aliases": [],
+    "category": "venue",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 420,
+    "centroid_lng": 4.674141,
+    "centroid_lat": 8.484722,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532847"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6740351,
+       8.4846463
+      ],
+      [
+       4.6742312,
+       8.4846232
+      ],
+      [
+       4.6742476,
+       8.4847987
+      ],
+      [
+       4.6740491,
+       8.4848172
+      ],
+      [
+       4.6740351,
+       8.4846463
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-art-theater",
+    "common_name": "Art Theater",
+    "osm_name": "Art Theater",
+    "official_name": null,
+    "aliases": [],
+    "category": "venue",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1655,
+    "centroid_lng": 4.672943,
+    "centroid_lat": 8.484947,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1150915855"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6729685,
+       8.4850406
+      ],
+      [
+       4.6729503,
+       8.4851246
+      ],
+      [
+       4.6728805,
+       8.4851441
+      ],
+      [
+       4.6728547,
+       8.4851186
+      ],
+      [
+       4.6728122,
+       8.4851396
+      ],
+      [
+       4.6727682,
+       8.4851186
+      ],
+      [
+       4.6727257,
+       8.4851156
+      ],
+      [
+       4.6726742,
+       8.4849431
+      ],
+      [
+       4.6727075,
+       8.484937
+      ],
+      [
+       4.6726802,
+       8.4848995
+      ],
+      [
+       4.6727637,
+       8.484883
+      ],
+      [
+       4.6727531,
+       8.4848575
+      ],
+      [
+       4.6728259,
+       8.4848365
+      ],
+      [
+       4.6728471,
+       8.4848755
+      ],
+      [
+       4.672882,
+       8.4848695
+      ],
+      [
+       4.6730125,
+       8.4846999
+      ],
+      [
+       4.6731172,
+       8.484769
+      ],
+      [
+       4.6731263,
+       8.484808
+      ],
+      [
+       4.6731491,
+       8.484832
+      ],
+      [
+       4.6731718,
+       8.4848635
+      ],
+      [
+       4.6731885,
+       8.484904
+      ],
+      [
+       4.6731976,
+       8.4849626
+      ],
+      [
+       4.6731475,
+       8.4850181
+      ],
+      [
+       4.6731202,
+       8.4850796
+      ],
+      [
+       4.6729685,
+       8.4850406
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-atlantic-heights-hostel-unilorin",
+    "common_name": "Atlantic Heights Hostel Unilorin",
+    "osm_name": "Atlantic Heights Hostel Unilorin",
+    "official_name": null,
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.669824,
+    "centroid_lat": 8.491924,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Private hostel, point only (no footprint). Confirm its location.",
+    "searchable": true,
+    "osm_refs": [
+     "node/6830966285"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6698242,
+     8.4919241
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-1",
+    "common_name": "Block 1",
+    "osm_name": "Block 1",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 722,
+    "centroid_lng": 4.673929,
+    "centroid_lat": 8.480703,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532858"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6737365,
+       8.4807924
+      ],
+      [
+       4.6737311,
+       8.4807499
+      ],
+      [
+       4.6736641,
+       8.4807539
+      ],
+      [
+       4.6736547,
+       8.4806571
+      ],
+      [
+       4.6739176,
+       8.4806266
+      ],
+      [
+       4.673931,
+       8.4807101
+      ],
+      [
+       4.6740222,
+       8.4807035
+      ],
+      [
+       4.6740208,
+       8.4806571
+      ],
+      [
+       4.674281,
+       8.4806319
+      ],
+      [
+       4.6742837,
+       8.4807234
+      ],
+      [
+       4.6741898,
+       8.4807314
+      ],
+      [
+       4.6741871,
+       8.4806942
+      ],
+      [
+       4.6740342,
+       8.4807101
+      ],
+      [
+       4.6740329,
+       8.4807619
+      ],
+      [
+       4.6737365,
+       8.4807924
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-10",
+    "common_name": "Block 10",
+    "osm_name": "Block 10",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1758,
+    "centroid_lng": 4.674676,
+    "centroid_lat": 8.484651,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532846"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6742779,
+       8.48457
+      ],
+      [
+       4.6746072,
+       8.48454
+      ],
+      [
+       4.6746142,
+       8.4846347
+      ],
+      [
+       4.6747332,
+       8.4846209
+      ],
+      [
+       4.6747286,
+       8.4845654
+      ],
+      [
+       4.6751559,
+       8.4845354
+      ],
+      [
+       4.6751699,
+       8.484644
+      ],
+      [
+       4.6748453,
+       8.4846786
+      ],
+      [
+       4.6748523,
+       8.4847525
+      ],
+      [
+       4.6744507,
+       8.4847987
+      ],
+      [
+       4.6744507,
+       8.4847271
+      ],
+      [
+       4.6742919,
+       8.4847386
+      ],
+      [
+       4.6742779,
+       8.48457
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-2",
+    "common_name": "Block 2",
+    "osm_name": "Block 2",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1114,
+    "centroid_lng": 4.6739,
+    "centroid_lat": 8.481118,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532857"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6737151,
+       8.4812527
+      ],
+      [
+       4.6736936,
+       8.4810258
+      ],
+      [
+       4.6740825,
+       8.4809781
+      ],
+      [
+       4.6741026,
+       8.4812182
+      ],
+      [
+       4.6737151,
+       8.4812527
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-3",
+    "common_name": "Block 3",
+    "osm_name": "Block 3",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1132,
+    "centroid_lng": 4.674289,
+    "centroid_lat": 8.481532,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532856"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6739457,
+       8.4816201
+      ],
+      [
+       4.6739417,
+       8.4815896
+      ],
+      [
+       4.6738746,
+       8.4815975
+      ],
+      [
+       4.6738666,
+       8.4814914
+      ],
+      [
+       4.6740691,
+       8.4814636
+      ],
+      [
+       4.6740785,
+       8.4815484
+      ],
+      [
+       4.6742649,
+       8.4815339
+      ],
+      [
+       4.6742662,
+       8.4814662
+      ],
+      [
+       4.6742877,
+       8.4814649
+      ],
+      [
+       4.6742917,
+       8.4814423
+      ],
+      [
+       4.6743923,
+       8.481433
+      ],
+      [
+       4.6744057,
+       8.4814529
+      ],
+      [
+       4.6744607,
+       8.4814476
+      ],
+      [
+       4.6744634,
+       8.4814264
+      ],
+      [
+       4.6746042,
+       8.4814198
+      ],
+      [
+       4.674619,
+       8.4816134
+      ],
+      [
+       4.6744084,
+       8.4816307
+      ],
+      [
+       4.6744004,
+       8.4815484
+      ],
+      [
+       4.674277,
+       8.4815538
+      ],
+      [
+       4.6742756,
+       8.4815909
+      ],
+      [
+       4.6739457,
+       8.4816201
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-4",
+    "common_name": "Block 4",
+    "osm_name": "Block 4",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1089,
+    "centroid_lng": 4.674125,
+    "centroid_lat": 8.482009,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532855"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.673939,
+       8.4821467
+      ],
+      [
+       4.6739229,
+       8.4819159
+      ],
+      [
+       4.6743105,
+       8.4818748
+      ],
+      [
+       4.6743306,
+       8.4820989
+      ],
+      [
+       4.673939,
+       8.4821467
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-5",
+    "common_name": "Block 5",
+    "osm_name": "Block 5",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1056,
+    "centroid_lng": 4.674309,
+    "centroid_lat": 8.482396,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532854"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6739739,
+       8.4825035
+      ],
+      [
+       4.6739685,
+       8.4823509
+      ],
+      [
+       4.6743561,
+       8.4823098
+      ],
+      [
+       4.6743628,
+       8.4823496
+      ],
+      [
+       4.6746914,
+       8.4823231
+      ],
+      [
+       4.6746941,
+       8.4824305
+      ],
+      [
+       4.6743561,
+       8.482469
+      ],
+      [
+       4.6743534,
+       8.4824027
+      ],
+      [
+       4.6741683,
+       8.4824266
+      ],
+      [
+       4.6741737,
+       8.4824849
+      ],
+      [
+       4.6739739,
+       8.4825035
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-6",
+    "common_name": "Block 6",
+    "osm_name": "Block 6",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1183,
+    "centroid_lng": 4.674278,
+    "centroid_lat": 8.482829,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532852"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6738917,
+       8.4829544
+      ],
+      [
+       4.6738855,
+       8.4828386
+      ],
+      [
+       4.6739595,
+       8.482834
+      ],
+      [
+       4.6739564,
+       8.4827898
+      ],
+      [
+       4.6742014,
+       8.4827593
+      ],
+      [
+       4.6742137,
+       8.4828112
+      ],
+      [
+       4.674397,
+       8.4827883
+      ],
+      [
+       4.6743908,
+       8.4827106
+      ],
+      [
+       4.6745957,
+       8.4826862
+      ],
+      [
+       4.6746111,
+       8.4828751
+      ],
+      [
+       4.6742106,
+       8.4829163
+      ],
+      [
+       4.6741998,
+       8.4828355
+      ],
+      [
+       4.6740858,
+       8.4828508
+      ],
+      [
+       4.6740889,
+       8.4829315
+      ],
+      [
+       4.6738917,
+       8.4829544
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-7",
+    "common_name": "Block 7",
+    "osm_name": "Block 7",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 3966,
+    "centroid_lng": 4.674486,
+    "centroid_lat": 8.483279,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532851"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6740365,
+       8.4833917
+      ],
+      [
+       4.6740304,
+       8.4832576
+      ],
+      [
+       4.6740196,
+       8.4831357
+      ],
+      [
+       4.6742537,
+       8.4831067
+      ],
+      [
+       4.674263,
+       8.4831966
+      ],
+      [
+       4.6743569,
+       8.4831875
+      ],
+      [
+       4.6743523,
+       8.4830915
+      ],
+      [
+       4.6746697,
+       8.483061
+      ],
+      [
+       4.6746805,
+       8.4831418
+      ],
+      [
+       4.6747621,
+       8.4831342
+      ],
+      [
+       4.674759,
+       8.4830519
+      ],
+      [
+       4.6749192,
+       8.4830367
+      ],
+      [
+       4.6749547,
+       8.4834237
+      ],
+      [
+       4.6747852,
+       8.4834359
+      ],
+      [
+       4.6747806,
+       8.4833688
+      ],
+      [
+       4.674719,
+       8.483378
+      ],
+      [
+       4.6747251,
+       8.483448
+      ],
+      [
+       4.67436,
+       8.4834785
+      ],
+      [
+       4.6743523,
+       8.483413
+      ],
+      [
+       4.6742984,
+       8.4834176
+      ],
+      [
+       4.6743077,
+       8.4834861
+      ],
+      [
+       4.6740519,
+       8.4835105
+      ],
+      [
+       4.6740365,
+       8.4833917
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-8",
+    "common_name": "Block 8",
+    "osm_name": "Block 8",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1674,
+    "centroid_lng": 4.674548,
+    "centroid_lat": 8.483767,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532850"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6741026,
+       8.483921
+      ],
+      [
+       4.6740933,
+       8.4837779
+      ],
+      [
+       4.6743268,
+       8.4837525
+      ],
+      [
+       4.6743174,
+       8.4837017
+      ],
+      [
+       4.6747097,
+       8.4836508
+      ],
+      [
+       4.6747167,
+       8.4836901
+      ],
+      [
+       4.6748101,
+       8.4836832
+      ],
+      [
+       4.6748008,
+       8.4836508
+      ],
+      [
+       4.6750063,
+       8.4836231
+      ],
+      [
+       4.6750366,
+       8.4837663
+      ],
+      [
+       4.6745953,
+       8.4838241
+      ],
+      [
+       4.6745906,
+       8.4837732
+      ],
+      [
+       4.6744739,
+       8.4837848
+      ],
+      [
+       4.6744762,
+       8.4838864
+      ],
+      [
+       4.6741026,
+       8.483921
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-block-9",
+    "common_name": "Block 9",
+    "osm_name": "Block 9",
+    "official_name": null,
+    "aliases": [],
+    "category": "academic_block",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1728,
+    "centroid_lng": 4.674334,
+    "centroid_lat": 8.484241,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532849"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6741288,
+       8.484419
+      ],
+      [
+       4.6741031,
+       8.4840957
+      ],
+      [
+       4.6745304,
+       8.484061
+      ],
+      [
+       4.6745724,
+       8.4843844
+      ],
+      [
+       4.6741288,
+       8.484419
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-cis-lecture-theater",
+    "common_name": "CIS Lecture Theater",
+    "osm_name": "CIS Lecture Theater",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1985,
+    "centroid_lng": 4.674177,
+    "centroid_lat": 8.489651,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1079750387"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6739215,
+       8.4895794
+      ],
+      [
+       4.6740232,
+       8.4895413
+      ],
+      [
+       4.6742188,
+       8.4893569
+      ],
+      [
+       4.6743713,
+       8.4895154
+      ],
+      [
+       4.6743698,
+       8.4897942
+      ],
+      [
+       4.6742142,
+       8.4899374
+      ],
+      [
+       4.6740278,
+       8.4897683
+      ],
+      [
+       4.6739277,
+       8.4897424
+      ],
+      [
+       4.6739215,
+       8.4895794
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-car-park",
+    "common_name": "Car Park",
+    "osm_name": "Car Park",
+    "official_name": null,
+    "aliases": [],
+    "category": "parking",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 4158,
+    "centroid_lng": 4.675265,
+    "centroid_lat": 8.486589,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532845"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.674986,
+       8.4869717
+      ],
+      [
+       4.6751818,
+       8.4860883
+      ],
+      [
+       4.6754661,
+       8.4861308
+      ],
+      [
+       4.6754715,
+       8.4866985
+      ],
+      [
+       4.6753857,
+       8.4870486
+      ],
+      [
+       4.674986,
+       8.4869717
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-ecn-psy",
+    "common_name": "ECN/PSY",
+    "osm_name": "ECN/PSY",
+    "official_name": null,
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 921,
+    "centroid_lng": 4.674692,
+    "centroid_lat": 8.486854,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Abbreviation. Confirm which departments it houses.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465246"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6744205,
+       8.4868641
+      ],
+      [
+       4.6744555,
+       8.4867232
+      ],
+      [
+       4.6749622,
+       8.4868433
+      ],
+      [
+       4.6749295,
+       8.4869842
+      ],
+      [
+       4.6744205,
+       8.4868641
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-toilet-1",
+    "common_name": "Faculty Toilet",
+    "osm_name": "Faculty Toilet",
+    "official_name": null,
+    "aliases": [],
+    "category": "utility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 23,
+    "centroid_lng": 4.673745,
+    "centroid_lat": 8.486282,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Small utility building; confirm. Not shown in search.",
+    "searchable": false,
+    "osm_refs": [
+     "way/1150915852"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6737274,
+       8.4863105
+      ],
+      [
+       4.6737292,
+       8.4862534
+      ],
+      [
+       4.6737608,
+       8.4862516
+      ],
+      [
+       4.6737599,
+       8.4863123
+      ],
+      [
+       4.6737274,
+       8.4863105
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-toilet-2",
+    "common_name": "Faculty Toilet",
+    "osm_name": "Faculty Toilet",
+    "official_name": null,
+    "aliases": [],
+    "category": "utility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 23,
+    "centroid_lng": 4.673758,
+    "centroid_lat": 8.486146,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Small utility building; confirm. Not shown in search.",
+    "searchable": false,
+    "osm_refs": [
+     "way/1150915853"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6737383,
+       8.4861699
+      ],
+      [
+       4.6737401,
+       8.4861127
+      ],
+      [
+       4.6737717,
+       8.486111
+      ],
+      [
+       4.6737708,
+       8.4861716
+      ],
+      [
+       4.6737383,
+       8.4861699
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-cis",
+    "common_name": "Faculty of CIS",
+    "osm_name": "Faculty of CIS",
+    "official_name": null,
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 4,
+    "height_est_m": 12.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 2942,
+    "centroid_lng": 4.674451,
+    "centroid_lat": 8.488837,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1079750388"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6741803,
+       8.4890522
+      ],
+      [
+       4.6742851,
+       8.488528
+      ],
+      [
+       4.6747303,
+       8.4886179
+      ],
+      [
+       4.6746009,
+       8.4891573
+      ],
+      [
+       4.6741803,
+       8.4890522
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-arts",
+    "common_name": "Faculty of Arts",
+    "osm_name": "Facultyof Arts",
+    "official_name": null,
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 4,
+    "height_est_m": 12.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1499,
+    "centroid_lng": 4.67199,
+    "centroid_lat": 8.485489,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": "Name tidied from \"Facultyof Arts\".",
+    "searchable": true,
+    "osm_refs": [
+     "way/1150915854"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6722201,
+       8.4857339
+      ],
+      [
+       4.6722354,
+       8.4858474
+      ],
+      [
+       4.6721359,
+       8.4858525
+      ],
+      [
+       4.6719445,
+       8.4857112
+      ],
+      [
+       4.6718578,
+       8.4856682
+      ],
+      [
+       4.6718221,
+       8.4853881
+      ],
+      [
+       4.6718884,
+       8.4853149
+      ],
+      [
+       4.6718399,
+       8.4852695
+      ],
+      [
+       4.6718731,
+       8.4852316
+      ],
+      [
+       4.6719241,
+       8.4852417
+      ],
+      [
+       4.6719854,
+       8.4851736
+      ],
+      [
+       4.6720951,
+       8.4851433
+      ],
+      [
+       4.6721461,
+       8.4852594
+      ],
+      [
+       4.6720925,
+       8.4852972
+      ],
+      [
+       4.6719854,
+       8.4854361
+      ],
+      [
+       4.6720109,
+       8.4856405
+      ],
+      [
+       4.6721589,
+       8.485749
+      ],
+      [
+       4.6722201,
+       8.4857339
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-geography",
+    "common_name": "Geography",
+    "osm_name": "Geography",
+    "official_name": null,
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 3,
+    "height_est_m": 9.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1061,
+    "centroid_lng": 4.674982,
+    "centroid_lat": 8.48651,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465247"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6748524,
+       8.4867717
+      ],
+      [
+       4.6748921,
+       8.4865847
+      ],
+      [
+       4.6748571,
+       8.4865708
+      ],
+      [
+       4.6748875,
+       8.486423
+      ],
+      [
+       4.6749365,
+       8.4864346
+      ],
+      [
+       4.6749879,
+       8.4862267
+      ],
+      [
+       4.6751326,
+       8.4862544
+      ],
+      [
+       4.6749832,
+       8.4868018
+      ],
+      [
+       4.6748524,
+       8.4867717
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-jaiz-bank",
+    "common_name": "Jaiz Bank",
+    "osm_name": "Jaiz Bank",
+    "official_name": null,
+    "aliases": [],
+    "category": "bank",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 451,
+    "centroid_lng": 4.673697,
+    "centroid_lat": 8.481602,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532867"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6738013,
+       8.4816862
+      ],
+      [
+       4.6736116,
+       8.4817141
+      ],
+      [
+       4.6735977,
+       8.4815131
+      ],
+      [
+       4.6737781,
+       8.4814915
+      ],
+      [
+       4.6738013,
+       8.4816862
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lh",
+    "common_name": "LH",
+    "osm_name": "LH",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 485,
+    "centroid_lng": 4.673979,
+    "centroid_lat": 8.486677,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Abbreviation. Confirm full name and what it is.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465243"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6738157,
+       8.4867048
+      ],
+      [
+       4.6738554,
+       8.4865778
+      ],
+      [
+       4.6741426,
+       8.486647
+      ],
+      [
+       4.6740982,
+       8.4867787
+      ],
+      [
+       4.6738157,
+       8.4867048
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lt-1",
+    "common_name": "LT 1",
+    "osm_name": "LT 1",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 556,
+    "centroid_lng": 4.673441,
+    "centroid_lat": 8.481832,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532864"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6733301,
+       8.4818905
+      ],
+      [
+       4.673322,
+       8.481792
+      ],
+      [
+       4.673384,
+       8.4817176
+      ],
+      [
+       4.6734613,
+       8.4817025
+      ],
+      [
+       4.6735517,
+       8.4817709
+      ],
+      [
+       4.6735598,
+       8.4818674
+      ],
+      [
+       4.6735019,
+       8.4819478
+      ],
+      [
+       4.6734064,
+       8.4819548
+      ],
+      [
+       4.6733301,
+       8.4818905
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lt-2",
+    "common_name": "LT 2",
+    "osm_name": "LT 2",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 263,
+    "centroid_lng": 4.673515,
+    "centroid_lat": 8.482213,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532863"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6734379,
+       8.4822011
+      ],
+      [
+       4.6734816,
+       8.4821348
+      ],
+      [
+       4.6735558,
+       8.4821237
+      ],
+      [
+       4.6735944,
+       8.4821629
+      ],
+      [
+       4.6735863,
+       8.4822403
+      ],
+      [
+       4.6735476,
+       8.4822916
+      ],
+      [
+       4.6734867,
+       8.4823067
+      ],
+      [
+       4.6734389,
+       8.4822654
+      ],
+      [
+       4.6734379,
+       8.4822011
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lt-3",
+    "common_name": "LT 3",
+    "osm_name": "LT 3",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 257,
+    "centroid_lng": 4.673679,
+    "centroid_lat": 8.483803,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532862"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6735863,
+       8.4837783
+      ],
+      [
+       4.6736411,
+       8.4837281
+      ],
+      [
+       4.673695,
+       8.483722
+      ],
+      [
+       4.6737682,
+       8.4837824
+      ],
+      [
+       4.6737702,
+       8.4838216
+      ],
+      [
+       4.6736991,
+       8.4838919
+      ],
+      [
+       4.6736706,
+       8.4838889
+      ],
+      [
+       4.6735852,
+       8.4838135
+      ],
+      [
+       4.6735863,
+       8.4837783
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lt-4",
+    "common_name": "LT 4",
+    "osm_name": "LT 4",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 286,
+    "centroid_lng": 4.673695,
+    "centroid_lat": 8.484156,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532861"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6736086,
+       8.4841432
+      ],
+      [
+       4.6736655,
+       8.4840709
+      ],
+      [
+       4.6737255,
+       8.4840699
+      ],
+      [
+       4.6737824,
+       8.484106
+      ],
+      [
+       4.6737834,
+       8.4841754
+      ],
+      [
+       4.6737143,
+       8.4842408
+      ],
+      [
+       4.6736645,
+       8.4842428
+      ],
+      [
+       4.6736066,
+       8.4842026
+      ],
+      [
+       4.6736086,
+       8.4841432
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lagos-female-hostel",
+    "common_name": "Lagos Female Hostel",
+    "osm_name": "Lagos Female Hostel",
+    "official_name": null,
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 5,
+    "footprint_area_m2": 8201,
+    "centroid_lng": 4.670244,
+    "centroid_lat": 8.481489,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1150932913",
+     "way/1150932914",
+     "way/1150932915",
+     "way/1150932916",
+     "way/1150932917"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.6698852,
+        8.481068
+       ],
+       [
+        4.6699503,
+        8.4807656
+       ],
+       [
+        4.6703455,
+        8.4808488
+       ],
+       [
+        4.6702804,
+        8.4811512
+       ],
+       [
+        4.670092,
+        8.4811115
+       ],
+       [
+        4.6698852,
+        8.481068
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.6695603,
+        8.4814621
+       ],
+       [
+        4.6696251,
+        8.4811466
+       ],
+       [
+        4.6700252,
+        8.4812271
+       ],
+       [
+        4.6699604,
+        8.4815425
+       ],
+       [
+        4.6695603,
+        8.4814621
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.6696934,
+        8.4819486
+       ],
+       [
+        4.6697643,
+        8.4816336
+       ],
+       [
+        4.6701709,
+        8.4817231
+       ],
+       [
+        4.6701001,
+        8.4820381
+       ],
+       [
+        4.6696934,
+        8.4819486
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.670255,
+        8.4819574
+       ],
+       [
+        4.6703393,
+        8.481647
+       ],
+       [
+        4.6707219,
+        8.4817486
+       ],
+       [
+        4.6706376,
+        8.482059
+       ],
+       [
+        4.670255,
+        8.4819574
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.6705487,
+        8.4815742
+       ],
+       [
+        4.6706067,
+        8.4812311
+       ],
+       [
+        4.6710477,
+        8.481304
+       ],
+       [
+        4.6709897,
+        8.481647
+       ],
+       [
+        4.6705487,
+        8.4815742
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lagos-male-hostel-1",
+    "common_name": "Lagos Male Hostel",
+    "osm_name": "Lagos Male Hostel",
+    "official_name": null,
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 6,
+    "footprint_area_m2": 9528,
+    "centroid_lng": 4.671569,
+    "centroid_lat": 8.480268,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "One footprint is tagged commercial (1 level); confirm what it is. Grouped as one hostel.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1079750390",
+     "way/1079750391",
+     "way/1079750392",
+     "way/1079750393",
+     "way/1079750394",
+     "way/1079750395"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.6710931,
+        8.4799862
+       ],
+       [
+        4.6711818,
+        8.4796483
+       ],
+       [
+        4.6715814,
+        8.479751
+       ],
+       [
+        4.6714927,
+        8.4800888
+       ],
+       [
+        4.6710931,
+        8.4799862
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.6707522,
+        8.4803603
+       ],
+       [
+        4.6708409,
+        8.4800224
+       ],
+       [
+        4.6712405,
+        8.4801251
+       ],
+       [
+        4.6711518,
+        8.480463
+       ],
+       [
+        4.6707522,
+        8.4803603
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.6714783,
+        8.4808684
+       ],
+       [
+        4.6715671,
+        8.4805305
+       ],
+       [
+        4.6719667,
+        8.4806332
+       ],
+       [
+        4.6718779,
+        8.4809711
+       ],
+       [
+        4.6714783,
+        8.4808684
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.6717784,
+        8.4804908
+       ],
+       [
+        4.6718672,
+        8.4801529
+       ],
+       [
+        4.6722667,
+        8.4802556
+       ],
+       [
+        4.672178,
+        8.4805935
+       ],
+       [
+        4.6717784,
+        8.4804908
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.6716476,
+        8.4799931
+       ],
+       [
+        4.6717364,
+        8.4796552
+       ],
+       [
+        4.672136,
+        8.4797579
+       ],
+       [
+        4.6720472,
+        8.4800958
+       ],
+       [
+        4.6716476,
+        8.4799931
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.6711518,
+        8.4808359
+       ],
+       [
+        4.6711137,
+        8.4808166
+       ],
+       [
+        4.6711491,
+        8.4807283
+       ],
+       [
+        4.6711766,
+        8.4807256
+       ],
+       [
+        4.6711969,
+        8.4806451
+       ],
+       [
+        4.6713119,
+        8.4806582
+       ],
+       [
+        4.6712995,
+        8.4807291
+       ],
+       [
+        4.6714491,
+        8.480737
+       ],
+       [
+        4.671411,
+        8.480863
+       ],
+       [
+        4.6713933,
+        8.4808639
+       ],
+       [
+        4.6713694,
+        8.4809304
+       ],
+       [
+        4.6712712,
+        8.4809077
+       ],
+       [
+        4.6712633,
+        8.4809339
+       ],
+       [
+        4.6711429,
+        8.4809059
+       ],
+       [
+        4.6711518,
+        8.4808359
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lagos-male-hostel-grounds-2",
+    "common_name": "Lagos Male Hostel (grounds)",
+    "osm_name": "Lagos Male Hostel",
+    "official_name": null,
+    "aliases": [],
+    "category": "grounds",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 18414,
+    "centroid_lng": 4.671573,
+    "centroid_lat": 8.480286,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": false,
+    "osm_refs": [
+     "way/1079750396"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6707758,
+       8.4800096
+      ],
+      [
+       4.6710453,
+       8.4800511
+      ],
+      [
+       4.6711729,
+       8.4796136
+      ],
+      [
+       4.671607,
+       8.4796931
+      ],
+      [
+       4.6716394,
+       8.4796086
+      ],
+      [
+       4.6722011,
+       8.4796932
+      ],
+      [
+       4.6721032,
+       8.4800275
+      ],
+      [
+       4.6721877,
+       8.480176
+      ],
+      [
+       4.6723165,
+       8.4802198
+      ],
+      [
+       4.6722789,
+       8.4804506
+      ],
+      [
+       4.672181,
+       8.4806191
+      ],
+      [
+       4.6720134,
+       8.4806336
+      ],
+      [
+       4.6719986,
+       8.4809202
+      ],
+      [
+       4.6717993,
+       8.4810389
+      ],
+      [
+       4.6711312,
+       8.4809106
+      ],
+      [
+       4.6711452,
+       8.4808419
+      ],
+      [
+       4.6711014,
+       8.4808211
+      ],
+      [
+       4.6711451,
+       8.4807235
+      ],
+      [
+       4.6711722,
+       8.4807224
+      ],
+      [
+       4.6711915,
+       8.4806382
+      ],
+      [
+       4.6711366,
+       8.4804765
+      ],
+      [
+       4.6706941,
+       8.4803768
+      ],
+      [
+       4.6707758,
+       8.4800096
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lawee-business-concept",
+    "common_name": "Lawee Business Concept",
+    "osm_name": "Lawee Business Concept",
+    "official_name": null,
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.671492,
+    "centroid_lat": 8.479847,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Point only. Private business; confirm it is still there.",
+    "searchable": true,
+    "osm_refs": [
+     "node/13418577325"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6714918,
+     8.4798468
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lecture-rooms-lr",
+    "common_name": "Lecture Rooms (LR)",
+    "osm_name": "Lecture Rooms (LR)",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 905,
+    "centroid_lng": 4.67415,
+    "centroid_lat": 8.485941,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465241"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.673947,
+       8.4860005
+      ],
+      [
+       4.6739937,
+       8.4857994
+      ],
+      [
+       4.6743495,
+       8.4858859
+      ],
+      [
+       4.6743169,
+       8.4860769
+      ],
+      [
+       4.673947,
+       8.4860005
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-life-sciences-library",
+    "common_name": "Life Sciences Library",
+    "osm_name": "Life Sciences Library",
+    "official_name": null,
+    "aliases": [],
+    "category": "library",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 389,
+    "centroid_lng": 4.673791,
+    "centroid_lat": 8.482438,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532866"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6737181,
+       8.4825432
+      ],
+      [
+       4.6736975,
+       8.4823533
+      ],
+      [
+       4.6738701,
+       8.4823368
+      ],
+      [
+       4.6738814,
+       8.4825235
+      ],
+      [
+       4.6737181,
+       8.4825432
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-mlr-6-7-8",
+    "common_name": "MLR (6,7&8)",
+    "osm_name": "MLR (6,7&8)",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 777,
+    "centroid_lng": 4.665984,
+    "centroid_lat": 8.480906,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Abbreviation. Confirm what MLR stands for and which rooms 6, 7 and 8 are.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589203507"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6658562,
+       8.4810339
+      ],
+      [
+       4.6658749,
+       8.4807653
+      ],
+      [
+       4.6661082,
+       8.4807765
+      ],
+      [
+       4.6660952,
+       8.4810468
+      ],
+      [
+       4.6658562,
+       8.4810339
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-main-auditorium",
+    "common_name": "Main Auditorium",
+    "osm_name": "Main Auditorium",
+    "official_name": null,
+    "aliases": [],
+    "category": "auditorium",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1676,
+    "centroid_lng": 4.673691,
+    "centroid_lat": 8.479466,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1079418827"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6734128,
+       8.479498
+      ],
+      [
+       4.6735514,
+       8.4793121
+      ],
+      [
+       4.6737517,
+       8.4792634
+      ],
+      [
+       4.6739674,
+       8.4794218
+      ],
+      [
+       4.673727,
+       8.4797083
+      ],
+      [
+       4.6734128,
+       8.479498
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-market",
+    "common_name": "Market",
+    "osm_name": "Market",
+    "official_name": null,
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1862,
+    "centroid_lng": 4.667857,
+    "centroid_lat": 8.481132,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1150932911"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6676005,
+       8.4812389
+      ],
+      [
+       4.6677401,
+       8.4808824
+      ],
+      [
+       4.6681131,
+       8.4810253
+      ],
+      [
+       4.6679734,
+       8.4813818
+      ],
+      [
+       4.6676005,
+       8.4812389
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-mega-standard",
+    "common_name": "Mega Standard",
+    "osm_name": "Mega Standard",
+    "official_name": null,
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.666873,
+    "centroid_lat": 8.483364,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Point only. Tagged as a laundry; confirm it is still there.",
+    "searchable": true,
+    "osm_refs": [
+     "node/13418653973"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6668732,
+     8.483364
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-meteorological-enclosure",
+    "common_name": "Meteorological Enclosure",
+    "osm_name": "Meteorological Enclosure",
+    "official_name": null,
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 421,
+    "centroid_lng": 4.675066,
+    "centroid_lat": 8.487271,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465249"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6749528,
+       8.4873399
+      ],
+      [
+       4.6750019,
+       8.4871551
+      ],
+      [
+       4.675184,
+       8.4872105
+      ],
+      [
+       4.675128,
+       8.4873837
+      ],
+      [
+       4.6749528,
+       8.4873399
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-nslt-i-new-science-lecture-theatre",
+    "common_name": "NSLT I (New Science Lecture Theatre)",
+    "osm_name": "NSLT I ( NEW SCIENCE LECTURE THEATRE)",
+    "official_name": null,
+    "aliases": [
+     "NSLT I",
+     "New Science Lecture Theatre"
+    ],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 1036,
+    "centroid_lng": 4.675955,
+    "centroid_lat": 8.480385,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": "Name tidied from \"NSLT I ( NEW SCIENCE LECTURE THEATRE)\".",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589203580"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6757891,
+       8.4805052
+      ],
+      [
+       4.6757524,
+       8.4803936
+      ],
+      [
+       4.675837,
+       8.4803601
+      ],
+      [
+       4.6758258,
+       8.4802736
+      ],
+      [
+       4.6758935,
+       8.4801926
+      ],
+      [
+       4.6760346,
+       8.4802819
+      ],
+      [
+       4.6761107,
+       8.4802596
+      ],
+      [
+       4.6761446,
+       8.4804103
+      ],
+      [
+       4.6761192,
+       8.4804326
+      ],
+      [
+       4.676091,
+       8.4803992
+      ],
+      [
+       4.6760402,
+       8.4805722
+      ],
+      [
+       4.6758963,
+       8.4805275
+      ],
+      [
+       4.6758794,
+       8.4804605
+      ],
+      [
+       4.6757891,
+       8.4805052
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-pos-soc",
+    "common_name": "POS/SOC",
+    "osm_name": "POS/SOC",
+    "official_name": null,
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1012,
+    "centroid_lng": 4.674846,
+    "centroid_lat": 8.486099,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Abbreviation. Confirm which departments it houses.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465244"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6745769,
+       8.4860882
+      ],
+      [
+       4.6746143,
+       8.4859611
+      ],
+      [
+       4.6751326,
+       8.4860766
+      ],
+      [
+       4.6750953,
+       8.4861967
+      ],
+      [
+       4.6749248,
+       8.4861551
+      ],
+      [
+       4.6749015,
+       8.4862429
+      ],
+      [
+       4.674738,
+       8.4862152
+      ],
+      [
+       4.674752,
+       8.4861297
+      ],
+      [
+       4.6745769,
+       8.4860882
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-pyramid-hostel",
+    "common_name": "Pyramid Hostel",
+    "osm_name": "PYRAMID HOSTEL",
+    "official_name": null,
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 574,
+    "centroid_lng": 4.665976,
+    "centroid_lat": 8.48005,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": "Name tidied from \"PYRAMID HOSTEL\".",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589203508"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6657311,
+       8.4798697
+      ],
+      [
+       4.6657877,
+       8.4798137
+      ],
+      [
+       4.6658565,
+       8.47988
+      ],
+      [
+       4.665924,
+       8.4799449
+      ],
+      [
+       4.6659856,
+       8.4800043
+      ],
+      [
+       4.6660273,
+       8.4800444
+      ],
+      [
+       4.666089,
+       8.4801038
+      ],
+      [
+       4.6661651,
+       8.4801771
+      ],
+      [
+       4.6662152,
+       8.4802254
+      ],
+      [
+       4.6661501,
+       8.4802842
+      ],
+      [
+       4.6660227,
+       8.4801498
+      ],
+      [
+       4.6658953,
+       8.4800238
+      ],
+      [
+       4.6657311,
+       8.4798697
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-pavilion-1",
+    "common_name": "Pavilion",
+    "osm_name": "Pavilion",
+    "official_name": null,
+    "aliases": [],
+    "category": "recreation",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 214,
+    "centroid_lng": 4.675348,
+    "centroid_lat": 8.487133,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Purpose unclear. Confirm what it is used for and what students call it.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465248"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6752657,
+       8.4871828
+      ],
+      [
+       4.6753031,
+       8.4870535
+      ],
+      [
+       4.6754268,
+       8.4870812
+      ],
+      [
+       4.6753965,
+       8.4872128
+      ],
+      [
+       4.6752657,
+       8.4871828
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-pavilion-2",
+    "common_name": "Pavilion",
+    "osm_name": "Pavilion",
+    "official_name": null,
+    "aliases": [],
+    "category": "recreation",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 197,
+    "centroid_lng": 4.674797,
+    "centroid_lat": 8.489278,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Purpose unclear. Confirm what it is used for and what students call it.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1079750389"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.674721,
+       8.4893278
+      ],
+      [
+       4.6747535,
+       8.4892011
+      ],
+      [
+       4.6748653,
+       8.4892192
+      ],
+      [
+       4.674843,
+       8.489358
+      ],
+      [
+       4.674721,
+       8.4893278
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-seat-out",
+    "common_name": "Seat Out",
+    "osm_name": "SEAT OUT",
+    "official_name": null,
+    "aliases": [],
+    "category": "recreation",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 1581,
+    "centroid_lng": 4.669164,
+    "centroid_lat": 8.482828,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Outdoor seating area. Confirm what it belongs to. Name tidied from \"SEAT OUT\".",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589203569"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6689779,
+       8.4829584
+      ],
+      [
+       4.6689928,
+       8.482627
+      ],
+      [
+       4.669352,
+       8.4826675
+      ],
+      [
+       4.6693316,
+       8.4830321
+      ],
+      [
+       4.668963,
+       8.4829824
+      ],
+      [
+       4.6689779,
+       8.4829584
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-sky-hostel",
+    "common_name": "Sky Hostel",
+    "osm_name": "SKY HOSTEL",
+    "official_name": null,
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 3069,
+    "centroid_lng": 4.664826,
+    "centroid_lat": 8.479856,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": "Name tidied from \"SKY HOSTEL\".",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589203506"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6644347,
+       8.4796586
+      ],
+      [
+       4.6646589,
+       8.4794554
+      ],
+      [
+       4.6649727,
+       8.4797806
+      ],
+      [
+       4.6652118,
+       8.4800466
+      ],
+      [
+       4.6649877,
+       8.480261
+      ],
+      [
+       4.6644347,
+       8.4796586
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-slt",
+    "common_name": "SLT",
+    "osm_name": "SLT",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 727,
+    "centroid_lng": 4.675431,
+    "centroid_lat": 8.481909,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Abbreviation. Confirm full name and what it is.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1436993844"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6755366,
+       8.4818001
+      ],
+      [
+       4.6755795,
+       8.4819593
+      ],
+      [
+       4.6754508,
+       8.4820654
+      ],
+      [
+       4.6753274,
+       8.4819964
+      ],
+      [
+       4.6752791,
+       8.4818638
+      ],
+      [
+       4.6753542,
+       8.4817736
+      ],
+      [
+       4.6755366,
+       8.4818001
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-sslt",
+    "common_name": "SSLT",
+    "osm_name": "SSLT",
+    "official_name": null,
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 727,
+    "centroid_lng": 4.674026,
+    "centroid_lat": 8.486284,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Abbreviation. Confirm full name and what it is.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078465242"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.673884,
+       8.4863061
+      ],
+      [
+       4.6739043,
+       8.4861955
+      ],
+      [
+       4.6739978,
+       8.4861372
+      ],
+      [
+       4.6741299,
+       8.4861895
+      ],
+      [
+       4.6741706,
+       8.4862699
+      ],
+      [
+       4.674138,
+       8.4863845
+      ],
+      [
+       4.674071,
+       8.4864267
+      ],
+      [
+       4.6739327,
+       8.4863905
+      ],
+      [
+       4.673884,
+       8.4863061
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-sub",
+    "common_name": "SUB",
+    "osm_name": "SUB",
+    "official_name": null,
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1541,
+    "centroid_lng": 4.667423,
+    "centroid_lat": 8.48256,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Abbreviation. Confirm full name and what it is.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1150932912"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6673514,
+       8.4824703
+      ],
+      [
+       4.6673363,
+       8.4823584
+      ],
+      [
+       4.6673861,
+       8.4823405
+      ],
+      [
+       4.6674268,
+       8.4823346
+      ],
+      [
+       4.6674539,
+       8.4823435
+      ],
+      [
+       4.6675097,
+       8.4823525
+      ],
+      [
+       4.6675398,
+       8.4823644
+      ],
+      [
+       4.6675805,
+       8.4824151
+      ],
+      [
+       4.6676227,
+       8.4824628
+      ],
+      [
+       4.6676348,
+       8.4824941
+      ],
+      [
+       4.6676333,
+       8.4825284
+      ],
+      [
+       4.6676318,
+       8.4825836
+      ],
+      [
+       4.6676182,
+       8.4826164
+      ],
+      [
+       4.6676001,
+       8.4826447
+      ],
+      [
+       4.6675685,
+       8.4826954
+      ],
+      [
+       4.6674901,
+       8.4826671
+      ],
+      [
+       4.667475,
+       8.4826984
+      ],
+      [
+       4.6673589,
+       8.4827834
+      ],
+      [
+       4.6673016,
+       8.482764
+      ],
+      [
+       4.6672594,
+       8.4827371
+      ],
+      [
+       4.6672308,
+       8.4827103
+      ],
+      [
+       4.6672067,
+       8.4826775
+      ],
+      [
+       4.6671916,
+       8.4826432
+      ],
+      [
+       4.6671826,
+       8.4826119
+      ],
+      [
+       4.6673212,
+       8.4824807
+      ],
+      [
+       4.6673514,
+       8.4824703
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-school-clinic",
+    "common_name": "School Clinic",
+    "osm_name": "School Clinic",
+    "official_name": null,
+    "aliases": [],
+    "category": "health",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1635,
+    "centroid_lng": 4.669104,
+    "centroid_lat": 8.48346,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1150932919"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6689572,
+       8.4836899
+      ],
+      [
+       4.6689595,
+       8.4832285
+      ],
+      [
+       4.6692505,
+       8.4832299
+      ],
+      [
+       4.6692482,
+       8.4836913
+      ],
+      [
+       4.6689572,
+       8.4836899
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-school-dental-clinic",
+    "common_name": "School Dental Clinic",
+    "osm_name": "School Dental Clinic",
+    "official_name": null,
+    "aliases": [],
+    "category": "health",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 368,
+    "centroid_lng": 4.669068,
+    "centroid_lat": 8.483983,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1150932918"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6689687,
+       8.4840607
+      ],
+      [
+       4.6690258,
+       8.4838645
+      ],
+      [
+       4.6691681,
+       8.483905
+      ],
+      [
+       4.669111,
+       8.4841012
+      ],
+      [
+       4.6689687,
+       8.4840607
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-security",
+    "common_name": "Security",
+    "osm_name": "Security",
+    "official_name": null,
+    "aliases": [],
+    "category": "security",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 413,
+    "centroid_lng": 4.673513,
+    "centroid_lat": 8.480771,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Confirm whether this is a security post, office or other.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532868"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6736075,
+       8.4808582
+      ],
+      [
+       4.6734326,
+       8.480876
+      ],
+      [
+       4.6734168,
+       8.4806863
+      ],
+      [
+       4.6735918,
+       8.4806641
+      ],
+      [
+       4.6736075,
+       8.4808582
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-senate-area",
+    "common_name": "Senate Area",
+    "osm_name": "Senate Area",
+    "official_name": null,
+    "aliases": [],
+    "category": "grounds",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 16505,
+    "centroid_lng": 4.67349,
+    "centroid_lat": 8.479818,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1079418828"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6730985,
+       8.4796465
+      ],
+      [
+       4.6731412,
+       8.4796184
+      ],
+      [
+       4.6732062,
+       8.4794395
+      ],
+      [
+       4.6735294,
+       8.4789831
+      ],
+      [
+       4.6736717,
+       8.4790353
+      ],
+      [
+       4.6736961,
+       8.4791721
+      ],
+      [
+       4.6738485,
+       8.4792826
+      ],
+      [
+       4.6740925,
+       8.4792605
+      ],
+      [
+       4.6741189,
+       8.4802959
+      ],
+      [
+       4.673755,
+       8.4803
+      ],
+      [
+       4.6729298,
+       8.4804889
+      ],
+      [
+       4.6728037,
+       8.479926
+      ],
+      [
+       4.6727183,
+       8.4796224
+      ],
+      [
+       4.6727631,
+       8.4795701
+      ],
+      [
+       4.6730985,
+       8.4796465
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-senate-building",
+    "common_name": "Senate Building",
+    "osm_name": "Senate BUilding",
+    "official_name": null,
+    "aliases": [],
+    "category": "administration",
+    "campus": "main",
+    "levels": 6,
+    "height_est_m": 18.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 758,
+    "centroid_lng": 4.673827,
+    "centroid_lat": 8.480083,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": "Name tidied from \"Senate BUilding\".",
+    "searchable": true,
+    "osm_refs": [
+     "way/1079418826"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6736531,
+       8.4801105
+      ],
+      [
+       4.673801,
+       8.4799094
+      ],
+      [
+       4.6740043,
+       8.4800557
+      ],
+      [
+       4.6738472,
+       8.4802568
+      ],
+      [
+       4.6736531,
+       8.4801105
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-shop-studio",
+    "common_name": "Shop/Studio",
+    "osm_name": "Shop/Studio",
+    "official_name": null,
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": 3.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 424,
+    "centroid_lng": 4.673909,
+    "centroid_lat": 8.483326,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1078532865"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6738052,
+       8.4832447
+      ],
+      [
+       4.6739905,
+       8.4832199
+      ],
+      [
+       4.6740097,
+       8.4834145
+      ],
+      [
+       4.6738294,
+       8.483427
+      ],
+      [
+       4.6738052,
+       8.4832447
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-takleema-hostel",
+    "common_name": "Takleema Hostel",
+    "osm_name": "TAKLEEMA HOSTEL",
+    "official_name": null,
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 3056,
+    "centroid_lng": 4.663985,
+    "centroid_lat": 8.479438,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": "Name tidied from \"TAKLEEMA HOSTEL\".",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589195741"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6636391,
+       8.4795738
+      ],
+      [
+       4.6636131,
+       8.4795352
+      ],
+      [
+       4.6641042,
+       8.479072
+      ],
+      [
+       4.6643579,
+       8.4793197
+      ],
+      [
+       4.663883,
+       8.4798054
+      ],
+      [
+       4.6636391,
+       8.4795738
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-unilorin-lake",
+    "common_name": "Unilorin Lake",
+    "osm_name": "Unilorin Lake",
+    "official_name": null,
+    "aliases": [],
+    "category": "water",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 312231,
+    "centroid_lng": 4.66958,
+    "centroid_lat": 8.461482,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1482800402"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6683192,
+       8.4665911
+      ],
+      [
+       4.6673456,
+       8.4672494
+      ],
+      [
+       4.6668711,
+       8.4674322
+      ],
+      [
+       4.6661193,
+       8.4674079
+      ],
+      [
+       4.6659899,
+       8.4671336
+      ],
+      [
+       4.665688,
+       8.4671214
+      ],
+      [
+       4.6655524,
+       8.4668776
+      ],
+      [
+       4.6654561,
+       8.466819
+      ],
+      [
+       4.6655524,
+       8.4666643
+      ],
+      [
+       4.665688,
+       8.4666033
+      ],
+      [
+       4.6657619,
+       8.4666765
+      ],
+      [
+       4.6660084,
+       8.4667008
+      ],
+      [
+       4.6659653,
+       8.466262
+      ],
+      [
+       4.6664706,
+       8.4662559
+      ],
+      [
+       4.6668465,
+       8.4659756
+      ],
+      [
+       4.6675305,
+       8.4655184
+      ],
+      [
+       4.6678201,
+       8.4649943
+      ],
+      [
+       4.6679926,
+       8.4645737
+      ],
+      [
+       4.667968,
+       8.4642507
+      ],
+      [
+       4.6684301,
+       8.4633974
+      ],
+      [
+       4.669225,
+       8.4628244
+      ],
+      [
+       4.6696872,
+       8.4619955
+      ],
+      [
+       4.6698905,
+       8.46177
+      ],
+      [
+       4.6699398,
+       8.4610874
+      ],
+      [
+       4.6701802,
+       8.4605998
+      ],
+      [
+       4.6705992,
+       8.4598745
+      ],
+      [
+       4.6705684,
+       8.4595148
+      ],
+      [
+       4.6701555,
+       8.4591857
+      ],
+      [
+       4.6698536,
+       8.4588749
+      ],
+      [
+       4.6695824,
+       8.4585457
+      ],
+      [
+       4.6694654,
+       8.4582958
+      ],
+      [
+       4.6692189,
+       8.4581922
+      ],
+      [
+       4.6690094,
+       8.4574547
+      ],
+      [
+       4.6691449,
+       8.4571743
+      ],
+      [
+       4.6686643,
+       8.4565526
+      ],
+      [
+       4.6685226,
+       8.4562601
+      ],
+      [
+       4.6684055,
+       8.455614
+      ],
+      [
+       4.6680974,
+       8.4549496
+      ],
+      [
+       4.6681898,
+       8.4540719
+      ],
+      [
+       4.6687752,
+       8.4536757
+      ],
+      [
+       4.6694222,
+       8.453499
+      ],
+      [
+       4.6696502,
+       8.4544986
+      ],
+      [
+       4.6697611,
+       8.455358
+      ],
+      [
+       4.6695763,
+       8.4558639
+      ],
+      [
+       4.669909,
+       8.4561077
+      ],
+      [
+       4.6700015,
+       8.4571073
+      ],
+      [
+       4.6702911,
+       8.4578082
+      ],
+      [
+       4.6707717,
+       8.4582471
+      ],
+      [
+       4.6713879,
+       8.4582166
+      ],
+      [
+       4.6716098,
+       8.4583446
+      ],
+      [
+       4.6720658,
+       8.4590943
+      ],
+      [
+       4.6720904,
+       8.459588
+      ],
+      [
+       4.6718932,
+       8.4599049
+      ],
+      [
+       4.6721767,
+       8.4608314
+      ],
+      [
+       4.6723615,
+       8.4612946
+      ],
+      [
+       4.6720103,
+       8.4615567
+      ],
+      [
+       4.6714989,
+       8.46241
+      ],
+      [
+       4.6711291,
+       8.4629707
+      ],
+      [
+       4.6711538,
+       8.463629
+      ],
+      [
+       4.6713818,
+       8.4638728
+      ],
+      [
+       4.6712154,
+       8.464013
+      ],
+      [
+       4.6713078,
+       8.4641775
+      ],
+      [
+       4.6711045,
+       8.4641105
+      ],
+      [
+       4.6708333,
+       8.4638606
+      ],
+      [
+       4.6703404,
+       8.4635985
+      ],
+      [
+       4.6701185,
+       8.4635254
+      ],
+      [
+       4.6696687,
+       8.4638179
+      ],
+      [
+       4.6692374,
+       8.4642019
+      ],
+      [
+       4.6692066,
+       8.464592
+      ],
+      [
+       4.6696749,
+       8.4655916
+      ],
+      [
+       4.6699522,
+       8.4658719
+      ],
+      [
+       4.6699953,
+       8.4661828
+      ],
+      [
+       4.6704704,
+       8.4659552
+      ],
+      [
+       4.6708942,
+       8.4659578
+      ],
+      [
+       4.6710471,
+       8.4661542
+      ],
+      [
+       4.6711061,
+       8.4664433
+      ],
+      [
+       4.6707467,
+       8.4666211
+      ],
+      [
+       4.670508,
+       8.4667617
+      ],
+      [
+       4.6702237,
+       8.4669792
+      ],
+      [
+       4.6698911,
+       8.4669235
+      ],
+      [
+       4.6696121,
+       8.4668519
+      ],
+      [
+       4.6693734,
+       8.4667723
+      ],
+      [
+       4.6692983,
+       8.4665415
+      ],
+      [
+       4.669136,
+       8.4664049
+      ],
+      [
+       4.6690757,
+       8.4661091
+      ],
+      [
+       4.6689308,
+       8.4661024
+      ],
+      [
+       4.6688557,
+       8.4661621
+      ],
+      [
+       4.6686036,
+       8.4664433
+      ],
+      [
+       4.668432,
+       8.4665362
+      ],
+      [
+       4.6683192,
+       8.4665911
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-university-central-mosque",
+    "common_name": "University Central Mosque",
+    "osm_name": "University Central Mosque",
+    "official_name": null,
+    "aliases": [],
+    "category": "worship",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 4838,
+    "centroid_lng": 4.670967,
+    "centroid_lat": 8.477935,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1147907307"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6705387,
+       8.478048
+      ],
+      [
+       4.6706932,
+       8.4777594
+      ],
+      [
+       4.6708563,
+       8.4775047
+      ],
+      [
+       4.671397,
+       8.4778316
+      ],
+      [
+       4.6710923,
+       8.4783621
+      ],
+      [
+       4.6705387,
+       8.478048
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-university-library",
+    "common_name": "University Library",
+    "osm_name": "University Library",
+    "official_name": null,
+    "aliases": [],
+    "category": "library",
+    "campus": "main",
+    "levels": 3,
+    "height_est_m": 9.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 3506,
+    "centroid_lng": 4.672456,
+    "centroid_lat": 8.483268,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/1150932920"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6722483,
+       8.4836385
+      ],
+      [
+       4.6722569,
+       8.4835878
+      ],
+      [
+       4.6722091,
+       8.4835799
+      ],
+      [
+       4.6722247,
+       8.4834878
+      ],
+      [
+       4.6722318,
+       8.483446
+      ],
+      [
+       4.6722811,
+       8.4834541
+      ],
+      [
+       4.6722892,
+       8.4834065
+      ],
+      [
+       4.672359,
+       8.483418
+      ],
+      [
+       4.6723862,
+       8.483257
+      ],
+      [
+       4.6721226,
+       8.4832351
+      ],
+      [
+       4.6720254,
+       8.4831974
+      ],
+      [
+       4.6720412,
+       8.4831037
+      ],
+      [
+       4.6720849,
+       8.4831109
+      ],
+      [
+       4.6721019,
+       8.4830105
+      ],
+      [
+       4.67235,
+       8.4830515
+      ],
+      [
+       4.6723665,
+       8.4829538
+      ],
+      [
+       4.6725082,
+       8.4829772
+      ],
+      [
+       4.6725026,
+       8.4830102
+      ],
+      [
+       4.6728938,
+       8.4830748
+      ],
+      [
+       4.6728852,
+       8.4831253
+      ],
+      [
+       4.6729454,
+       8.4831352
+      ],
+      [
+       4.6729336,
+       8.4832048
+      ],
+      [
+       4.6728699,
+       8.4831943
+      ],
+      [
+       4.6728551,
+       8.4832817
+      ],
+      [
+       4.6724808,
+       8.4832198
+      ],
+      [
+       4.6724699,
+       8.483284
+      ],
+      [
+       4.672446,
+       8.4834258
+      ],
+      [
+       4.6725848,
+       8.4834488
+      ],
+      [
+       4.6725763,
+       8.4834988
+      ],
+      [
+       4.6726336,
+       8.4835082
+      ],
+      [
+       4.6726119,
+       8.4836366
+      ],
+      [
+       4.672553,
+       8.4836269
+      ],
+      [
+       4.6725428,
+       8.4836872
+      ],
+      [
+       4.6722483,
+       8.4836385
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-university-senior-staff-quarters",
+    "common_name": "University Senior Staff Quarters",
+    "osm_name": "University Senior Staff Quarters",
+    "official_name": null,
+    "aliases": [],
+    "category": "residential_area",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 1062218,
+    "centroid_lng": 4.645756,
+    "centroid_lat": 8.466994,
+    "status": "PROVISIONAL",
+    "needs_review": false,
+    "review_note": null,
+    "searchable": true,
+    "osm_refs": [
+     "way/317431187"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6514724,
+       8.4603176
+      ],
+      [
+       4.6516643,
+       8.4623739
+      ],
+      [
+       4.6494894,
+       8.4627218
+      ],
+      [
+       4.6514084,
+       8.4669926
+      ],
+      [
+       4.650321,
+       8.4678783
+      ],
+      [
+       4.6462271,
+       8.4687641
+      ],
+      [
+       4.6460672,
+       8.4699979
+      ],
+      [
+       4.6453315,
+       8.4736358
+      ],
+      [
+       4.6454595,
+       8.4758819
+      ],
+      [
+       4.6442121,
+       8.4765146
+      ],
+      [
+       4.642613,
+       8.4747114
+      ],
+      [
+       4.6413976,
+       8.4730981
+      ],
+      [
+       4.6423571,
+       8.4712949
+      ],
+      [
+       4.6421332,
+       8.4681631
+      ],
+      [
+       4.6417174,
+       8.4647149
+      ],
+      [
+       4.6421332,
+       8.4629433
+      ],
+      [
+       4.6435405,
+       8.4613299
+      ],
+      [
+       4.6456834,
+       8.4617411
+      ],
+      [
+       4.6487538,
+       8.461583
+      ],
+      [
+       4.6497453,
+       8.4602543
+      ],
+      [
+       4.6514724,
+       8.4603176
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-university-stadium",
+    "common_name": "University Stadium",
+    "osm_name": "University Stadium",
+    "official_name": null,
+    "aliases": [],
+    "category": "sports",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 20941,
+    "centroid_lng": 4.668697,
+    "centroid_lat": 8.474867,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Outline is tagged as a grass football pitch. The wider stadium complex is not mapped as an area.",
+    "searchable": true,
+    "osm_refs": [
+     "way/1081016298"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6679878,
+       8.4752693
+      ],
+      [
+       4.6680522,
+       8.4752693
+      ],
+      [
+       4.6681058,
+       8.475317
+      ],
+      [
+       4.6681327,
+       8.4753754
+      ],
+      [
+       4.6681756,
+       8.4754603
+      ],
+      [
+       4.6682078,
+       8.475524
+      ],
+      [
+       4.6682775,
+       8.4756089
+      ],
+      [
+       4.668358,
+       8.4756513
+      ],
+      [
+       4.6684545,
+       8.4756778
+      ],
+      [
+       4.6685672,
+       8.4756725
+      ],
+      [
+       4.6686637,
+       8.4756513
+      ],
+      [
+       4.6687603,
+       8.4756142
+      ],
+      [
+       4.6688354,
+       8.4755717
+      ],
+      [
+       4.6689534,
+       8.4756407
+      ],
+      [
+       4.6690285,
+       8.4755929
+      ],
+      [
+       4.6690768,
+       8.475524
+      ],
+      [
+       4.669109,
+       8.475455
+      ],
+      [
+       4.6691626,
+       8.4753595
+      ],
+      [
+       4.6691894,
+       8.4752534
+      ],
+      [
+       4.6692324,
+       8.4751632
+      ],
+      [
+       4.6692753,
+       8.4750783
+      ],
+      [
+       4.6693236,
+       8.4749881
+      ],
+      [
+       4.6693557,
+       8.474882
+      ],
+      [
+       4.6693933,
+       8.4747811
+      ],
+      [
+       4.6694255,
+       8.4746909
+      ],
+      [
+       4.6694308,
+       8.4746114
+      ],
+      [
+       4.6694416,
+       8.4745371
+      ],
+      [
+       4.6693236,
+       8.4745052
+      ],
+      [
+       4.6692967,
+       8.4743991
+      ],
+      [
+       4.6692538,
+       8.4742983
+      ],
+      [
+       4.6691894,
+       8.4742081
+      ],
+      [
+       4.6691143,
+       8.4741444
+      ],
+      [
+       4.6690285,
+       8.474102
+      ],
+      [
+       4.6689373,
+       8.4740808
+      ],
+      [
+       4.6688247,
+       8.4740596
+      ],
+      [
+       4.6687496,
+       8.4740596
+      ],
+      [
+       4.6686476,
+       8.4740808
+      ],
+      [
+       4.6685672,
+       8.4741179
+      ],
+      [
+       4.6684867,
+       8.4741498
+      ],
+      [
+       4.668417,
+       8.4741922
+      ],
+      [
+       4.6683633,
+       8.4742506
+      ],
+      [
+       4.6682882,
+       8.47424
+      ],
+      [
+       4.6682453,
+       8.474293
+      ],
+      [
+       4.6682131,
+       8.4743885
+      ],
+      [
+       4.6681648,
+       8.474484
+      ],
+      [
+       4.6681273,
+       8.4745689
+      ],
+      [
+       4.6680844,
+       8.4746803
+      ],
+      [
+       4.6680307,
+       8.4747971
+      ],
+      [
+       4.6679878,
+       8.474882
+      ],
+      [
+       4.6679771,
+       8.4749775
+      ],
+      [
+       4.6680576,
+       8.475004
+      ],
+      [
+       4.6679878,
+       8.4752693
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-walkway-1",
+    "common_name": "Walkway",
+    "osm_name": "Walkway",
+    "official_name": null,
+    "aliases": [],
+    "category": "covered_walkway",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 1526,
+    "centroid_lng": 4.674008,
+    "centroid_lat": 8.484025,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Mapped as a 2-level building. Probably a covered walkway; confirm.",
+    "searchable": false,
+    "osm_refs": [
+     "way/1078532848"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.674008,
+       8.484643
+      ],
+      [
+       4.6739064,
+       8.4834218
+      ],
+      [
+       4.6740097,
+       8.4834145
+      ],
+      [
+       4.6741088,
+       8.4846302
+      ],
+      [
+       4.674008,
+       8.484643
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-walkway-2",
+    "common_name": "Walkway",
+    "osm_name": "Walkway",
+    "official_name": null,
+    "aliases": [],
+    "category": "covered_walkway",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 852,
+    "centroid_lng": 4.673776,
+    "centroid_lat": 8.48289,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Mapped as a 2-level building. Probably a covered walkway; confirm.",
+    "searchable": false,
+    "osm_refs": [
+     "way/1078532853"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6737707,
+       8.4832494
+      ],
+      [
+       4.6736833,
+       8.4825474
+      ],
+      [
+       4.6737181,
+       8.4825432
+      ],
+      [
+       4.6737832,
+       8.4825355
+      ],
+      [
+       4.6738673,
+       8.4832363
+      ],
+      [
+       4.6738052,
+       8.4832447
+      ],
+      [
+       4.6737707,
+       8.4832494
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-walkway-3",
+    "common_name": "Walkway",
+    "osm_name": "Walkway",
+    "official_name": null,
+    "aliases": [],
+    "category": "covered_walkway",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 760,
+    "centroid_lng": 4.673785,
+    "centroid_lat": 8.482019,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Mapped as a 2-level building. Probably a covered walkway; confirm.",
+    "searchable": false,
+    "osm_refs": [
+     "way/1078532859"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6737662,
+       8.4823467
+      ],
+      [
+       4.6737079,
+       8.4817
+      ],
+      [
+       4.6738013,
+       8.4816862
+      ],
+      [
+       4.6738631,
+       8.4823375
+      ],
+      [
+       4.6737662,
+       8.4823467
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-walkway-4",
+    "common_name": "Walkway",
+    "osm_name": "Walkway",
+    "official_name": null,
+    "aliases": [],
+    "category": "covered_walkway",
+    "campus": "main",
+    "levels": 2,
+    "height_est_m": 6.0,
+    "height_method": "assumed 3.0 m per level; not measured",
+    "footprint_count": 1,
+    "footprint_area_m2": 786,
+    "centroid_lng": 4.673587,
+    "centroid_lat": 8.481184,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Mapped as a 2-level building. Probably a covered walkway; confirm.",
+    "searchable": false,
+    "osm_refs": [
+     "way/1078532860"
+    ],
+    "sources": [
+     "OSM"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6735701,
+       8.4815164
+      ],
+      [
+       4.6735059,
+       8.4808686
+      ],
+      [
+       4.6736075,
+       8.4808582
+      ],
+      [
+       4.6736658,
+       8.4815049
+      ],
+      [
+       4.6735977,
+       8.4815131
+      ],
+      [
+       4.6735701,
+       8.4815164
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-chemistry-laboratory",
+    "common_name": "Chemistry Laboratory",
+    "osm_name": "",
+    "official_name": "Chemistry Laboratory",
+    "aliases": [],
+    "category": "laboratory",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.673899397222223,
+    "centroid_lat": 8.4820405,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photo IMG_20261113_160832_880.jpg (chemistry practical session). Drag in Map Studio to fine-tune position.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.673899397222223,
+     8.4820405
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-learning-gate",
+    "common_name": "Learning Gate",
+    "osm_name": "",
+    "official_name": "Learning Gate",
+    "aliases": [],
+    "category": "gate",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6734613,
+    "centroid_lat": 8.4815825,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added at LT1 frontage per owner instruction (Dec 2026). Drag in Map Studio to fine-tune; add a front photo from Map Studio.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6734613,
+     8.4815825
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-elt",
+    "common_name": "ELT",
+    "osm_name": "",
+    "official_name": "Engineering Lecture Theatre",
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.675955597222223,
+    "centroid_lat": 8.484720399999999,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photo IMG_20261208_092811_849.jpg (front of ELT, owner-identified). Drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.675955597222223,
+     8.484720399999999
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-nelt-2",
+    "common_name": "NELT 2",
+    "osm_name": "",
+    "official_name": "New Engineering Lecture Theatre 2",
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.677456463888889,
+    "centroid_lat": 8.4843304,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone road photos toward NELT (Dec 2026, owner-identified); interior photo is a blue-seat lecture theatre. Drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.677456463888889,
+     8.4843304
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-food-engineering",
+    "common_name": "Food Engineering",
+    "osm_name": "",
+    "official_name": "Department of Food Engineering",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.657537636111112,
+    "centroid_lat": 8.479155797222223,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photo IMG_20261203_160101_283.jpg showing the department entrance (owner-identified). Drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.657537636111112,
+     8.479155797222223
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-law",
+    "common_name": "Faculty of Law",
+    "osm_name": "",
+    "official_name": "Faculty of Law",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.674004380555556,
+    "centroid_lat": 8.485553266666665,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photo IMG_20261117_000605_564.jpg (owner-identified as Law area). Drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.674004380555556,
+     8.485553266666665
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-civil-engineering",
+    "common_name": "Civil Engineering",
+    "osm_name": "",
+    "official_name": "Department of Civil Engineering",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.675102305555556,
+    "centroid_lat": 8.483770463888888,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photo of concrete tables under pergola at Civil/Mechanical frontage (owner-identified), GPS from original camera file IMG_20261202_084136_620.jpg. Drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.675102305555556,
+     8.483770463888888
+    ]
+   }
+  }
+ ]
+}

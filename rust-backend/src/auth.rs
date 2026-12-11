@@ -36,7 +36,14 @@ pub fn issue_token(claims: &Claims) -> Result<String, jsonwebtoken::errors::Erro
 
 fn jwt_secret() -> &'static str {
     static SECRET: OnceLock<String> = OnceLock::new();
-    SECRET.get_or_init(|| std::env::var("JWT_SECRET").unwrap_or_else(|_| "dev-only-change-me-secret".to_string()))
+    // Empty env (e.g. compose `${JWT_SECRET:-}`) counts as unset, matching
+    // the Node backend's `process.env.JWT_SECRET || <dev fallback>` exactly.
+    SECRET.get_or_init(|| {
+        std::env::var("JWT_SECRET")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "dev-only-change-me-secret".to_string())
+    })
 }
 
 pub fn role_rank(role: &str) -> i32 {

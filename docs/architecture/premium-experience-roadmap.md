@@ -63,8 +63,12 @@ levels/heights (windows, roofs, floors) without fabricated detail.
 
 Backlog (ordered):
 
-1. Progressive layer loading for the 8,728-feature Overture set
-   (tile/vector-tile cut or zoom-gated sources) to cut initial payload.
+1. Decide the dormant raw `overture_buildings.geojson` (8,728 features,
+   4.6 MB, never fetched by the app — verified): wire it progressively as
+   a context footprint layer, or drop it from `public/` to stop shipping
+   ~4.6 MB of unused data in `dist/`. Independently, defer/chunk the
+   actually-loaded `campus_buildings.geojson` (637 KB) fetch until after
+   first paint.
 2. Label-collision audit at campus zooms; landmark label budget per zoom.
 3. Camera presets per place type (building framing that respects the
    current pitch instead of forcing a top-down reset).
@@ -96,8 +100,12 @@ conflict surfacing when server and local drafts diverge.
 - Re-run `poc/benchmark.mjs` on real GPU hardware (integrated graphics
   target: ≥30 fps pitched 3D at campus zoom) before any renderer or
   bundle claim; keep the harness as the regression gate.
-- Lazy-load the Three.js building-model editor/layer behind first use
-  (measure first: map-layer + editor are the heavy imports).
+- ~~Lazy-load the Three.js building-model editor/layer behind first use~~
+  **Done:** map-layer/procedural/editor are now dynamic-import chunks
+  (main application chunk 1,540 → 1,517 KB; editor 47 KB loads only when
+  the 3D editor opens). Three.js core still loads when the model layer
+  first syncs during Studio use — deferring that first sync to idle is
+  the remaining step.
 - Adaptive quality: reduced-detail mode already exists — tie it to
   `deviceMemory`/`hardwareConcurrency` heuristics with a manual override.
 - Regression suite on every renderer-adjacent change: `npm run build`,
@@ -110,8 +118,10 @@ conflict surfacing when server and local drafts diverge.
    `poc/benchmark.mjs`, record integrated-GPU numbers in
    `poc/results/`. This is the gate for any future OpenGlobus revisit
    and for bundle-splitting claims.
-2. **Overture progressive loading** (Phase 7.1) — biggest measured
-   payload (4.6 MB GeoJSON fetched whole).
+2. **Dormant-dataset decision + deferred campus footprints** (Phase 7.1)
+   — the 4.6 MB raw Overture file is never fetched today; either wire it
+   progressively or stop shipping it, and defer the 637 KB campus
+   footprint fetch until after first paint.
 3. **Dataset versioning + PostGIS geography** (Phase 6) before any
    server-side spatial query features.
 4. **Design-system audit pass** (Phase 8 backlog) with screenshot

@@ -75,14 +75,11 @@ pub async fn stats(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
     )
     .fetch_all(&pool)
     .await;
-    let count = |sql: &'static str| async move {
-        sqlx::query_scalar::<_, i64>(sql).fetch_one(&pool).await
-    };
-    let pending_subs = count("SELECT count(*)::bigint FROM place_submissions WHERE status IN ('submitted','under_review','needs_correction')").await;
-    let pending_reviews = count("SELECT count(*)::bigint FROM place_reviews WHERE status = 'pending'").await;
-    let pending_reports = count("SELECT count(*)::bigint FROM content_reports WHERE status = 'open'").await;
-    let pending_media = count("SELECT count(*)::bigint FROM place_media WHERE status = 'pending'").await;
-    let integrations = count("SELECT count(*)::bigint FROM integration_connections").await;
+    let pending_subs = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM place_submissions WHERE status IN ('submitted','under_review','needs_correction')").fetch_one(&pool).await;
+    let pending_reviews = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM place_reviews WHERE status = 'pending'").fetch_one(&pool).await;
+    let pending_reports = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM content_reports WHERE status = 'open'").fetch_one(&pool).await;
+    let pending_media = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM place_media WHERE status = 'pending'").fetch_one(&pool).await;
+    let integrations = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM integration_connections").fetch_one(&pool).await;
     let audit_rows = sqlx::query(
         "SELECT actor_email, action, detail, created_at FROM audit_log ORDER BY id DESC LIMIT 8",
     )

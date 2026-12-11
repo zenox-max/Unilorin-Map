@@ -2,5 +2,69 @@
   "_example": {
     "description": "Replace this entry with real text about the place.",
     "photograph": "https://your-host-or-cdn.example/library.jpg"
+  },
+  "uil-main-cis-lecture-theater": {
+    "photograph": [
+      "/photos-phone/uil-main-cis-lecture-theater.jpg",
+      "/photos-phone/uil-main-cis-lecture-theater-2124.jpg",
+      "/photos-phone/uil-main-cis-lecture-theater-2125.jpg"
+    ]
+  },
+  "uil-main-ecn-psy": {
+    "photograph": "/photos-phone/uil-main-ecn-psy.jpg"
+  },
+  "uil-main-faculty-of-arts": {
+    "photograph": "/photos-phone/uil-main-faculty-of-arts.jpg"
+  },
+  "uil-main-main-auditorium": {
+    "photograph": "/photos-phone/uil-main-main-auditorium.jpg"
+  },
+  "uil-main-nslt-i-new-science-lecture-theatre": {
+    "photograph": [
+      "/photos-phone/uil-main-nslt-i-new-science-lecture-theatre.jpg",
+      "/photos-phone/uil-main-nslt-i-new-science-lecture-theatre-2208.jpg"
+    ]
+  },
+  "uil-main-slt": {
+    "photograph": [
+      "/photos-phone/uil-main-slt.jpg",
+      "/photos-phone/uil-main-slt-2685.jpg",
+      "/photos-phone/uil-main-slt-2703.jpg",
+      "/photos-phone/uil-main-slt-2696.jpg"
+    ]
+  },
+  "uil-main-sub": {
+    "photograph": "/photos-phone/uil-main-sub.jpg"
+  },
+  "uil-main-takleema-hostel": {
+    "photograph": "/photos-phone/uil-main-takleema-hostel.jpg"
+  },
+  "uil-main-university-library": {
+    "photograph": "/photos-phone/uil-main-university-library.jpg"
+  },
+  "uil-main-chemistry-laboratory": {
+    "photograph": "/photos-phone/uil-main-chemistry-laboratory.jpg"
+  },
+  "uil-main-elt": {
+    "photograph": "/photos-phone/uil-main-elt.jpg"
+  },
+  "uil-main-nelt-2": {
+    "photograph": [
+      "/photos-phone/uil-main-nelt-2.jpg",
+      "/photos-phone/uil-main-nelt-2-1898.jpg",
+      "/photos-phone/uil-main-nelt-2-2046.jpg"
+    ]
+  },
+  "uil-main-food-engineering": {
+    "photograph": "/photos-phone/uil-main-food-engineering.jpg"
+  },
+  "uil-main-faculty-of-law": {
+    "photograph": "/photos-phone/uil-main-faculty-of-law.jpg"
+  },
+  "uil-main-civil-engineering": {
+    "photograph": "/photos-phone/uil-main-civil-engineering.jpg"
+  },
+  "uil-main-lecture-rooms-lr": {
+    "photograph": "/photos-phone/uil-main-lecture-rooms-lr.jpg"
   }
 }

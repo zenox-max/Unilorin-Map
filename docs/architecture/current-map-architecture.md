@@ -28,7 +28,7 @@ copied into `dist/`):
 | `places.geojson` | 66 | 61 Polygon, 2 MultiPolygon, 3 Point | Surveyed campus places (stable `uil-*` IDs), floors/heights where surveyed |
 | `campus_buildings.geojson` | 1,531 | Polygon | Campus building footprints (custom/imported layer) |
 | `context_buildings.geojson` | 94 | Polygon | Surrounding context footprints |
-| `overture_buildings.geojson` | 8,728 | Polygon | Overture/OSM building footprints (2D + extrusions) |
+| `overture_buildings.geojson` | 8,728 | Polygon | Raw Overture/Google Open Buildings source the campus file was derived from. **Not fetched by the app** (verified: no reference in `src/`); it is copied to `dist/` unused — see roadmap for the keep/wire/drop decision |
 | `place-details.json` | keyed by place ID | — | Curated descriptions/photographs without code changes |
 | `unilorin_survey_*.geojson` | — | mixed | Bundled field-survey exports, merged at load |
 
@@ -92,11 +92,16 @@ conclusions.
 | FPS pitched 3D, zoom 16.5 (SwiftShader) | 26–60 across runs |
 | JS heap after load | ~48–61 MB |
 
-Production bundle (`dist/assets`, uncompressed): application JS ~1.54 MB,
-MapLibre worker ~544 KB, GLTFLoader chunk ~642 KB, campus-models ~6 KB,
-geo-sync ~13 KB, CSS ~157 KB total. The whole 8,728-feature Overture
-dataset (4.6 MB GeoJSON) is fetched as one static file — progressive or
-tiled loading is a known optimisation candidate (see roadmap).
+Production bundle (`dist/assets`, uncompressed): application JS ~1.52 MB,
+MapLibre worker ~544 KB, GLTFLoader chunk ~642 KB (Three.js), campus-models
+~6 KB, geo-sync ~13 KB, CSS ~157 KB total. The Three.js building-model
+layer/editor now load as separate lazy chunks (map-layer ~3 KB, procedural
+~20 KB, editor ~47 KB) on first Studio model sync/open instead of in the
+initial bundle. `campus_buildings.geojson` (637 KB, 1,531 features) is
+still fetched and parsed whole during startup; the raw 8,728-feature
+`overture_buildings.geojson` (4.6 MB) is never requested (dormant in
+`public/`, copied to `dist/` unused) — progressive/tiled loading or
+removing it from `public/` is a roadmap decision.
 
 ## Working / incomplete / broken
 

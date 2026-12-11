@@ -160,7 +160,7 @@ log("10 directions back/forward + empty-map close", t10a && t10b && t10c && t10d
 await page.screenshot({ path: OUT + "nav-directions-closed.png" });
 
 // 11. Studio inspector sub-back with unsaved edits: cancel preserves, discard deselects
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await page.locator('.sidebar-link[data-view="studio"]:visible').click();
 await wait(1600);
 const t11a = await studio.isVisible() && page.url().includes("#/studio");
 await page.locator(".studio-feature-row").first().click();

@@ -6,13 +6,14 @@ SQLx + `geo`) sharing the same PostgreSQL/PostGIS database — see
 [`../docs/architecture/`](../docs/architecture/) for the audit, target
 architecture and migration plan.
 
-> **Status:** Phases 1–5: foundation + read API + Studio write API
-> (bulk upsert, publish with version snapshots, admin rollback, delete)
-> are parity-verified against the Node API on the same database
-> (Node-issued JWTs verify here; Rust publishes appear on the Node public
-> feed). Auth accounts, media, reviews and integrations remain on Node
-> until their migration phases land. The frontend does not point here
-> yet — this service runs in isolation on port **8788** (Node stays on 8787).
+> **Status:** Phases 1–8a: foundation, read API, Studio write API, JWT auth
+> parity (register/login/me/roles — tokens verify cross-service) and
+> profile/rating/review/media reads are implemented and parity-verified
+> against Node on the same database. The frontend targets Rust for Studio
+> operations via `VITE_STUDIO_API_URL`; integrations and media writes
+> remain on Node (port 8787) until their phases land. RBAC permissions are
+> enforced here exactly as in Node — see
+> [`../docs/architecture/RBAC.md`](../docs/architecture/RBAC.md).
 
 ## Run it
 
@@ -44,6 +45,16 @@ DATABASE_URL=postgres://unilorin:change-me-db-password@localhost:5433/unilorin_m
 | `GET /api/public/features` | Published features as a GeoJSON FeatureCollection (contract-identical to the Node feed) |
 | `GET /api/places?bbox=minLng,minLat,maxLng,maxLat&limit=&offset=` | Published features filtered by a PostGIS envelope intersection, paginated (limit clamped 1–1000) |
 | `GET /api/places/{id}` | Single published feature by stable id, 404 when absent |
+| `GET /api/admin/users` | Administrator account list (`users.manage`) |
+| `GET /api/admin/stats` | Administrator dashboard aggregates (`developer.access`) |
+| `POST /api/auth/register\|login`, `GET /api/auth/me` | JWT auth; responses include `experience` + `permissions` from the DB role (see `../docs/architecture/RBAC.md`) |
+
+Provision or rotate the administrator account without a server restart:
+
+```bash
+docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='<≥12 chars>' \
+  rust-api unilorin-maps-rust create-admin
+```
 | `POST /api/auth/register` | Register (Viewer default; elevated roles only bootstrap/admin-granted, Node-identical rules) |
 | `POST /api/auth/login` | Login → HS256 JWT (bcrypt verification, Node-compatible) |
 | `GET /api/auth/me` | Current user (auth) |

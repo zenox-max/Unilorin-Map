@@ -641,19 +641,9 @@ export async function loadImportedModel(source: NonNullable<BuildingModel["impor
  * Validation + disposal
  * ------------------------------------------------------------------------ */
 
-export function validateModel(model: BuildingModel): string[] {
-  const problems: string[] = [];
-  if (!Number.isFinite(model.heightM) || model.heightM <= 0) problems.push("Building height must be greater than 0 m.");
-  if (model.heightM > 300) problems.push("Building height over 300 m is implausible for this campus.");
-  if (!Number.isFinite(model.floors) || model.floors < 1) problems.push("Floor count must be at least 1.");
-  if (model.roof.heightM < 0) problems.push("Roof height cannot be negative.");
-  if (model.roof.type === "curved" && model.roof.curveSegments < 3) problems.push("Curved roofs need at least 3 segments.");
-  if (model.imported && (!model.imported.url || !model.imported.license.trim())) {
-    problems.push("An imported model needs a source URL and a licence/attribution.");
-  }
-  if (model.groundElevationM < -10) problems.push("The model is positioned more than 10 m below ground.");
-  return problems;
-}
+// validateModel lives in ./types (pure, three-free) and is re-exported here
+// so existing imports from procedural keep working.
+export { validateModel } from "./types";
 
 export function disposeGroup(group: THREE.Group): void {
   group.traverse((obj) => {

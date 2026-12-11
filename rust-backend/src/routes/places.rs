@@ -112,7 +112,7 @@ pub async fn list_places(State(pool): State<PgPool>, Query(q): Query<PlacesQuery
         sqlx::query(
             "SELECT id, kind, geometry, properties, source FROM features \
              WHERE publish_state = 'published' \
-             AND ST_Intersects(ST_SetSRID(ST_GeomFromGeoJSON(geometry::text), 4326), ST_MakeEnvelope($1,$2,$3,$4,4326)) \
+             AND ST_Intersects(geom, ST_MakeEnvelope($1,$2,$3,$4,4326)) \
              AND ($7::text IS NULL OR kind = $7) \
              ORDER BY kind, id LIMIT $5 OFFSET $6",
         )

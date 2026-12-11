@@ -205,4 +205,74 @@ mod tests {
         let g = json!({"type":"LineString","coordinates":[[4.0,8.0],[5.0,9.0]]});
         assert_eq!(bounding_box(&g), Some((4.0, 8.0, 5.0, 9.0)));
     }
+
+    // --- Corpus cases shaped like the real campus datasets (Phase 4) ---
+    // Simplified outlines of real features: a places.geojson building
+    // footprint, a two-part hostel MultiPolygon, a studio footpath
+    // LineString, and survey Points. Expected verdicts for Node/PostGIS
+    // are tabulated in docs/architecture/GEOMETRY_PARITY.md.
+
+    #[test]
+    fn corpus_building_footprint_passes() {
+        // Simplified University Library-style footprint ring.
+        let g = json!({"type":"Polygon","coordinates":[[[4.6733,8.4825],[4.6740,8.4826],[4.6741,8.4832],[4.6734,8.4831],[4.6733,8.4825]]]});
+        assert!(validate_geometry(&g).is_ok());
+        let (x, y) = centroid(&g).expect("centroid");
+        assert!(x > 4.673 && x < 4.674 && y > 8.482 && y < 8.483);
+    }
+
+    #[test]
+    fn corpus_multipolygon_hostel_passes() {
+        let g = json!({"type":"MultiPolygon","coordinates":[
+            [[[4.6699,8.4811],[4.6703,8.4812],[4.6703,8.4815],[4.6699,8.4814],[4.6699,8.4811]]],
+            [[[4.6705,8.4816],[4.6709,8.4817],[4.6709,8.4820],[4.6705,8.4819],[4.6705,8.4816]]]
+        ]});
+        assert!(validate_geometry(&g).is_ok());
+        assert!(to_geo_geometry(&g).is_some());
+    }
+
+    #[test]
+    fn corpus_studio_path_linestring_passes() {
+        let g = json!({"type":"LineString","coordinates":[[4.6645,8.4792],[4.6651,8.4779],[4.6661,8.4768],[4.6672,8.4752]]});
+        assert!(validate_geometry(&g).is_ok());
+        assert_eq!(bounding_box(&g).map(|b| (b.0, b.2)), Some((4.6645, 4.6672)));
+    }
+
+    #[test]
+    fn corpus_survey_point_passes() {
+        let g = json!({"type":"Point","coordinates":[4.6718,8.4799]});
+        assert!(validate_geometry(&g).is_ok());
+        assert_eq!(centroid(&g), Some((4.6718, 8.4799)));
+    }
+
+    #[test]
+    fn corpus_multipoint_accepted_extends_node() {
+        // Node's validateFeature rejects MultiPoint/MultiLineString today;
+        // Rust accepts them (documented intentional divergence).
+        let g = json!({"type":"MultiPoint","coordinates":[[4.67,8.48],[4.68,8.49]]});
+        assert!(validate_geometry(&g).is_ok());
+        let l = json!({"type":"MultiLineString","coordinates":[[[4.67,8.48],[4.68,8.49]],[[4.66,8.47],[4.665,8.475]]]});
+        assert!(validate_geometry(&l).is_ok());
+    }
+
+    #[test]
+    fn corpus_geometry_collection_rejected_like_node() {
+        let g = json!({"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[4.67,8.48]}]});
+        assert!(validate_geometry(&g).is_err());
+    }
+
+    #[test]
+    fn corpus_unclosed_interior_ring_fails() {
+        let g = json!({"type":"Polygon","coordinates":[
+            [[0.0,0.0],[4.0,0.0],[4.0,4.0],[0.0,4.0],[0.0,0.0]],
+            [[1.0,1.0],[2.0,1.0],[2.0,2.0],[1.0,2.0]]
+        ]});
+        assert!(validate_geometry(&g).is_err());
+    }
+
+    #[test]
+    fn corpus_longitude_out_of_range_fails() {
+        let g = json!({"type":"Point","coordinates":[184.67,8.48]});
+        assert!(validate_geometry(&g).is_err());
+    }
 }

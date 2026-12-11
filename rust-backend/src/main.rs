@@ -11,7 +11,7 @@ use axum::{
     Router,
 };
 use std::time::Duration;
-use tower_http::{cors::CorsLayer, timeout::TimeoutLayer, trace::TraceLayer};
+use tower_http::{compression::CompressionLayer, cors::CorsLayer, timeout::TimeoutLayer, trace::TraceLayer};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -105,12 +105,25 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/studio/publish", post(routes::studio::publish))
         .route("/api/studio/versions", get(routes::studio::list_versions))
         .route("/api/studio/rollback", post(routes::studio::rollback))
+        .route("/api/integrations/catalog", get(routes::integrations::catalog))
+        .route("/api/integrations", get(routes::integrations::list_connections))
+        .route("/api/integrations/sync-history", get(routes::integrations::sync_history))
+        .route("/api/integrations/{provider}/{service}/handoff", post(routes::integrations::handoff))
+        .route("/api/integrations/{provider}/{service}/connect", get(routes::integrations::connect))
+        .route("/api/integrations/callback/{provider}", get(routes::integrations::callback))
+        .route("/api/integrations/{provider}/{service}/test", post(routes::integrations::test_connection))
+        .route("/api/integrations/{provider}/{service}", delete(routes::integrations::disconnect))
+        .route("/api/integrations/{provider}/{service}/sync", post(routes::integrations::sync))
+        .route("/api/audit", get(routes::integrations::audit_log))
+        .route("/api/router/rebuild-script", get(routes::router_pack::rebuild_script))
+        .route("/api/router/extract", get(routes::router_pack::extract))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,
             Duration::from_secs(30),
         ))
+        .layer(CompressionLayer::new())
         .with_state(pool);
 
     let addr = format!("0.0.0.0:{}", cfg.port);

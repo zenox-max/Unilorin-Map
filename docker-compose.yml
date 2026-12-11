@@ -62,6 +62,18 @@ services:
       RUST_LOG: ${RUST_LOG:-info}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       MEDIA_DIR: /app/media
+      # Integrations (Phase 9): same credentials/keys as the Node service so
+      # encrypted tokens decrypt cross-service. PUBLIC_API_URL points at this
+      # service's own origin for OAuth redirect URIs during the parallel run.
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8788}
+      FRONTEND_URL: ${FRONTEND_URL:-http://127.0.0.1:5173/}
+      INTEGRATION_ENC_KEY: ${INTEGRATION_ENC_KEY:-000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
     ports:
       - "8788:8788"
     volumes:

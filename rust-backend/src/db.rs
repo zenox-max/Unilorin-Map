@@ -88,6 +88,11 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detail TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE features
+  ADD COLUMN IF NOT EXISTS geom geometry(Geometry, 4326)
+  GENERATED ALWAYS AS (ST_SetSRID(ST_GeomFromGeoJSON(geometry::text), 4326)) STORED;
+CREATE INDEX IF NOT EXISTS features_geom_gist ON features USING GiST (geom);
+CREATE INDEX IF NOT EXISTS features_published_kind_idx ON features (publish_state, kind, id);
 "#;
 
 pub async fn connect(database_url: &str) -> anyhow::Result<PgPool> {
