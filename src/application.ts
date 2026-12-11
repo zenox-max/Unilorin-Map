@@ -1128,7 +1128,7 @@ sidebarHeader.append(logoWrap, collapseButton);
 
 const sidebarNav = document.createElement("nav");
 sidebarNav.className = "sidebar-nav";
-type ViewName = "home" | "search" | "layers" | "directions" | "places" | "3d" | "studio" | "settings";
+type ViewName = "home" | "search" | "layers" | "directions" | "places" | "3d" | "studio" | "settings" | "admin" | "admin-users";
 const viewButtons = new Map<ViewName, HTMLButtonElement>();
 const navItems: Array<{ view: ViewName; label: string; icon: string }> = [
   { view: "home", label: "Home", icon: UI_ICONS.home },
@@ -1906,6 +1906,8 @@ function openCommunitySignIn(after?: () => void): void {
         localStorage.setItem(STUDIO_USER_KEY, JSON.stringify(serverUser));
       } catch { /* optional */ }
       try { applyStudioRole(); renderStudioAuth(); } catch { /* studio not built yet */ }
+      experienceMode = "admin";
+      applyAccessData(data);
       if (selectedPlace) void loadPlaceCommunity(selectedPlace.properties.id, selectedPlace.properties);
       toast(`Signed in as ${data.user.email}.`);
       after?.();
@@ -4297,6 +4299,8 @@ function closeSettingsUI(): void {
 }
 function closeTopPanels(): void {
   placesPanel.hidden = true;
+  adminPanel.hidden = true;
+  adminUsersPanel.hidden = true;
   directionsPanel.hidden = true;
   locationPanel.hidden = true;
   placeMarker.remove();
@@ -4339,7 +4343,9 @@ function screenFromHash(): NavScreen | null {
   }
   if (seg === "add") return { type: "add", view: "home" };
   if (seg === "saved") return { type: "saved", view: "home" };
-  const views: ViewName[] = ["home", "search", "layers", "directions", "places", "3d", "studio", "settings"];
+  if (seg === "admin/users") return { type: "view", view: "admin-users" };
+  if (seg === "admin/studio") return { type: "view", view: "studio" };
+  const views: ViewName[] = ["home", "search", "layers", "directions", "places", "3d", "studio", "settings", "admin", "admin-users"];
   return views.includes(seg as ViewName) ? { type: "view", view: seg as ViewName } : null;
 }
 function screenUrl(screen: NavScreen): string {
@@ -4379,7 +4385,7 @@ function renderView(view: ViewName): void {
   dismissWelcome();
   underlyingView = view;
   if (view !== "3d") explorerBar.hidden = true;
-  if (view === "places" || view === "directions" || view === "settings" || view === "layers") {
+  if (view === "places" || view === "directions" || view === "settings" || view === "layers" || view === "admin" || view === "admin-users") {
     // Panels share the dock's corner — hide the survey toolbar so it cannot
     // peek out from behind the panel edge.
     document.body.classList.add("panel-open");
@@ -4393,6 +4399,8 @@ function renderView(view: ViewName): void {
     return;
   }
   if (view === "studio") { enterStudio(); return; }
+  if (view === "admin") { adminPanel.hidden = false; void renderAdminOverview(); return; }
+  if (view === "admin-users") { adminUsersPanel.hidden = false; void renderAdminUsers(); return; }
   if (view === "3d") {
     setBasemap(false);
     mapPreferences.buildings3d = true;
@@ -4411,6 +4419,12 @@ function findPlaceByIdAll(id: string): Place | undefined {
   return [...places, ...surveyAsPlaces()].find((x) => x.properties.id === id);
 }
 function renderScreen(screen: NavScreen, source: "push" | "pop" | "init"): void {
+  // Route guard (UX layer only — the backend enforces every endpoint):
+  // restricted views are unavailable to this account in the current mode.
+  if (screen.type === "view" && !canAccessView(screen.view)) {
+    toast("That area is not available for your account.");
+    screen = { type: "view", view: "home" };
+  }
   const prev = currentScreen;
   applyingHistory = true;
   try {
@@ -4689,6 +4703,164 @@ function makePanel(title: string, subtitle: string, onClose: () => void): { pane
 /* --- Places directory ---------------------------------------------------- */
 const placesPanelParts = makePanel("Places", "Campus directory — surveyed places", () => navigateBack());
 const placesPanel = placesPanelParts.panel;
+
+/* --- Administrator experience: overview dashboard + user management -------
+   Rendered only for administrator accounts (server RBAC is authoritative;
+   these calls return 403 for anyone else and the panels say so). */
+const adminPanelParts = makePanel("Admin Overview", "Platform status, data and pending moderation", () => navigateBack());
+const adminPanel = adminPanelParts.panel;
+const adminUsersPanelParts = makePanel("User Management", "Accounts and roles — changes apply immediately", () => navigateBack());
+const adminUsersPanel = adminUsersPanelParts.panel;
+
+type AdminStats = {
+  users?: { total?: number; administrators?: number; editors?: number; reviewers?: number; viewers?: number };
+  features?: { total?: number; published?: number; drafts?: number; places?: number; buildings?: number; roads?: number; paths?: number };
+  moderation?: { pendingSubmissions?: number; pendingReviews?: number; pendingReports?: number; pendingMedia?: number };
+  integrations?: { connected?: number };
+  recentAudit?: Array<{ actor_email?: string | null; action?: string; detail?: string | null; created_at?: string }>;
+};
+
+function adminCard(label: string, value: string | number): HTMLDivElement {
+  const card = document.createElement("div");
+  card.className = "admin-card";
+  const v = document.createElement("div");
+  v.className = "admin-card__value";
+  v.textContent = String(value);
+  const l = document.createElement("div");
+  l.className = "admin-card__label";
+  l.textContent = label;
+  card.append(v, l);
+  return card;
+}
+
+async function renderAdminOverview(): Promise<void> {
+  const body = adminPanelParts.body;
+  body.replaceChildren();
+  const loading = document.createElement("div");
+  loading.className = "admin-note";
+  loading.textContent = "Loading platform statistics…";
+  body.appendChild(loading);
+  try {
+    const res = await studioApiFetch("/api/admin/stats");
+    if (!res.ok) throw new Error(res.status === 403 ? "Administrator access required." : `Failed to load statistics (HTTP ${res.status}).`);
+    const s = (await res.json()) as AdminStats;
+    body.replaceChildren();
+    const grid = document.createElement("div");
+    grid.className = "admin-grid";
+    grid.append(
+      adminCard("Registered users", s.users?.total ?? 0),
+      adminCard("Administrators", s.users?.administrators ?? 0),
+      adminCard("Campus places", s.features?.places ?? 0),
+      adminCard("Buildings", s.features?.buildings ?? 0),
+      adminCard("Roads & paths", (s.features?.roads ?? 0) + (s.features?.paths ?? 0)),
+      adminCard("Published features", s.features?.published ?? 0),
+      adminCard("Draft features", s.features?.drafts ?? 0),
+      adminCard("Pending submissions", s.moderation?.pendingSubmissions ?? 0),
+      adminCard("Pending reviews", s.moderation?.pendingReviews ?? 0),
+      adminCard("Open reports", s.moderation?.pendingReports ?? 0),
+      adminCard("Pending media", s.moderation?.pendingMedia ?? 0),
+      adminCard("Integration connections", s.integrations?.connected ?? 0),
+    );
+    body.appendChild(grid);
+    const navRow = document.createElement("div");
+    navRow.className = "admin-nav-row";
+    const mkNav = (label: string, view: ViewName): HTMLButtonElement => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "button button--secondary button--small";
+      btn.textContent = label;
+      btn.addEventListener("click", () => showView(view));
+      return btn;
+    };
+    navRow.append(
+      mkNav("Open Map Studio", "studio"),
+      mkNav("Manage users", "admin-users"),
+      mkNav("Review places", "places"),
+      mkNav("Settings & integrations", "settings"),
+    );
+    body.appendChild(navRow);
+    const recentTitle = document.createElement("div");
+    recentTitle.className = "admin-section-title";
+    recentTitle.textContent = "Recent activity";
+    body.appendChild(recentTitle);
+    const list = document.createElement("div");
+    list.className = "admin-audit";
+    for (const a of s.recentAudit ?? []) {
+      const row = document.createElement("div");
+      row.className = "admin-audit__row";
+      const when = a.created_at ? new Date(a.created_at).toLocaleString() : "";
+      row.textContent = `${when} · ${a.actor_email ?? "system"} · ${a.action ?? ""}${a.detail ? ` — ${a.detail}` : ""}`;
+      list.appendChild(row);
+    }
+    if (!list.childElementCount) list.textContent = "No activity recorded yet.";
+    body.appendChild(list);
+  } catch (err) {
+    body.replaceChildren();
+    const note = document.createElement("div");
+    note.className = "admin-note";
+    note.textContent = err instanceof Error ? err.message : "Failed to load statistics.";
+    body.appendChild(note);
+  }
+}
+
+async function renderAdminUsers(): Promise<void> {
+  const body = adminUsersPanelParts.body;
+  body.replaceChildren();
+  const loading = document.createElement("div");
+  loading.className = "admin-note";
+  loading.textContent = "Loading users…";
+  body.appendChild(loading);
+  try {
+    const res = await studioApiFetch("/api/admin/users");
+    if (!res.ok) throw new Error(res.status === 403 ? "Administrator access required." : `Failed to load users (HTTP ${res.status}).`);
+    const data = (await res.json()) as { users?: Array<{ id: number; email: string; name?: string | null; role: string; created_at?: string }> };
+    body.replaceChildren();
+    const roles = ["viewer", "editor", "reviewer", "administrator"];
+    for (const u of data.users ?? []) {
+      const row = document.createElement("div");
+      row.className = "admin-user-row";
+      const who = document.createElement("span");
+      who.className = "admin-user-row__who";
+      who.textContent = `${u.email}${u.name ? ` (${u.name})` : ""}${serverUser && u.id === serverUser.id ? " — you" : ""}`;
+      const sel = document.createElement("select");
+      sel.className = "admin-user-row__role";
+      sel.setAttribute("aria-label", `Role for ${u.email}`);
+      for (const r of roles) {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        if (r === u.role) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      if (serverUser && u.id === serverUser.id) sel.disabled = true;
+      sel.addEventListener("change", () => {
+        void (async () => {
+          const patch = await studioApiFetch(`/api/admin/users/${u.id}/role`, {
+            method: "PATCH",
+            body: JSON.stringify({ role: sel.value }),
+          });
+          if (!patch.ok) {
+            const d = (await patch.json().catch(() => null)) as { error?: string } | null;
+            toast(d?.error || `Role update failed (HTTP ${patch.status}).`);
+            sel.value = u.role;
+            return;
+          }
+          toast(`${u.email} is now ${sel.value}.`);
+          u.role = sel.value;
+        })();
+      });
+      row.append(who, sel);
+      body.appendChild(row);
+    }
+    if (!body.childElementCount) body.textContent = "No users yet.";
+  } catch (err) {
+    body.replaceChildren();
+    const note = document.createElement("div");
+    note.className = "admin-note";
+    note.textContent = err instanceof Error ? err.message : "Failed to load users.";
+    body.appendChild(note);
+  }
+}
 const placesFilterInput = document.createElement("input");
 placesFilterInput.type = "text";
 placesFilterInput.className = "form-field places-filter";
@@ -6049,6 +6221,142 @@ try {
   if (rawUser) serverUser = JSON.parse(rawUser) as ServerUser;
   if (serverUser) studioRole = serverUser.role;
 } catch { /* storage unavailable */ }
+
+/* --- RBAC experience state (UI rendering only) ------------------------------
+   The server is the authorization authority: every protected endpoint
+   re-checks permissions against the database role. The values below come
+   from /api/auth/me (or the login response) and only decide which
+   navigation/routes the UI offers. The role-hint map seeded from the
+   cached user keeps the first paint correct; /me refreshes it. */
+const PERM_VIEWER = ["map.view", "map.navigate", "places.view", "places.create", "places.suggest", "reviews.create", "ratings.create", "media.upload", "profile.view"];
+const PERM_HINTS: Record<string, string[]> = {
+  viewer: PERM_VIEWER,
+  editor: [...PERM_VIEWER, "mapstudio.access", "geometry.edit", "roads.manage", "buildings.manage", "studio.publish"],
+  reviewer: [...PERM_VIEWER, "mapstudio.access", "geometry.edit", "roads.manage", "buildings.manage", "studio.publish", "moderation.access", "audit.view"],
+  administrator: [...PERM_VIEWER, "mapstudio.access", "geometry.edit", "roads.manage", "buildings.manage", "studio.publish", "moderation.access", "audit.view", "users.manage", "integrations.manage", "system.configure", "developer.access", "studio.rollback"],
+};
+let currentPermissions = new Set<string>(serverUser ? (PERM_HINTS[serverUser.role] ?? []) : []);
+let currentExperience: "admin" | "user" = serverUser?.role === "administrator" ? "admin" : "user";
+let experienceMode: "admin" | "user" = "admin";
+
+function hasPerm(perm: string): boolean { return currentPermissions.has(perm); }
+function isAdminAccount(): boolean { return currentExperience === "admin"; }
+function isAdminExperience(): boolean { return isAdminAccount() && experienceMode === "admin"; }
+function canStudioAccess(): boolean {
+  if (isAdminAccount() && experienceMode === "user") return false;
+  if (!API_URL) return true; // offline local mode: no accounts exist to protect
+  return hasPerm("mapstudio.access");
+}
+function canAccessView(view: ViewName): boolean {
+  if (view === "studio") return canStudioAccess();
+  if (view === "admin" || view === "admin-users") return isAdminExperience();
+  return true;
+}
+
+let adminNavSection: HTMLElement | null = null;
+let adminPreviewChip: HTMLElement | null = null;
+let experienceSwitchBtn: HTMLButtonElement | null = null;
+function ensureAccessUi(): void {
+  if (adminNavSection) return;
+  adminNavSection = document.createElement("div");
+  adminNavSection.className = "sidebar-section";
+  adminNavSection.hidden = true;
+  const title = document.createElement("div");
+  title.className = "sidebar-section__title";
+  title.textContent = "Administration";
+  adminNavSection.appendChild(title);
+  const mkBtn = (view: ViewName, label: string, icon: string, register: boolean): HTMLButtonElement => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sidebar-link";
+    b.dataset.view = view;
+    b.innerHTML = `<span class="sidebar-link__icon">${icon}</span><span class="sidebar-link__label">${label}</span>`;
+    b.addEventListener("click", () => showView(view));
+    if (register) viewButtons.set(view, b);
+    adminNavSection?.appendChild(b);
+    return b;
+  };
+  mkBtn("admin", "Admin Overview", UI_ICONS.layers, true);
+  mkBtn("admin-users", "Users", svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'), true);
+  mkBtn("studio", "Map Studio", svgIcon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'), false);
+  mkBtn("settings", "Settings & Integrations", UI_ICONS.settings, false);
+  sidebarNav.after(adminNavSection);
+
+  adminPreviewChip = document.createElement("div");
+  adminPreviewChip.className = "sidebar-section__title";
+  adminPreviewChip.textContent = "Admin preview — User view";
+  adminPreviewChip.hidden = true;
+  adminNavSection.before(adminPreviewChip);
+
+  experienceSwitchBtn = document.createElement("button");
+  experienceSwitchBtn.type = "button";
+  experienceSwitchBtn.className = "sidebar-link";
+  experienceSwitchBtn.hidden = true;
+  experienceSwitchBtn.addEventListener("click", () => {
+    experienceMode = experienceMode === "admin" ? "user" : "admin";
+    refreshAccessUi();
+    toast(experienceMode === "admin" ? "Administrator experience." : "Viewing as a normal user. Your admin permissions are unchanged.");
+  });
+  sidebarFooter.appendChild(experienceSwitchBtn);
+}
+
+function refreshAccessUi(): void {
+  ensureAccessUi();
+  if (!adminNavSection || !adminPreviewChip || !experienceSwitchBtn) return;
+  adminNavSection.hidden = !isAdminExperience();
+  adminPreviewChip.hidden = !(isAdminAccount() && experienceMode === "user");
+  experienceSwitchBtn.hidden = !isAdminAccount();
+  experienceSwitchBtn.innerHTML = `<span class="sidebar-link__icon">${UI_ICONS.swap}</span><span class="sidebar-link__label">${experienceMode === "admin" ? "Switch to User View" : "Return to Admin"}</span>`;
+  const studioBtn = viewButtons.get("studio");
+  if (studioBtn) studioBtn.style.display = canStudioAccess() ? "" : "none";
+  if (!applyingHistory && currentScreen.type === "view" && !canAccessView(currentScreen.view)) showView("home");
+}
+
+function applyAccessData(data: { user?: { role?: string }; experience?: string; permissions?: string[] }): void {
+  if (Array.isArray(data.permissions)) currentPermissions = new Set(data.permissions);
+  else if (data.user?.role) currentPermissions = new Set(PERM_HINTS[data.user.role] ?? []);
+  currentExperience = data.experience === "admin" || data.user?.role === "administrator" ? "admin" : "user";
+  refreshAccessUi();
+}
+
+function resetAccessState(): void {
+  currentPermissions = new Set();
+  currentExperience = "user";
+  experienceMode = "admin";
+  refreshAccessUi();
+}
+
+async function refreshAccessFromServer(): Promise<void> {
+  if (!serverToken) { refreshAccessUi(); return; }
+  try {
+    const res = await studioApiFetch("/api/auth/me");
+    if (!res.ok) {
+      if (res.status === 401) {
+        serverToken = null;
+        serverUser = null;
+        try { localStorage.removeItem(STUDIO_TOKEN_KEY); localStorage.removeItem(STUDIO_USER_KEY); } catch { /* optional */ }
+        resetAccessState();
+        return;
+      }
+      refreshAccessUi();
+      return;
+    }
+    const data = (await res.json().catch(() => null)) as { user?: ServerUser; experience?: string; permissions?: string[] } | null;
+    if (data?.user) {
+      serverUser = data.user;
+      studioRole = data.user.role;
+      try { localStorage.setItem(STUDIO_USER_KEY, JSON.stringify(serverUser)); } catch { /* optional */ }
+    }
+    if (data) applyAccessData(data);
+    else refreshAccessUi();
+  } catch {
+    refreshAccessUi();
+  }
+}
+
+refreshAccessUi();
+void refreshAccessFromServer();
+
 let syncingFromServer = false;
 let serverPushTimer: number | undefined;
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
@@ -6162,6 +6470,7 @@ function renderStudioAuth(): void {
       serverUser = null;
       try { localStorage.removeItem(STUDIO_TOKEN_KEY); localStorage.removeItem(STUDIO_USER_KEY); } catch { /* optional */ }
       studioRoleSelect.disabled = false;
+      resetAccessState();
       renderStudioAuth();
       toast("Signed out. Studio is back in local mode.");
     });
@@ -6192,6 +6501,8 @@ function renderStudioAuth(): void {
       } catch { /* optional */ }
       applyStudioRole();
       renderStudioAuth();
+      experienceMode = "admin";
+      applyAccessData(data);
       toast(`Signed in as ${data.user.email} (${data.user.role}).`);
       // Push the local draft up first so signing in never discards offline
       // work, then pull the server-authoritative set (local + server merged by id).
@@ -6210,8 +6521,8 @@ function renderStudioAuth(): void {
   regBtn.type = "button";
   regBtn.className = "button button--secondary button--small";
   regBtn.textContent = "Register";
-  regBtn.title = "Creates a Viewer account, then signs you in";
-  regBtn.addEventListener("click", async () => { await doAuth("/api/auth/register", { role: studioRole }); });
+  regBtn.title = "Creates a normal user account, then signs you in";
+  regBtn.addEventListener("click", async () => { await doAuth("/api/auth/register"); });
   const hint = document.createElement("span");
   hint.className = "studio__auth-mode";
   hint.textContent = "Register = Viewer. Admins: Sign in.";
@@ -10143,6 +10454,7 @@ function enterStudio(): void {
         serverUser = null;
         try { localStorage.removeItem(STUDIO_TOKEN_KEY); localStorage.removeItem(STUDIO_USER_KEY); } catch { /* optional */ }
         if (studioRoleSelect) studioRoleSelect.disabled = false;
+        resetAccessState();
         renderStudioAuth();
       }
     }).catch(() => undefined);
@@ -11757,6 +12069,68 @@ locateBtn.addEventListener("click", () => {
     }
   });
 });
+/* --- Signature globe-to-campus transition (optional, cancellable) -------
+   A cinematic fly from a Nigeria overview down to campus inside the
+   existing MapLibre renderer. Direct entry remains the default: this only
+   runs when the button is pressed, any pointer/wheel interaction cancels
+   it, and reduced-motion visitors get a single short transition. (The
+   OpenGlobus alternative was prototyped and evaluated — see
+   docs/architecture/openglobus-evaluation.md.) */
+let campusTourToken = 0;
+let campusTourActive = false;
+const campusTourBtn = document.createElement("button");
+campusTourBtn.type = "button";
+campusTourBtn.className = "map-tool map-tool--round";
+campusTourBtn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg>`;
+campusTourBtn.setAttribute("aria-label", "Fly from Nigeria to campus");
+campusTourBtn.title = "Fly from Nigeria to campus";
+function cancelCampusTour(): void {
+  campusTourToken++;
+  campusTourActive = false;
+  campusTourBtn.classList.remove("map-tool--active");
+  try { map.stop(); } catch { /* tour already finished */ }
+}
+async function flyGlobeToCampus(): Promise<void> {
+  if (campusTourActive) { cancelCampusTour(); return; }
+  const token = ++campusTourToken;
+  campusTourActive = true;
+  campusTourBtn.classList.add("map-tool--active");
+  const canvas = map.getCanvas();
+  const cancelOnInteract = (): void => { if (token === campusTourToken) cancelCampusTour(); };
+  canvas.addEventListener("pointerdown", cancelOnInteract);
+  canvas.addEventListener("wheel", cancelOnInteract, { passive: true });
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const step = (opts: maplibregl.FlyToOptions): Promise<void> => new Promise((resolve) => {
+    let done = false;
+    const finish = (): void => { if (!done) { done = true; resolve(); } };
+    map.once("moveend", finish);
+    window.setTimeout(finish, (opts.duration ?? 1000) + 1200);
+    map.easeTo(opts);
+  });
+  try {
+    if (!reduced) {
+      await step({ center: [8.0, 9.6], zoom: 5, pitch: 0, bearing: 0, duration: 1700 });
+      if (token !== campusTourToken) return;
+      await step({ center: [4.72, 8.52], zoom: 10.5, pitch: 30, bearing: 0, duration: 2300 });
+      if (token !== campusTourToken) return;
+    }
+    await step({
+      center: CAMPUS_CENTER,
+      zoom: 15.5,
+      pitch: mapPreferences.buildings3d && !mapPreferences.terrain ? 52 : map.getPitch(),
+      bearing: 0,
+      duration: reduced ? 500 : 2400,
+    });
+  } finally {
+    canvas.removeEventListener("pointerdown", cancelOnInteract);
+    canvas.removeEventListener("wheel", cancelOnInteract);
+    if (token === campusTourToken) {
+      campusTourActive = false;
+      campusTourBtn.classList.remove("map-tool--active");
+    }
+  }
+}
+campusTourBtn.addEventListener("click", () => { void flyGlobeToCampus(); });
 const fullscreenBtn = document.createElement("button");
 fullscreenBtn.type = "button"; fullscreenBtn.className = "map-tool map-tool--round"; fullscreenBtn.innerHTML = UI_ICONS.expand;
 fullscreenBtn.setAttribute("aria-label", "Toggle fullscreen");
@@ -11764,7 +12138,7 @@ fullscreenBtn.addEventListener("click", () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen?.();
 });
-mapTools.append(compassBtn, zoomGroup, locateBtn, fullscreenBtn);
+mapTools.append(compassBtn, zoomGroup, locateBtn, campusTourBtn, fullscreenBtn);
 document.body.appendChild(mapTools);
 
 /* --- 3D Explorer bar ------------------------------------------------------ */

@@ -2,11 +2,12 @@ mod auth;
 mod config;
 mod db;
 mod geometry;
+mod rbac;
 mod routes;
 
 use axum::{
     http::StatusCode,
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
     Router,
 };
 use std::time::Duration;
@@ -21,10 +22,24 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
+    // Fail closed in production: never run with the development JWT secret.
+    if std::env::var("APP_ENV").as_deref() == Ok("production") {
+        match std::env::var("JWT_SECRET") {
+            Ok(s) if s.len() >= 16 && s != "dev-only-change-me-secret" => {}
+            _ => anyhow::bail!("JWT_SECRET must be set to a strong secret when APP_ENV=production"),
+        }
+    }
+
     let cfg = config::Config::from_env();
     let pool = db::connect(&cfg.database_url).await?;
     db::migrate(&pool).await?;
     tracing::info!("database connected, schema verified");
+
+    // `create-admin` subcommand: provision/rotate the administrator account
+    // from ADMIN_EMAIL + ADMIN_PASSWORD env vars, then exit (no server).
+    if std::env::args().nth(1).as_deref() == Some("create-admin") {
+        return routes::admin::create_admin_cli(&pool).await;
+    }
 
     let cors = if cfg.cors_origin == "*" {
         tracing::warn!("CORS_ORIGIN is '*': any origin may call this API. Restrict it outside local development.");
@@ -48,10 +63,22 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/places/{featureId}/rating", get(routes::profile::get_rating))
         .route("/api/places/{featureId}/media", get(routes::profile::list_media))
         .route("/api/places/{featureId}/reviews", get(routes::profile::list_reviews))
+        .route("/api/places/{featureId}/rating", put(routes::community::put_rating))
+        .route("/api/places/{featureId}/rating", delete(routes::community::delete_rating))
+        .route("/api/places/{featureId}/reviews", post(routes::community::create_review))
+        .route("/api/places/{featureId}/reviews/{reviewId}", put(routes::community::update_review))
+        .route("/api/places/{featureId}/reviews/{reviewId}", delete(routes::community::delete_review))
+        .route("/api/places/{featureId}/reviews/{reviewId}/helpful", post(routes::community::helpful_review))
+        .route("/api/places/{featureId}/media/{mediaId}/helpful", post(routes::community::helpful_media))
+        .route("/api/places/{featureId}/media/{mediaId}/cover", post(routes::community::set_cover))
+        .route("/api/places/{featureId}/media/{mediaId}", delete(routes::community::delete_media))
+        .route("/api/media/{id}/content", get(routes::community::media_content))
         .route("/api/auth/register", post(routes::auth::register))
         .route("/api/auth/login", post(routes::auth::login))
         .route("/api/auth/me", get(routes::auth::me))
         .route("/api/admin/users/{id}/role", axum::routing::patch(routes::auth::patch_role))
+        .route("/api/admin/users", get(routes::admin::list_users))
+        .route("/api/admin/stats", get(routes::admin::stats))
         .route("/api/studio/features", get(routes::studio::list_features))
         .route("/api/studio/features/bulk", post(routes::studio::bulk_upsert))
         .route("/api/studio/features/{id}", delete(routes::studio::delete_feature))

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNILORIN Maps — OpenGlobus proof of concept (isolated)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@openglobus/og@1.0.0-rc.51/lib/og.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #07080e; font-family: "Segoe UI", Arial, sans-serif; }
+  #globus { position: fixed; inset: 0; }
+  .panel {
+    position: fixed; left: 16px; top: 16px; z-index: 10; max-width: 360px;
+    background: rgba(13, 16, 27, 0.92); color: #e6edf3; border: 1px solid #26304a;
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .panel h1 { font-size: 16px; margin: 0 0 4px; }
+  .panel p { font-size: 12.5px; line-height: 1.5; margin: 4px 0; color: #9fb0c9; }
+  .panel .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .panel button {
+    background: #161d2e; color: #e6edf3; border: 1px solid #31415f; border-radius: 8px;
+    padding: 7px 10px; font-size: 12.5px; cursor: pointer;
+  }
+  .panel button:hover { background: #1d2740; }
+  #stats { font-family: Consolas, monospace; font-size: 12px; color: #7ee2a8; white-space: pre-wrap; }
+  #info { color: #e6edf3; }
+  #error {
+    display: none; position: fixed; right: 16px; top: 16px; z-index: 11; max-width: 420px;
+    background: #2a1215; color: #ffb3bd; border: 1px solid #7a2b33; border-radius: 12px;
+    padding: 12px 14px; font-size: 12.5px; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<div id="globus"></div>
+<div class="panel">
+  <h1>OpenGlobus PoC — UNILORIN campus data</h1>
+  <p>Isolated proof of concept (not part of the app). Real GeoJSON from the running UNILORIN Maps dev server: surveyed places + campus building footprints draped as vector entities over OpenGlobus terrain/imagery.</p>
+  <div id="stats">initialising…</div>
+  <p id="info">Hover/click a campus place polygon.</p>
+  <div class="row">
+    <button id="btn-tour" type="button">Globe → Nigeria → Campus tour</button>
+    <button id="btn-campus" type="button">Fly to campus</button>
+    <button id="btn-imagery" type="button">Toggle satellite imagery</button>
+    <button id="btn-buildings" type="button">Toggle buildings</button>
+  </div>
+  <p>Engine: @openglobus/og 1.0.0-rc.51 (CDN) · Imagery © Esri/OSM as labelled · Data © UNILORIN Maps survey + OSM contributors</p>
+</div>
+<div id="error"></div>
+
+<script type="module">
+import {
+  Globe, RgbTerrain, OpenStreetMap, XYZ, Vector, Entity, LonLat, Extent
+} from "https://cdn.jsdelivr.net/npm/@openglobus/og@1.0.0-rc.51/lib/og.es.js";
+
+const APP = "http://127.0.0.1:5173";
+// Same-origin when served by the benchmark static server (repo root);
+// direct dev-server origin as fallback when opened as a file.
+const DATA_BASE = location.protocol.startsWith("http") ? `${location.origin}/public` : APP;
+const CAMPUS = { lon: 4.6718, lat: 8.4799 };
+const statsEl = document.getElementById("stats");
+const infoEl = document.getElementById("info");
+const errEl = document.getElementById("error");
+window.__ogStats = { fps: 0, frames: 0, buildings: 0, places: 0, ready: false, error: null };
+window.addEventListener("error", (e) => {
+  window.__ogStats.error = String(e.message || e.error || "unknown error");
+  errEl.textContent = "Viewer error: " + window.__ogStats.error;
+  errEl.style.display = "block";
+});
+
+// FPS meter
+let frames = 0;
+let lastFpsAt = performance.now();
+function fpsLoop() {
+  frames++;
+  const now = performance.now();
+  if (now - lastFpsAt >= 500) {
+    window.__ogStats.fps = Math.round((frames * 1000) / (now - lastFpsAt));
+    window.__ogStats.frames += frames;
+    frames = 0;
+    lastFpsAt = now;
+    statsEl.textContent = `fps ${window.__ogStats.fps} · buildings ${window.__ogStats.buildings} · places ${window.__ogStats.places}${window.__ogStats.ready ? "" : " · loading…"}`;
+  }
+  requestAnimationFrame(fpsLoop);
+}
+requestAnimationFrame(fpsLoop);
+
+const osm = new OpenStreetMap();
+const esri = new XYZ("Esri World Imagery", {
+  url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  attribution: "Imagery © Esri, Maxar, Earthstar Geographics",
+  isBaseLayer: true,
+  visibility: false,
+  maxNativeZoom: 18,
+});
+
+const buildingsLayer = new Vector("Campus buildings", { visibility: true, diffuse: [0, 0, 0], ambient: [1, 1, 1], attribution: "Footprints: UNILORIN Maps survey + Overture/OSM (ODbL)" });
+const placesLayer = new Vector("Surveyed places", { visibility: true, diffuse: [0, 0, 0], ambient: [1, 1, 1], attribution: "Places: UNILORIN Maps survey" });
+
+const globe = new Globe({
+  target: "globus",
+  name: "Earth",
+  // Same AWS terrarium DEM the MapLibre app uses (GlobusRgb/Mapterhorn servers 404 here).
+  terrain: new RgbTerrain("AWS Terrarium DEM", {
+    url: "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png",
+    encoding: "terrarium",
+    maxZoom: 15,
+  }),
+  layers: [osm, buildingsLayer, placesLayer],
+  resourcesSrc: "https://cdn.jsdelivr.net/npm/@openglobus/og@1.0.0-rc.51/lib/res",
+  fontsSrc: "https://cdn.jsdelivr.net/npm/@openglobus/og@1.0.0-rc.51/lib/res/fonts",
+});
+window.__ogGlobe = globe;
+globe.planet.flyExtent(new Extent(new LonLat(4.63, 8.45), new LonLat(4.71, 8.52)));
+
+const CAMPUS_EXTENT = new Extent(new LonLat(4.63, 8.45), new LonLat(4.71, 8.52));
+function flyCampus() {
+  globe.planet.flyExtent(CAMPUS_EXTENT);
+}
+function flyTour() {
+  globe.planet.flyLonLat(new LonLat(8.0, 9.5, 4000000));
+  window.setTimeout(() => globe.planet.flyLonLat(new LonLat(4.75, 8.62, 700000)), 2600);
+  window.setTimeout(() => globe.planet.flyExtent(CAMPUS_EXTENT), 5200);
+}
+document.getElementById("btn-tour").addEventListener("click", flyTour);
+document.getElementById("btn-campus").addEventListener("click", flyCampus);
+let esriAdded = false;
+document.getElementById("btn-imagery").addEventListener("click", () => {
+  const next = !esri.getVisibility();
+  if (next && !esriAdded) { globe.planet.addLayer(esri); esriAdded = true; }
+  esri.setVisibility(next);
+  osm.setVisibility(!next);
+  infoEl.textContent = next ? "Esri World Imagery base layer on." : "OpenStreetMap base layer on.";
+});
+document.getElementById("btn-buildings").addEventListener("click", () => {
+  const next = !buildingsLayer.getVisibility();
+  buildingsLayer.setVisibility(next);
+  infoEl.textContent = next ? "Campus building footprints on." : "Campus building footprints off.";
+});
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+async function loadLayer(url, layer, makeStyle) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+  const data = await res.json();
+  const entities = [];
+  for (const f of data.features || []) {
+    if (!f.geometry) continue;
+    entities.push(new Entity({
+      properties: f.properties || {},
+      geometry: { type: f.geometry.type, coordinates: f.geometry.coordinates, style: makeStyle(f) },
+    }));
+  }
+  layer.addEntities(entities);
+  return entities.length;
+}
+
+placesLayer.events.on("mouseenter", (e) => {
+  const p = e.pickingObject.properties || {};
+  infoEl.textContent = p.common_name || p.name || "Campus place";
+});
+placesLayer.events.on("lclick", (e) => {
+  const p = e.pickingObject.properties || {};
+  infoEl.textContent = `${p.common_name || p.name || "Place"} — flying…`;
+  try { globe.planet.flyExtent(e.pickingObject.geometry.getExtent()); } catch { /* keep camera */ }
+});
+
+(async () => {
+  try {
+    const placesCount = await loadLayer(`${DATA_BASE}/places.geojson`, placesLayer, (f) => {
+      const cat = f.properties?.category || "";
+      const color = cat.includes("hostel") ? "#d97706" : cat.includes("library") || cat.includes("lecture") || cat.includes("faculty") ? "#7c5cd6" : "#c8102e";
+      return { fillColor: [...hexToRgb(color), 0.5], lineColor: "rgba(255,255,255,0.65)", lineWidth: 1.4 };
+    });
+    window.__ogStats.places = placesCount;
+    const buildingsCount = await loadLayer(`${DATA_BASE}/campus_buildings.geojson`, buildingsLayer, () => ({
+      fillColor: [0.62, 0.66, 0.72, 0.42], lineColor: "rgba(10,14,22,0.55)", lineWidth: 0.7,
+    }));
+    window.__ogStats.buildings = buildingsCount;
+    window.__ogStats.ready = true;
+    globe.planet.flyExtent(CAMPUS_EXTENT);
+    if (new URLSearchParams(location.search).has("tour")) window.setTimeout(flyTour, 600);
+  } catch (err) {
+    window.__ogStats.error = String(err?.message || err);
+    errEl.textContent = "Data load failed: " + window.__ogStats.error + "\n(Is the UNILORIN Maps dev server running on http://127.0.0.1:5173?)";
+    errEl.style.display = "block";
+  }
+})();
+</script>
+</body>
+</html>

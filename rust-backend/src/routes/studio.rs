@@ -12,7 +12,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use sqlx::{PgPool, Row};
 
-use crate::auth::{authenticate, require_role, role_rank};
+use crate::auth::{authenticate_db, role_rank};
+use crate::rbac::require_permission;
 use crate::geometry;
 
 #[derive(Deserialize)]
@@ -92,11 +93,13 @@ async fn audit(pool: &PgPool, actor_id: i64, actor_email: &str, action: &str, de
 }
 
 pub async fn list_features(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
-    let claims = match authenticate(&headers) {
-        Ok(c) => c,
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
         Err(r) => return r,
     };
-    let _ = claims;
+    if let Err(r) = require_permission(&user, "mapstudio.access") {
+        return r;
+    }
     match sqlx::query("SELECT id, kind, geometry, properties, source, osm_way_id, publish_state, updated_at FROM features ORDER BY kind, id")
         .fetch_all(&pool)
         .await
@@ -131,11 +134,11 @@ pub async fn bulk_upsert(
     headers: HeaderMap,
     Json(body): Json<BulkBody>,
 ) -> Response {
-    let claims = match authenticate(&headers) {
-        Ok(c) => c,
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
         Err(r) => return r,
     };
-    if let Err(r) = require_role(&claims, "editor") {
+    if let Err(r) = require_permission(&user, "mapstudio.access") {
         return r;
     }
     let mut saved = 0i64;
@@ -147,7 +150,7 @@ pub async fn bulk_upsert(
             Some(Value::Object(m)) => m.clone(),
             _ => serde_json::Map::new(),
         };
-        clamp_verification(&claims.role, &mut props);
+        clamp_verification(&user.role, &mut props);
         let result = sqlx::query(
             "INSERT INTO features (id, kind, geometry, properties, source, osm_way_id, author_id, updated_at) \
              VALUES ($1,$2,$3,$4,$5,$6,$7, now()) \
@@ -161,7 +164,7 @@ pub async fn bulk_upsert(
         .bind(Value::Object(props))
         .bind(f.source.as_deref().unwrap_or("studio"))
         .bind(f.osm_way_id)
-        .bind(claims.sub)
+        .bind(user.id)
         .execute(&pool)
         .await;
         match result {
@@ -172,7 +175,7 @@ pub async fn bulk_upsert(
             }
         }
     }
-    audit(&pool, claims.sub, &claims.email, "upsert", &format!("{saved} feature(s) via Rust API")).await;
+    audit(&pool, user.id, &user.email, "upsert", &format!("{saved} feature(s) via Rust API")).await;
     Json(json!({ "saved": saved })).into_response()
 }
 
@@ -181,16 +184,16 @@ pub async fn delete_feature(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let claims = match authenticate(&headers) {
-        Ok(c) => c,
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
         Err(r) => return r,
     };
-    if let Err(r) = require_role(&claims, "editor") {
+    if let Err(r) = require_permission(&user, "mapstudio.access") {
         return r;
     }
     match sqlx::query("DELETE FROM features WHERE id = $1").bind(&id).execute(&pool).await {
         Ok(res) if res.rows_affected() > 0 => {
-            audit(&pool, claims.sub, &claims.email, "delete", &id).await;
+            audit(&pool, user.id, &user.email, "delete", &id).await;
             Json(json!({ "deleted": id })).into_response()
         }
         Ok(_) => err_response(StatusCode::NOT_FOUND, "feature not found"),
@@ -229,11 +232,11 @@ pub async fn publish(
     headers: HeaderMap,
     Json(body): Json<PublishBody>,
 ) -> Response {
-    let claims = match authenticate(&headers) {
-        Ok(c) => c,
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
         Err(r) => return r,
     };
-    if let Err(r) = require_role(&claims, "editor") {
+    if let Err(r) = require_permission(&user, "studio.publish") {
         return r;
     }
     let label = body.label.clone().unwrap_or_else(|| "Published".to_string());
@@ -264,19 +267,23 @@ pub async fn publish(
     if let Err(e) = sqlx::query("INSERT INTO versions (label, snapshot, author_id) VALUES ($1,$2,$3)")
         .bind(&label)
         .bind(Value::Array(snapshot))
-        .bind(claims.sub)
+        .bind(user.id)
         .execute(&pool)
         .await
     {
         tracing::error!(error = %e, "version insert failed");
         return err_response(StatusCode::INTERNAL_SERVER_ERROR, "version snapshot failed");
     }
-    audit(&pool, claims.sub, &claims.email, "publish", &format!("{label}: {published} feature(s) via Rust API")).await;
+    audit(&pool, user.id, &user.email, "publish", &format!("{label}: {published} feature(s) via Rust API")).await;
     Json(json!({ "published": published, "total": total })).into_response()
 }
 
 pub async fn list_versions(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
-    if let Err(r) = authenticate(&headers) {
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
+        Err(r) => return r,
+    };
+    if let Err(r) = require_permission(&user, "mapstudio.access") {
         return r;
     }
     match sqlx::query(
@@ -312,11 +319,11 @@ pub async fn rollback(
     headers: HeaderMap,
     Json(body): Json<RollbackBody>,
 ) -> Response {
-    let claims = match authenticate(&headers) {
-        Ok(c) => c,
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
         Err(r) => return r,
     };
-    if let Err(r) = require_role(&claims, "administrator") {
+    if let Err(r) = require_permission(&user, "studio.rollback") {
         return r;
     }
     let version = match sqlx::query("SELECT label, snapshot FROM versions WHERE id = $1")
@@ -387,7 +394,7 @@ pub async fn rollback(
         .bind(&source)
         .bind(osm)
         .bind(state)
-        .bind(claims.sub)
+        .bind(user.id)
         .execute(&mut *tx)
         .await
         {
@@ -400,6 +407,6 @@ pub async fn rollback(
         tracing::error!(error = %e, "rollback commit failed");
         return err_response(StatusCode::INTERNAL_SERVER_ERROR, "rollback failed");
     }
-    audit(&pool, claims.sub, &claims.email, "rollback", &format!("version {} ({label}) via Rust API", body.version_id)).await;
+    audit(&pool, user.id, &user.email, "rollback", &format!("version {} ({label}) via Rust API", body.version_id)).await;
     Json(json!({ "restored": restored })).into_response()
 }

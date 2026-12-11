@@ -13,14 +13,17 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use sqlx::{PgPool, Row};
 
-use crate::auth::{authenticate, require_role, Claims};
+use crate::auth::{authenticate_db, Claims};
+use crate::rbac::{experience_for_role, permissions_for_role, require_permission};
 
 #[derive(Deserialize)]
 pub struct RegisterBody {
     pub email: String,
     pub password: String,
     pub name: Option<String>,
-    pub role: Option<String>,
+    // NOTE: no `role` field — public registration always creates a viewer
+    // account. Privileged roles are granted only by an administrator
+    // (PATCH /api/admin/users/{id}/role) or provisioning (create-admin CLI).
 }
 
 #[derive(Deserialize)]
@@ -55,7 +58,7 @@ fn valid_email(email: &str) -> bool {
     }
 }
 
-pub async fn register(State(pool): State<PgPool>, headers: HeaderMap, Json(body): Json<RegisterBody>) -> Response {
+pub async fn register(State(pool): State<PgPool>, Json(body): Json<RegisterBody>) -> Response {
     let email = body.email.trim().to_lowercase();
     if !valid_email(&email) {
         return err(StatusCode::BAD_REQUEST, "valid email required");
@@ -63,34 +66,10 @@ pub async fn register(State(pool): State<PgPool>, headers: HeaderMap, Json(body)
     if body.password.len() < 8 {
         return err(StatusCode::BAD_REQUEST, "password must be at least 8 characters");
     }
-    let requested = body.role.clone().unwrap_or_else(|| "viewer".to_string());
-    let allowed = ["viewer", "editor", "reviewer", "administrator"];
-    let mut role = "viewer".to_string();
-    if allowed.contains(&requested.as_str()) && requested != "viewer" {
-        // Elevated role honored only for a bootstrap admin (none exists yet)
-        // or when the caller is an authenticated administrator.
-        let caller_is_admin = authenticate(&headers)
-            .map(|c| c.role == "administrator")
-            .unwrap_or(false);
-        let admin_count: i64 = match sqlx::query_scalar("SELECT count(*)::bigint FROM users WHERE role = 'administrator'")
-            .fetch_one(&pool)
-            .await
-        {
-            Ok(c) => c,
-            Err(e) => {
-                tracing::error!(error = %e, "admin count query failed");
-                return err(StatusCode::INTERNAL_SERVER_ERROR, "registration failed");
-            }
-        };
-        if caller_is_admin || admin_count == 0 {
-            role = requested.clone();
-        } else if requested == "administrator" {
-            return err(
-                StatusCode::FORBIDDEN,
-                "Cannot self-register as administrator. Sign in with the seeded admin account, or ask an administrator to promote you.",
-            );
-        }
-    }
+    // Public registration always creates a normal viewer account; any
+    // client-supplied role is ignored (see RegisterBody). Privileged roles
+    // come only from an administrator or the create-admin CLI.
+    let role = "viewer".to_string();
     let hash = match bcrypt::hash(&body.password, 10) {
         Ok(h) => h,
         Err(e) => {
@@ -123,7 +102,7 @@ pub async fn register(State(pool): State<PgPool>, headers: HeaderMap, Json(body)
                 exp: None,
             };
             match crate::auth::issue_token(&claims) {
-                Ok(token) => (StatusCode::CREATED, Json(json!({ "token": token, "user": public_user(&r) }))).into_response(),
+                Ok(token) => (StatusCode::CREATED, Json(json!({ "token": token, "user": public_user(&r), "experience": experience_for_role(&role), "permissions": permissions_for_role(&role) }))).into_response(),
                 Err(e) => {
                     tracing::error!(error = %e, "token issue failed");
                     err(StatusCode::INTERNAL_SERVER_ERROR, "token issue failed")
@@ -166,8 +145,9 @@ pub async fn login(State(pool): State<PgPool>, Json(body): Json<LoginBody>) -> R
         role: row.get::<String, _>("role"),
         exp: None,
     };
+    let role: String = row.get("role");
     match crate::auth::issue_token(&claims) {
-        Ok(token) => Json(json!({ "token": token, "user": public_user(&row) })).into_response(),
+        Ok(token) => Json(json!({ "token": token, "user": public_user(&row), "experience": experience_for_role(&role), "permissions": permissions_for_role(&role) })).into_response(),
         Err(e) => {
             tracing::error!(error = %e, "token issue failed");
             err(StatusCode::INTERNAL_SERVER_ERROR, "token issue failed")
@@ -176,16 +156,20 @@ pub async fn login(State(pool): State<PgPool>, Json(body): Json<LoginBody>) -> R
 }
 
 pub async fn me(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
-    let claims = match authenticate(&headers) {
-        Ok(c) => c,
+    // DB-resolved identity (fresh role), then the full profile row.
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
         Err(r) => return r,
     };
     match sqlx::query("SELECT id, email, name, role FROM users WHERE id = $1")
-        .bind(claims.sub as i32)
+        .bind(user.id as i32)
         .fetch_optional(&pool)
         .await
     {
-        Ok(Some(row)) => Json(json!({ "user": public_user(&row) })).into_response(),
+        Ok(Some(row)) => {
+            let role: String = row.get("role");
+            Json(json!({ "user": public_user(&row), "experience": experience_for_role(&role), "permissions": permissions_for_role(&role) })).into_response()
+        }
         Ok(None) => err(StatusCode::UNAUTHORIZED, "user no longer exists"),
         Err(e) => {
             tracing::error!(error = %e, "me lookup failed");
@@ -200,11 +184,11 @@ pub async fn patch_role(
     Path(id): Path<i32>,
     Json(body): Json<RoleBody>,
 ) -> Response {
-    let claims = match authenticate(&headers) {
-        Ok(c) => c,
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
         Err(r) => return r,
     };
-    if let Err(r) = require_role(&claims, "administrator") {
+    if let Err(r) = require_permission(&user, "users.manage") {
         return r;
     }
     if !["viewer", "editor", "reviewer", "administrator"].contains(&body.role.as_str()) {
@@ -218,8 +202,8 @@ pub async fn patch_role(
     {
         Ok(Some(row)) => {
             let _ = sqlx::query("INSERT INTO audit_log (actor_id, actor_email, action, detail) VALUES ($1,$2,'role-change',$3)")
-                .bind(claims.sub as i32)
-                .bind(&claims.email)
+                .bind(user.id as i32)
+                .bind(&user.email)
                 .bind(format!("user {} -> {}", row.get::<String, _>("email"), body.role))
                 .execute(&pool)
                 .await;

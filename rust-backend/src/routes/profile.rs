@@ -30,7 +30,7 @@ fn ts(v: Option<DateTime<Utc>>) -> Value {
     }
 }
 
-async fn rating_aggregate(pool: &PgPool, feature_id: &str) -> Result<Value, sqlx::Error> {
+pub(crate) async fn rating_aggregate(pool: &PgPool, feature_id: &str) -> Result<Value, sqlx::Error> {
     let row = sqlx::query(
         "SELECT count(*)::int AS count, COALESCE(avg(rating),0)::float8 AS average FROM place_ratings WHERE feature_id = $1",
     )
@@ -95,7 +95,7 @@ fn profile_view(row: Option<&sqlx::postgres::PgRow>) -> Value {
     }
 }
 
-fn media_view(row: &sqlx::postgres::PgRow, cover_id: Option<i32>) -> Value {
+pub(crate) fn media_view(row: &sqlx::postgres::PgRow, cover_id: Option<i32>) -> Value {
     let id: i32 = row.get("id");
     let is_cover_row: bool = row.get::<Option<bool>, _>("is_cover").unwrap_or(false);
     let uploader_name: Option<String> = row.try_get("uploader_name").unwrap_or(None);
@@ -297,7 +297,7 @@ pub struct ReviewsQuery {
     pub offset: Option<i64>,
 }
 
-fn review_view(row: &sqlx::postgres::PgRow) -> Value {
+pub(crate) fn review_view(row: &sqlx::postgres::PgRow) -> Value {
     let author_name: Option<String> = row.try_get("author_name").unwrap_or(None);
     let author_email: Option<String> = row.try_get("author_email").unwrap_or(None);
     let author = author_name

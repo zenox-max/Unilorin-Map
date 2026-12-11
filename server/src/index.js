@@ -27,7 +27,12 @@ const path = require("path");
 const multer = require("multer");
 
 const PORT = Number(process.env.PORT || 8787);
-const JWT_SECRET = process.env.JWT_SECRET || "dev-only-change-me-secret";
+const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === "production" ? "" : "dev-only-change-me-secret");
+if (process.env.NODE_ENV === "production" && (!JWT_SECRET || JWT_SECRET === "dev-only-change-me-secret")) {
+  console.error("FATAL: set a strong JWT_SECRET in production (refusing to start with a default secret).");
+  process.exit(1);
+}
+const { permissionsForRole, experienceForRole, requirePermission } = require("./rbac");
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 const OSM_BBOX = "4.63,8.45,4.71,8.52";
 
@@ -95,24 +100,32 @@ function publicUser(u) {
 function sign(user) {
   return jwt.sign({ sub: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: "7d" });
 }
-function authRequired(req, res, next) {
+/**
+ * Authenticate from the bearer token, then resolve the user's CURRENT role
+ * and permissions from the database. The JWT only proves identity; the DB
+ * is the source of truth for authorization, so role changes and account
+ * revocation take effect immediately instead of at token expiry (7 days).
+ */
+async function authRequired(req, res, next) {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: "authentication required" });
+  let payload;
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    req.user = { id: payload.sub, email: payload.email, role: payload.role };
-    next();
+    payload = jwt.verify(token, JWT_SECRET);
   } catch {
     return res.status(401).json({ error: "invalid or expired token" });
   }
-}
-function requireRole(min) {
-  return (req, res, next) => {
-    if (!req.user) return res.status(401).json({ error: "authentication required" });
-    if (!roleAtLeast(req.user.role, min)) return res.status(403).json({ error: `requires ${min} role or higher` });
+  try {
+    const { rows } = await pool.query("SELECT id, email, name, role FROM users WHERE id = $1", [payload.sub]);
+    if (!rows[0]) return res.status(401).json({ error: "user no longer exists" });
+    req.user = { id: rows[0].id, email: rows[0].email, role: rows[0].role };
+    req.permissions = permissionsForRole(req.user.role);
     next();
-  };
+  } catch (e) {
+    console.error("auth lookup failed:", e.message);
+    return res.status(500).json({ error: "authentication failed" });
+  }
 }
 // crude in-memory rate limit for auth endpoints (per IP)
 const authWindows = new Map();
@@ -341,17 +354,24 @@ async function migrate() {
     );
   `);
   await pool.query(`ALTER TABLE place_profiles ADD COLUMN IF NOT EXISTS cover_media_id INT REFERENCES place_media(id) ON DELETE SET NULL`);
-  // Seed the first administrator (only when that email does not exist yet).
+  // Seed the first administrator ONLY from an explicit environment password.
+  // There is deliberately no default/fallback admin password: provision with
+  // STUDIO_ADMIN_PASSWORD (>= 12 chars) set in the environment, or use the
+  // CLI instead: node server/scripts/create-admin.js (see docs/architecture/RBAC.md).
   const adminEmail = (process.env.STUDIO_ADMIN_EMAIL || "admin@unilorin.local").toLowerCase();
   const existing = await pool.query("SELECT id FROM users WHERE email = $1", [adminEmail]);
   if (existing.rowCount === 0) {
-    const pw = process.env.STUDIO_ADMIN_PASSWORD || "admin1234";
-    const hash = await bcrypt.hash(pw, 10);
-    await pool.query(
-      "INSERT INTO users (email, name, password_hash, role) VALUES ($1,$2,$3,'administrator')",
-      [adminEmail, "Studio Administrator", hash]
-    );
-    console.warn(`[seed] administrator ${adminEmail} created — CHANGE the seeded password (STUDIO_ADMIN_PASSWORD) for real deployments.`);
+    const pw = process.env.STUDIO_ADMIN_PASSWORD || "";
+    if (pw.length < 12 || pw === "admin1234") {
+      console.warn("[seed] no administrator exists and STUDIO_ADMIN_PASSWORD is unset/too weak — NOT seeding a default admin. Provision one with server/scripts/create-admin.js.");
+    } else {
+      const hash = await bcrypt.hash(pw, 10);
+      await pool.query(
+        "INSERT INTO users (email, name, password_hash, role) VALUES ($1,$2,$3,'administrator')",
+        [adminEmail, "Studio Administrator", hash]
+      );
+      console.warn(`[seed] administrator ${adminEmail} created from STUDIO_ADMIN_PASSWORD.`);
+    }
   }
 }
 function featureToStudio(row) {
@@ -399,31 +419,18 @@ app.post("/api/auth/register", rateLimitAuth, async (req, res) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: "valid email required" });
     if (password.length < 8) return res.status(400).json({ error: "password must be at least 8 characters" });
     const hash = await bcrypt.hash(password, 10);
-    // Registration honours a requested elevated role ONLY when no administrator
-    // exists yet (first-run bootstrap) or the caller is an authenticated
-    // administrator. Otherwise accounts start as viewer — use Sign in with
-    // the seeded admin, or have an admin promote you afterwards.
-    const requestedRole = ROLES.includes(String(req.body?.role || "")) ? String(req.body.role) : "viewer";
-    let role = "viewer";
-    if (requestedRole !== "viewer") {
-      let callerIsAdmin = false;
-      const header = req.headers.authorization || "";
-      if (header.startsWith("Bearer ")) {
-        try { callerIsAdmin = jwt.verify(header.slice(7), JWT_SECRET).role === "administrator"; } catch { /* not authenticated */ }
-      }
-      const { rows: adminRows } = await pool.query("SELECT count(*)::int AS c FROM users WHERE role = 'administrator'");
-      if (callerIsAdmin || adminRows[0].c === 0) role = requestedRole;
-      else if (requestedRole === "administrator") {
-        return res.status(403).json({ error: "Cannot self-register as administrator. Sign in with the seeded admin account, or ask an administrator to promote you." });
-      }
-    }
+    // Public registration ALWAYS creates a normal viewer account. Any
+    // client-supplied role is ignored — privileged roles are granted only
+    // by an existing administrator (PATCH /api/admin/users/:id/role) or by
+    // out-of-band provisioning (server/scripts/create-admin.js).
+    const role = "viewer";
     const { rows } = await pool.query(
       "INSERT INTO users (email, name, password_hash, role) VALUES ($1,$2,$3,$4) RETURNING *",
       [email, name, hash, role]
     );
     const user = rows[0];
     await audit(user, "register", email);
-    res.status(201).json({ token: sign(user), user: publicUser(user) });
+    res.status(201).json({ token: sign(user), user: publicUser(user), experience: experienceForRole(user.role), permissions: permissionsForRole(user.role) });
   } catch (e) {
     if (e.code === "23505") return res.status(409).json({ error: "email already registered" });
     res.status(500).json({ error: e.message });
@@ -439,19 +446,24 @@ app.post("/api/auth/login", rateLimitAuth, async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ error: "invalid email or password" });
     }
-    res.json({ token: sign(user), user: publicUser(user) });
+    res.json({ token: sign(user), user: publicUser(user), experience: experienceForRole(user.role), permissions: permissionsForRole(user.role) });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
 });
 
 app.get("/api/auth/me", authRequired, async (req, res) => {
-  const { rows } = await pool.query("SELECT * FROM users WHERE id = $1", [req.user.id]);
-  if (!rows[0]) return res.status(401).json({ error: "user no longer exists" });
-  res.json({ user: publicUser(rows[0]) });
+  // req.user was resolved from the DB by authRequired moments ago, so this
+  // response always reflects the current role/permissions — the frontend
+  // uses it only to choose what to render, never as authorization proof.
+  res.json({
+    user: { id: req.user.id, email: req.user.email, role: req.user.role },
+    experience: experienceForRole(req.user.role),
+    permissions: permissionsForRole(req.user.role),
+  });
 });
 
-app.patch("/api/admin/users/:id/role", authRequired, requireRole("administrator"), async (req, res) => {
+app.patch("/api/admin/users/:id/role", authRequired, requirePermission("users.manage"), async (req, res) => {
   const role = String(req.body?.role || "");
   if (!ROLES.includes(role)) return res.status(400).json({ error: `role must be one of ${ROLES.join(", ")}` });
   if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ error: "user id must be an integer" });
@@ -459,6 +471,64 @@ app.patch("/api/admin/users/:id/role", authRequired, requireRole("administrator"
   if (!rows[0]) return res.status(404).json({ error: "user not found" });
   await audit(req.user, "role-change", `user ${rows[0].email} -> ${role}`);
   res.json({ user: publicUser(rows[0]) });
+});
+
+// Admin: list users (users.manage). Powers the administrator Users view.
+app.get("/api/admin/users", authRequired, requirePermission("users.manage"), async (_req, res) => {
+  try {
+    const { rows } = await pool.query("SELECT id, email, name, role, created_at FROM users ORDER BY id");
+    res.json({ users: rows });
+  } catch (e) {
+    console.error("admin users list failed:", e.message);
+    res.status(500).json({ error: "failed to load users" });
+  }
+});
+
+// Admin: real database aggregates for the administrator overview dashboard
+// (developer.access). Every number comes from the live tables — no fixtures.
+app.get("/api/admin/stats", authRequired, requirePermission("developer.access"), async (_req, res) => {
+  try {
+    const [usersRes, featuresRes, pendingSubs, pendingReviews, pendingReports, pendingMedia, integrationsRes, auditRes] = await Promise.all([
+      pool.query(`SELECT count(*)::int AS total,
+        count(*) FILTER (WHERE role = 'administrator')::int AS administrators,
+        count(*) FILTER (WHERE role = 'editor')::int AS editors,
+        count(*) FILTER (WHERE role = 'reviewer')::int AS reviewers,
+        count(*) FILTER (WHERE role = 'viewer')::int AS viewers
+        FROM users`),
+      pool.query("SELECT kind, publish_state, count(*)::int AS c FROM features GROUP BY kind, publish_state"),
+      pool.query("SELECT count(*)::int AS c FROM place_submissions WHERE status IN ('submitted','under_review','needs_correction')"),
+      pool.query("SELECT count(*)::int AS c FROM place_reviews WHERE status = 'pending'"),
+      pool.query("SELECT count(*)::int AS c FROM content_reports WHERE status = 'open'"),
+      pool.query("SELECT count(*)::int AS c FROM place_media WHERE status = 'pending'"),
+      pool.query("SELECT count(*)::int AS c FROM integration_connections"),
+      pool.query("SELECT actor_email, action, detail, created_at FROM audit_log ORDER BY id DESC LIMIT 8"),
+    ]);
+    const features = { total: 0, published: 0, drafts: 0, places: 0, buildings: 0, roads: 0, paths: 0 };
+    for (const r of featuresRes.rows) {
+      features.total += r.c;
+      if (r.publish_state === "published") features.published += r.c;
+      else features.drafts += r.c;
+      const plural = { place: "places", building: "buildings", road: "roads", path: "paths" }[r.kind];
+      if (plural) features[plural] += r.c;
+    }
+    res.json({
+      ok: true,
+      db: true,
+      users: usersRes.rows[0],
+      features,
+      moderation: {
+        pendingSubmissions: pendingSubs.rows[0].c,
+        pendingReviews: pendingReviews.rows[0].c,
+        pendingReports: pendingReports.rows[0].c,
+        pendingMedia: pendingMedia.rows[0].c,
+      },
+      integrations: { connected: integrationsRes.rows[0].c },
+      recentAudit: auditRes.rows,
+    });
+  } catch (e) {
+    console.error("admin stats failed:", e.message);
+    res.status(500).json({ error: "failed to load admin stats" });
+  }
 });
 
 // Published GeoJSON feed (no auth) — mirrors the static places.geojson shape.
@@ -471,7 +541,7 @@ app.get("/api/public/features", async (_req, res) => {
 });
 
 // Studio: read all features (draft + published)
-app.get("/api/studio/features", authRequired, async (_req, res) => {
+app.get("/api/studio/features", authRequired, requirePermission("mapstudio.access"), async (_req, res) => {
   const { rows } = await pool.query("SELECT * FROM features ORDER BY kind, id");
   res.json({ features: rows.map(featureToStudio) });
 });
@@ -492,10 +562,10 @@ async function bulkUpsert(req, res) {
   await audit(req.user, "upsert", `${saved} feature(s)`);
   res.json({ saved });
 }
-app.post("/api/studio/features", authRequired, requireRole("editor"), bulkUpsert);
-app.post("/api/studio/features/bulk", authRequired, requireRole("editor"), bulkUpsert);
+app.post("/api/studio/features", authRequired, requirePermission("mapstudio.access"), bulkUpsert);
+app.post("/api/studio/features/bulk", authRequired, requirePermission("mapstudio.access"), bulkUpsert);
 
-app.delete("/api/studio/features/:id", authRequired, requireRole("editor"), async (req, res) => {
+app.delete("/api/studio/features/:id", authRequired, requirePermission("mapstudio.access"), async (req, res) => {
   const { rowCount } = await pool.query("DELETE FROM features WHERE id = $1", [req.params.id]);
   if (!rowCount) return res.status(404).json({ error: "feature not found" });
   await audit(req.user, "delete", req.params.id);
@@ -503,7 +573,7 @@ app.delete("/api/studio/features/:id", authRequired, requireRole("editor"), asyn
 });
 
 // Publish: mark given ids (or all drafts) published + snapshot a version
-app.post("/api/studio/publish", authRequired, requireRole("editor"), async (req, res) => {
+app.post("/api/studio/publish", authRequired, requirePermission("studio.publish"), async (req, res) => {
   const label = String(req.body?.label || "Published").slice(0, 120);
   const ids = Array.isArray(req.body?.ids) ? req.body.ids : null;
   let result;
@@ -524,7 +594,7 @@ app.get("/api/studio/versions", authRequired, async (_req, res) => {
   res.json({ versions: rows });
 });
 
-app.post("/api/studio/rollback", authRequired, requireRole("administrator"), async (req, res) => {
+app.post("/api/studio/rollback", authRequired, requirePermission("studio.rollback"), async (req, res) => {
   const versionId = Number(req.body?.versionId);
   if (!Number.isInteger(versionId)) return res.status(400).json({ error: "versionId (number) required" });
   const { rows } = await pool.query("SELECT * FROM versions WHERE id = $1", [versionId]);
@@ -549,7 +619,7 @@ app.post("/api/studio/rollback", authRequired, requireRole("administrator"), asy
   res.json({ restored: snapshot.length });
 });
 
-app.get("/api/audit", authRequired, requireRole("reviewer"), async (_req, res) => {
+app.get("/api/audit", authRequired, requirePermission("audit.view"), async (_req, res) => {
   const { rows } = await pool.query("SELECT * FROM audit_log ORDER BY id DESC LIMIT 100");
   res.json({ audit: rows });
 });
@@ -576,13 +646,13 @@ const REBUILD_SCRIPT = [
   "",
 ].join("\n");
 
-app.get("/api/router/rebuild-script", authRequired, requireRole("editor"), (_req, res) => {
+app.get("/api/router/rebuild-script", authRequired, requirePermission("mapstudio.access"), (_req, res) => {
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
   res.setHeader("Content-Disposition", 'attachment; filename="rebuild-router.ps1"');
   res.send(REBUILD_SCRIPT);
 });
 
-app.get("/api/router/extract", authRequired, requireRole("editor"), async (req, res) => {
+app.get("/api/router/extract", authRequired, requirePermission("mapstudio.access"), async (req, res) => {
   try {
     const upstream = await fetch(`https://api.openstreetmap.org/api/0.6/map?bbox=${OSM_BBOX}`);
     if (!upstream.ok) return res.status(502).json({ error: `OSM API: HTTP ${upstream.status}` });
@@ -1052,12 +1122,16 @@ function httpError(status, message) { return Object.assign(new Error(message), {
 function asyncRoute(fn) {
   return (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 }
-function optionalAuth(req, _res, next) {
+async function optionalAuth(req, _res, next) {
   const header = req.headers.authorization || "";
   if (header.startsWith("Bearer ")) {
     try {
       const p = jwt.verify(header.slice(7), JWT_SECRET);
-      req.user = { id: p.sub, email: p.email, role: p.role };
+      const { rows } = await pool.query("SELECT id, email, name, role FROM users WHERE id = $1", [p.sub]);
+      if (rows[0]) {
+        req.user = { id: rows[0].id, email: rows[0].email, role: rows[0].role };
+        req.permissions = permissionsForRole(req.user.role);
+      }
     } catch { /* anonymous read */ }
   }
   next();
@@ -1440,7 +1514,7 @@ app.delete("/api/places/:featureId/media/:mediaId", authRequired, asyncRoute(asy
   res.json({ deleted: mediaId });
 }));
 
-app.post("/api/places/:featureId/media/:mediaId/cover", authRequired, requireRole("reviewer"), asyncRoute(async (req, res) => {
+app.post("/api/places/:featureId/media/:mediaId/cover", authRequired, requirePermission("moderation.access"), asyncRoute(async (req, res) => {
   const mediaId = Number(req.params.mediaId);
   const featureId = req.params.featureId;
   const { rows } = await pool.query("SELECT * FROM place_media WHERE id = $1 AND feature_id = $2", [mediaId, featureId]);
@@ -1772,7 +1846,7 @@ app.delete("/api/place-submissions/:id", authRequired, asyncRoute(async (req, re
   await insertModeration("place_submission", sub.id, req.user, "delete", sub.status, null, null);
   res.json({ deleted: sub.id });
 }));
-app.post("/api/place-submissions/:id/moderate", authRequired, requireRole("reviewer"), asyncRoute(async (req, res) => {
+app.post("/api/place-submissions/:id/moderate", authRequired, requirePermission("moderation.access"), asyncRoute(async (req, res) => {
   const sub = await loadSubmission(req, req.params.id);
   const action = String(req.body?.action || "");
   const note = cleanText(req.body?.note, 1000);
@@ -1846,7 +1920,7 @@ app.post("/api/place-submissions/:id/moderate", authRequired, requireRole("revie
 }));
 
 // ---------- Moderation queue ----------
-app.get("/api/moderation/queue", authRequired, requireRole("reviewer"), asyncRoute(async (_req, res) => {
+app.get("/api/moderation/queue", authRequired, requirePermission("moderation.access"), asyncRoute(async (_req, res) => {
   const [subs, media, reviews, edits, reports] = await Promise.all([
     pool.query("SELECT * FROM place_submissions WHERE status IN ('submitted','under_review','needs_correction','approved') ORDER BY updated_at DESC LIMIT 50"),
     pool.query(`${MEDIA_SELECT}, false AS mine, false AS my_helpful FROM place_media m LEFT JOIN users u ON u.id = m.uploader_id WHERE m.status = 'pending' ORDER BY m.created_at ASC LIMIT 50`),
@@ -1862,7 +1936,7 @@ app.get("/api/moderation/queue", authRequired, requireRole("reviewer"), asyncRou
     reports: reports.rows.map((r) => ({ id: r.id, targetType: r.target_type, targetId: r.target_id, reason: r.reason, details: r.details, createdAt: r.created_at })),
   });
 }));
-app.post("/api/moderation/media/:id", authRequired, requireRole("reviewer"), asyncRoute(async (req, res) => {
+app.post("/api/moderation/media/:id", authRequired, requirePermission("moderation.access"), asyncRoute(async (req, res) => {
   const mediaId = Number(req.params.id);
   const action = String(req.body?.action || "");
   const note = cleanText(req.body?.note, 1000);
@@ -1888,7 +1962,7 @@ app.post("/api/moderation/media/:id", authRequired, requireRole("reviewer"), asy
   await insertModeration("media", mediaId, req.user, action, row.status, toStatus, note);
   res.json({ mediaId, status: toStatus });
 }));
-app.post("/api/moderation/reviews/:id", authRequired, requireRole("reviewer"), asyncRoute(async (req, res) => {
+app.post("/api/moderation/reviews/:id", authRequired, requirePermission("moderation.access"), asyncRoute(async (req, res) => {
   const reviewId = Number(req.params.id);
   const action = String(req.body?.action || "");
   const note = cleanText(req.body?.note, 1000);
@@ -1900,7 +1974,7 @@ app.post("/api/moderation/reviews/:id", authRequired, requireRole("reviewer"), a
   await insertModeration("review", reviewId, req.user, action, rows[0].status, toStatus, note);
   res.json({ reviewId, status: toStatus });
 }));
-app.post("/api/moderation/suggested-edits/:id", authRequired, requireRole("reviewer"), asyncRoute(async (req, res) => {
+app.post("/api/moderation/suggested-edits/:id", authRequired, requirePermission("moderation.access"), asyncRoute(async (req, res) => {
   const editId = Number(req.params.id);
   const action = String(req.body?.action || "");
   const note = cleanText(req.body?.note, 1000);
@@ -1931,7 +2005,7 @@ app.post("/api/moderation/suggested-edits/:id", authRequired, requireRole("revie
   await insertModeration("suggested_edit", editId, req.user, "approve", edit.status, "approved", note);
   res.json({ suggestedEditId: editId, status: "approved", appliedFields: Object.keys(cols) });
 }));
-app.post("/api/moderation/reports/:id", authRequired, requireRole("reviewer"), asyncRoute(async (req, res) => {
+app.post("/api/moderation/reports/:id", authRequired, requirePermission("moderation.access"), asyncRoute(async (req, res) => {
   const reportId = Number(req.params.id);
   const action = String(req.body?.action || "");
   const note = cleanText(req.body?.note, 1000);

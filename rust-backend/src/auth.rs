@@ -9,7 +9,10 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::json;
+use sqlx::{PgPool, Row};
 use std::sync::OnceLock;
+
+use crate::rbac::AuthUser;
 
 #[derive(Debug, Clone, Deserialize, serde::Serialize)]
 pub struct Claims {
@@ -68,6 +71,38 @@ pub fn authenticate(headers: &HeaderMap) -> Result<Claims, Response> {
             Json(json!({ "error": "invalid or expired token" })),
         )
             .into_response()),
+    }
+}
+
+/// Authenticate the bearer token, then resolve the user's CURRENT role
+/// from the database. The JWT proves identity only; the DB is the source
+/// of truth for authorization, so role changes and account revocation
+/// apply immediately instead of at token expiry (7 days).
+pub async fn authenticate_db(pool: &PgPool, headers: &HeaderMap) -> Result<AuthUser, Response> {
+    let claims = authenticate(headers)?;
+    match sqlx::query("SELECT id, email, role FROM users WHERE id = $1")
+        .bind(claims.sub as i32)
+        .fetch_optional(pool)
+        .await
+    {
+        Ok(Some(row)) => Ok(AuthUser {
+            id: row.get::<i32, _>("id") as i64,
+            email: row.get("email"),
+            role: row.get("role"),
+        }),
+        Ok(None) => Err((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "user no longer exists" })),
+        )
+            .into_response()),
+        Err(e) => {
+            tracing::error!(error = %e, "auth user lookup failed");
+            Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "authentication failed" })),
+            )
+                .into_response())
+        }
     }
 }
 

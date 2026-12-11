@@ -416,6 +416,10 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
   border-radius: 50%; background: var(--surface);
   border: 1px solid var(--border-strong); box-shadow: var(--shadow-md);
 }
+.map-tool--active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+/* Keyboard focus is always visible; numeric readouts use tabular figures. */
+:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.status-bar, .meta-row__value, .route-card__time { font-variant-numeric: tabular-nums; }
 .compass-needle { display: block; transition: transform 0.1s linear; }
 .user-pin {
   width: 18px; height: 18px; border-radius: 50%;
@@ -1961,4 +1965,29 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
   }
   .media-grid { grid-template-columns: repeat(2, 1fr); }
   .rating-aggregate { flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+}
+/* --- Administrator experience --- */
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); }
+.admin-card {
+  padding: var(--space-3); background: var(--surface-elevated);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+}
+.admin-card__value { font-size: 22px; font-weight: 800; line-height: 1.2; }
+.admin-card__label { font-size: var(--text-sm); color: var(--muted); margin-top: 2px; }
+.admin-nav-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.admin-section-title { font-size: var(--text-sm); font-weight: 800; margin-top: var(--space-5); margin-bottom: var(--space-2); }
+.admin-note { color: var(--muted); font-size: var(--text-sm); line-height: 1.55; }
+.admin-audit { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); color: var(--muted); }
+.admin-audit__row { overflow-wrap: anywhere; }
+.admin-user-row {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3); background: var(--surface-elevated);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  flex-wrap: wrap;
+}
+.admin-user-row__who { flex: 1; min-width: 180px; font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.admin-user-row__role {
+  background: var(--surface-solid); color: inherit;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  padding: 6px 8px; font: inherit; font-size: var(--text-sm);
 }
