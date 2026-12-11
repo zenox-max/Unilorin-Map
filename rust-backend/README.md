@@ -73,3 +73,18 @@ Core tables created here (`users`, `features`, `versions`,
 `oauth_states`, `audit_log`) intentionally mirror the Node `migrate()`
 definitions exactly; the newer community tables stay owned by Node until
 their phases migrate.
+
+## Verifying parity with the Node API
+
+With both APIs running (`:8787` Node, `:8788` Rust) against the same
+database, the published-features feeds must agree feature-for-feature:
+
+```bash
+curl http://localhost:8788/ready                              # { ok: true, db: true, ... }
+curl http://localhost:8788/api/public/features | head -c 200  # GeoJSON FeatureCollection
+curl "http://localhost:8788/api/places?bbox=4.66,8.47,4.68,8.49&limit=5"
+curl http://localhost:8788/api/places/uil-main-university-library
+```
+
+A bbox outside the data or an unknown id returns an empty collection / 404
+respectively — never a fabricated feature.
