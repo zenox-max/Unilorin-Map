@@ -1,23 +1,18 @@
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/unilorin-maps-hero-static.png">
-    <img src="docs/assets/unilorin-maps-hero.gif" alt="Animated UNILORIN Maps hero: a route draws itself across a dark campus map grid, location markers appear, a destination pin pulses, and the UNILORIN MAPS title is revealed" width="100%">
+    <source media="(max-width: 767px)" srcset="docs/assets/unilorin-maps-showcase-mobile.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/unilorin-maps-showcase-static.png">
+    <img src="docs/assets/unilorin-maps-showcase.gif" alt="UNILORIN MAPS showcase: the University of Ilorin crest and branding beside an animated campus map where roads illuminate, buildings emerge in 2D and 3D, and a route draws to a pulsing destination, with feature highlights for interactive mapping, 3D visualization, Map Studio and smart navigation" width="100%">
   </picture>
   <br>
-  <sub><a href="docs/assets/unilorin-maps-hero-static.png">Static version of the hero image</a></sub>
+  <sub><a href="docs/assets/unilorin-maps-showcase-static.png">Static version of the showcase</a></sub>
 </p>
 
-<div align="center">
+<p align="center">
+  <strong>Interactive Campus Map</strong> · <strong>3D Campus Visualization</strong> · <strong>Geographic Data</strong> · <strong>Campus Navigation</strong>
+</p>
 
-<img src="docs/assets/unilorin-logo.png" alt="University of Ilorin crest" width="110">
-
-<h1>UNILORIN MAPS</h1>
-
-<p><strong>Explore · Navigate · Discover the University of Ilorin</strong></p>
-
-<p>UNILORIN Maps is an independent campus mapping and navigation platform designed to make exploring the University of Ilorin more intuitive, accessible and geographically informative.</p>
-
-<p>
+<p align="center">
   <img src="https://img.shields.io/badge/status-in_development-35C6D8?style=flat-square" alt="Project status: in development">
   <img src="https://img.shields.io/github/license/zenox-max/Unilorin-Map?style=flat-square" alt="License: not specified yet">
   <img src="https://img.shields.io/github/languages/top/zenox-max/Unilorin-Map?style=flat-square&color=3178C6" alt="Top language">
@@ -26,7 +21,7 @@
   <img src="https://img.shields.io/github/last-commit/zenox-max/Unilorin-Map?style=flat-square" alt="Last commit">
 </p>
 
-<p>
+<p align="center">
   <a href="#features"><strong>Features</strong></a> ·
   <a href="#screenshots-and-visual-showcase"><strong>Screenshots</strong></a> ·
   <a href="#technology-stack"><strong>Technology</strong></a> ·
@@ -36,8 +31,6 @@
   <a href="#roadmap"><strong>Roadmap</strong></a> ·
   <a href="#contributing"><strong>Contributing</strong></a>
 </p>
-
-</div>
 
 > **Project status:** in active development. The interactive map, internal
 > navigation, Map Studio and place/community flows described below are

@@ -57,6 +57,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://unilorin:${POSTGRES_PASSWORD:-change-me-db-password}@db:5432/unilorin_maps
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-secret}
       PORT: "8788"
       RUST_LOG: ${RUST_LOG:-info}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}

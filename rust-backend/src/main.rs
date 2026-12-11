@@ -1,9 +1,14 @@
+mod auth;
 mod config;
 mod db;
 mod geometry;
 mod routes;
 
-use axum::{http::StatusCode, routing::get, Router};
+use axum::{
+    http::StatusCode,
+    routing::{delete, get, post},
+    Router,
+};
 use std::time::Duration;
 use tower_http::{cors::CorsLayer, timeout::TimeoutLayer, trace::TraceLayer};
 
@@ -39,6 +44,12 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/public/features", get(routes::places::public_features))
         .route("/api/places", get(routes::places::list_places))
         .route("/api/places/{id}", get(routes::places::get_place))
+        .route("/api/studio/features", get(routes::studio::list_features))
+        .route("/api/studio/features/bulk", post(routes::studio::bulk_upsert))
+        .route("/api/studio/features/{id}", delete(routes::studio::delete_feature))
+        .route("/api/studio/publish", post(routes::studio::publish))
+        .route("/api/studio/versions", get(routes::studio::list_versions))
+        .route("/api/studio/rollback", post(routes::studio::rollback))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .layer(TimeoutLayer::with_status_code(
