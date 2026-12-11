@@ -143,6 +143,7 @@ log("OSRM route computed in Directions", routeCards > 0, `${routeCards} route(s)
 // 7. Offline/error handling: block Photon + elevation, app must degrade gracefully
 await page.route("**photon.komoot.io**", (route) => route.abort()).catch(() => {});
 await page.route("**api.opentopodata.org**", (route) => route.abort()).catch(() => {});
+await page.route("**/api/geo/elevation**", (route) => route.abort()).catch(() => {});
 await page.reload({ timeout: 60000 }).catch(() => {});
 await wait(6000);
 await searchInput.click().catch(() => {});
@@ -150,6 +151,7 @@ await searchInput.fill("University Library").catch(() => {});
 await wait(4000);
 const offlineFirst = (await page.locator(".search-result__name").first().textContent().catch(() => "")) || "";
 log("campus search works with Photon blocked", /University Library/.test(offlineFirst), offlineFirst.trim());
+await page.evaluate(() => { try { localStorage.removeItem("unilorin-elevation-cache-v1"); } catch { /* optional */ } }).catch(() => {});
 await page.goto(`${BASE}#/place/uil-main-life-sciences-library`, { timeout: 60000 }).catch(() => {});
 await wait(4500);
 const titleOffline = await page.locator(".location-panel__title").textContent().catch(() => "");
