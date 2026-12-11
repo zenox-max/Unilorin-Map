@@ -101,7 +101,7 @@ Stack: Axum 0.8 · Tokio · Serde · SQLx (Postgres, rustls) · Tower-HTTP
 | 2 | Rust skeleton + `/health`, Docker service on :8788 alongside Node :8787 | ✅ |
 | 3 | DB connection + idempotent schema mirror (core tables) | ✅ |
 | 4 | Places read API: public GeoJSON feed (contract-identical), PostGIS bbox search, single-place fetch, geometry module + tests | ✅ |
-| 5 | Geometry engine hardening (splitting/merging/snapping server-side) + Studio write endpoints (upsert/publish/rollback with role checks) | next |
+| 5 | Geometry engine hardening (splitting/merging/snapping server-side) + Studio write endpoints (upsert/publish/rollback with role checks) | ✅ writes/auth parity done (13/13 contract tests vs Node, shared DB); snapping/splitting/merging server ops remain for the Studio-sync phase |
 | 6 | Roads/buildings domain endpoints + spatial queries | pending |
 | 7 | Auth parity (register/login/me/role admin) on Rust, JWT-compatible | pending |
 | 8 | Reviews/ratings/media/submissions/moderation ports | pending |

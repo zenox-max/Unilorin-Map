@@ -6,10 +6,12 @@ SQLx + `geo`) sharing the same PostgreSQL/PostGIS database — see
 [`../docs/architecture/`](../docs/architecture/) for the audit, target
 architecture and migration plan.
 
-> **Status:** Phase 1 (foundation) complete and smoke-tested; the read-only
-> places slice is parity-verified against the Node API (84 published features
-> on both, same database). Writes, auth, media and integrations remain on
-> Node until their migration phases land. The frontend does not point here
+> **Status:** Phases 1–5: foundation + read API + Studio write API
+> (bulk upsert, publish with version snapshots, admin rollback, delete)
+> are parity-verified against the Node API on the same database
+> (Node-issued JWTs verify here; Rust publishes appear on the Node public
+> feed). Auth accounts, media, reviews and integrations remain on Node
+> until their migration phases land. The frontend does not point here
 > yet — this service runs in isolation on port **8788** (Node stays on 8787).
 
 ## Run it
@@ -42,6 +44,12 @@ DATABASE_URL=postgres://unilorin:change-me-db-password@localhost:5433/unilorin_m
 | `GET /api/public/features` | Published features as a GeoJSON FeatureCollection (contract-identical to the Node feed) |
 | `GET /api/places?bbox=minLng,minLat,maxLng,maxLat&limit=&offset=` | Published features filtered by a PostGIS envelope intersection, paginated (limit clamped 1–1000) |
 | `GET /api/places/{id}` | Single published feature by stable id, 404 when absent |
+| `GET /api/studio/features` | All Studio features (auth; Node-issued JWTs accepted) |
+| `POST /api/studio/features/bulk` | Upsert features (Editor+; Editors' `verified` clamps to `submitted`) |
+| `DELETE /api/studio/features/{id}` | Delete a feature (Editor+) |
+| `POST /api/studio/publish` | Publish drafts/ids + version snapshot + audit (Editor+) |
+| `GET /api/studio/versions` | Version list (auth) |
+| `POST /api/studio/rollback` | Restore a version snapshot incl. publish states (Administrator) |
 
 Errors return a generic `{"error": "..."}` body; detail is logged server-side
 via `tracing` and never sent to clients. All requests time out after 30 s.
