@@ -29,12 +29,12 @@ fn media_dir() -> std::path::PathBuf {
     std::env::var("MEDIA_DIR").unwrap_or_else(|_| "/app/media".to_string()).into()
 }
 
-fn clean_text(v: Option<&str>, max: usize) -> Option<String> {
+pub(crate) fn clean_text(v: Option<&str>, max: usize) -> Option<String> {
     let s: String = v.unwrap_or("").trim().chars().take(max).collect();
     if s.is_empty() { None } else { Some(s) }
 }
 
-async fn ensure_profile(pool: &PgPool, feature_id: &str, user_id: i64) -> Result<(), sqlx::Error> {
+pub(crate) async fn ensure_profile(pool: &PgPool, feature_id: &str, user_id: i64) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO place_profiles (feature_id, updated_by) VALUES ($1,$2) ON CONFLICT (feature_id) DO NOTHING",
     )
@@ -45,7 +45,7 @@ async fn ensure_profile(pool: &PgPool, feature_id: &str, user_id: i64) -> Result
     Ok(())
 }
 
-async fn insert_moderation(
+pub(crate) async fn insert_moderation(
     pool: &PgPool,
     target_type: &str,
     target_id: i64,
@@ -73,7 +73,7 @@ async fn insert_moderation(
     }
 }
 
-fn rate_hit(bucket: &str, user_id: i64, max: u32, window_secs: i64) -> bool {
+pub(crate) fn rate_hit(bucket: &str, user_id: i64, max: u32, window_secs: i64) -> bool {
     static WINDOWS: OnceLock<Mutex<HashMap<String, (u32, i64)>>> = OnceLock::new();
     let map = WINDOWS.get_or_init(|| Mutex::new(HashMap::new()));
     let now = chrono::Utc::now().timestamp();
