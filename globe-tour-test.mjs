@@ -51,6 +51,8 @@ async function waitForCampus(page, timeoutMs) {
   const travelledAway = Boolean(mid && (Math.abs(mid.lng - 4.6718) > 0.3 || mid.zoom < 10));
   log("tour leaves campus towards Nigeria overview (no jump-cut to campus)", travelledAway, mid ? `mid lng=${mid.lng.toFixed(2)} lat=${mid.lat.toFixed(2)} zoom=${mid.zoom.toFixed(1)}` : "no center");
   const end = await waitForCampus(page, 25000);
+  await page.waitForFunction(() => !document.querySelector('button[aria-label="Fly from Nigeria to campus"]')?.classList.contains("map-tool--active"), null, { timeout: 10000 }).catch(() => {});
+  await wait(400);
   const activeAfter = await btn.evaluate((el) => el.classList.contains("map-tool--active")).catch(() => true);
   log("tour completes at campus (zoom>=15) and clears active state", Boolean(end && end.zoom >= 15) && !activeAfter, end ? `end lng=${end.lng.toFixed(4)} zoom=${end.zoom.toFixed(1)} pitch=${end.pitch.toFixed(0)}` : "no end center");
   await page.screenshot({ path: OUT + "tour-end.png" });
