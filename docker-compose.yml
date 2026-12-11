@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: unilorin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db-password}
+      POSTGRES_DB: unilorin_maps
+    ports:
+      - "5433:5432"
+    volumes:
+      - unilorin-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unilorin -d unilorin_maps"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://unilorin:${POSTGRES_PASSWORD:-change-me-db-password}@db:5432/unilorin_maps
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-secret}
+      STUDIO_ADMIN_EMAIL: ${STUDIO_ADMIN_EMAIL:-admin@unilorin.local}
+      STUDIO_ADMIN_PASSWORD: ${STUDIO_ADMIN_PASSWORD:-admin1234}
+      PORT: "8787"
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8787}
+      FRONTEND_URL: ${FRONTEND_URL:-http://127.0.0.1:5173/}
+      INTEGRATION_ENC_KEY: ${INTEGRATION_ENC_KEY:-000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MEDIA_DIR: ${MEDIA_DIR:-/app/media}
+      MEDIA_MAX_IMAGE_MB: ${MEDIA_MAX_IMAGE_MB:-15}
+      MEDIA_MAX_VIDEO_MB: ${MEDIA_MAX_VIDEO_MB:-100}
+    ports:
+      - "8787:8787"
+    volumes:
+      - api-media:/app/media
+
+volumes:
+  unilorin-pgdata:
+  api-media:

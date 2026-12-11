@@ -1,0 +1,358 @@
+{
+ "type": "FeatureCollection",
+ "name": "unilorin_field_survey",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxcfu3zj-zbt8",
+    "name": "UNILORIN STADIUM",
+    "category": "sports",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-06T22:53:40.399Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.668577705523234,
+     8.474898948836824
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxd5fldb-jf2n",
+    "name": "Motion Ground",
+    "category": "commercial",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-07T10:50:13.103Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67103627253681,
+     8.482365753076067
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxd5gywf-bdq5",
+    "name": "Faculty Of Law",
+    "category": "faculty",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-07T10:51:17.295Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.671277262130673,
+     8.483320870412854
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxd5hshu-i2fy",
+    "name": "Department Of Food Engineering",
+    "category": "department_building",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-07T10:51:55.650Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.677995650326409,
+     8.484039828786564
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxd5ills-vjtq",
+    "name": "NELT II",
+    "category": "lecture_hall",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-07T10:52:33.376Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.679165208237293,
+     8.48444165727355
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxd5itk2-2chy",
+    "name": "NELT I",
+    "category": "lecture_hall",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-07T10:52:43.682Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.679091185228486,
+     8.484098907799307
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxg1q38g-amyi",
+    "name": "INSTITUTE OF TRANSLATION ARTS",
+    "category": "department_building",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-09T11:29:42.880Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67508388825658,
+     8.480332640204722
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxg1r8es-aukf",
+    "name": "CHEMICAL ENGINEERING LABORTORY",
+    "category": "department_building",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-09T11:30:36.244Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.675522171731814,
+     8.480781384408132
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxg1rsu5-a07z",
+    "name": "DEPARTMENT OF CHEMISTRY",
+    "category": "department_building",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-09T11:31:02.717Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.675479805305571,
+     8.481136854946953
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxg1s6le-upof",
+    "name": "Toilet",
+    "category": "other",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-09T11:31:20.546Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.675429830212806,
+     8.481398677179243
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxg1tbdk-956j",
+    "name": "UNIVERSITY OF ILORIN MAIN AUDITHORIUM",
+    "category": "auditorium",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-09T11:32:13.400Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.673654975757358,
+     8.47948723935039
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxg1ugwn-ucwp",
+    "name": "QUEENS HOSTEL",
+    "category": "hostel",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-09T11:33:07.223Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.668853490438039,
+     8.488354921684106
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxg1uvb7-776j",
+    "name": "HABIBA HOSTEL",
+    "category": "hostel",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-09T11:33:25.891Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.668677542684009,
+     8.48772612879209
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxhi75oc-8l39",
+    "name": "ST RINA ,resturant, bakery",
+    "category": "commercial",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-10T11:58:39.228Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6689699885316145,
+     8.482125105359785
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxhi9ic2-r4rr",
+    "name": "TOYES  TECH / UNISEX SALON",
+    "category": "commercial",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-10T12:00:28.946Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.668294894290028,
+     8.482512652792806
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "s-mxhia6ug-urx4",
+    "name": "ITEM 7 GO",
+    "category": "commercial",
+    "aliases": [],
+    "notes": "",
+    "method": "map_tap",
+    "accuracy_m": null,
+    "collected_at": "2026-12-10T12:01:00.712Z",
+    "status": "PROVISIONAL",
+    "source": "field survey"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.668176699855422,
+     8.483484577228694
+    ]
+   }
+  }
+ ]
+}

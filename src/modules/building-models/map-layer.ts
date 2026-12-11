@@ -1,0 +1,198 @@
+import * as maplibregl from "maplibre-gl";
+import * as THREE from "three";
+import type { BuildingModel, FootprintRings } from "./types";
+import { buildBuildingGroup, disposeGroup, loadImportedModel } from "./procedural";
+
+export interface BuildingMapEntry {
+  featureId: string;
+  /** One or more footprint polygons (outer ring first, then holes). */
+  polygons: FootprintRings[];
+  model: BuildingModel;
+  /** Explicitly modelled in the 3D editor (vs derived default). */
+  modelled: boolean;
+}
+
+const FULL_DETAIL_ZOOM = 16.2;
+
+/**
+ * MapLibre custom layer that draws the architectural building models
+ * (procedural or imported GLB/GLTF/OBJ) at their geographic positions from
+ * the same stable feature IDs as the 2D dataset. Groups are rebuilt only
+ * when the entry set changes; below the full-detail zoom a cheaper shell
+ * (extruded walls + roof, no facade detail) is used.
+ */
+export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
+  id: string;
+  type: "custom" = "custom";
+  renderingMode: "3d" = "3d";
+
+  private renderer: THREE.WebGLRenderer | null = null;
+  private scene = new THREE.Scene();
+  private camera = new THREE.Camera();
+  private map: maplibregl.Map | null = null;
+  private groups = new Map<string, THREE.Group>();
+  private importCache = new Map<string, Promise<THREE.Group | null>>();
+  private importAttached = new Set<string>();
+  private entries: BuildingMapEntry[] = [];
+  private entryKey = "";
+  private detail: "full" | "shell" = "shell";
+  private readonly origin: [number, number];
+  private disposed = false;
+  /** Diagnostics exposed for tests / health panels. */
+  debug = { groups: 0, fullDetail: false, entries: 0 };
+
+  private onDebug: ((debug: typeof this.debug) => void) | undefined;
+
+  constructor(id: string, origin: [number, number], onDebug?: (debug: typeof this.debug) => void) {
+    this.id = id;
+    this.origin = origin;
+    this.onDebug = onDebug;
+  }
+
+  onAdd(map: maplibregl.Map, gl: WebGL2RenderingContext): void {
+    this.map = map;
+    this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+    this.renderer.autoClear = false;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.scene.add(new THREE.HemisphereLight(0xdfeaff, 0x4a4238, 1.15));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.1);
+    sun.position.set(-60, -80, 120);
+    this.scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xbfd4ff, 0.55);
+    fill.position.set(70, 60, 90);
+    this.scene.add(fill);
+    this.rebuild();
+  }
+
+  onRemove(): void {
+    this.disposed = true;
+    this.clearGroups();
+    this.renderer?.dispose();
+    this.renderer = null;
+    this.map = null;
+  }
+
+  /** Replace the rendered building set. Safe to call frequently: unchanged
+   *  sets (same IDs + model versions + footprints) are ignored. */
+  sync(entries: BuildingMapEntry[]): void {
+    const hashOf = (polygons: FootprintRings[]): string => {
+      let h = 0;
+      for (const poly of polygons) for (const ring of poly) for (const pt of ring) {
+        h = (h * 31 + Math.round(pt[0] * 1e7)) | 0;
+        h = (h * 31 + Math.round(pt[1] * 1e7)) | 0;
+      }
+      return String(h);
+    };
+    const key = entries.map((e) => `${e.featureId}@${e.model.version}:${e.model.updatedAt}:${hashOf(e.polygons)}:${e.modelled ? 1 : 0}`).join("|");
+    this.entries = entries;
+    if (key !== this.entryKey) {
+      this.entryKey = key;
+      this.rebuild();
+    }
+    this.map?.triggerRepaint();
+  }
+
+  forceRebuild(): void {
+    this.entryKey = "";
+    this.rebuild();
+    this.map?.triggerRepaint();
+  }
+
+  private clearGroups(): void {
+    for (const group of this.groups.values()) {
+      this.scene.remove(group);
+      disposeGroup(group);
+    }
+    this.groups.clear();
+    this.importAttached.clear();
+    this.debug.groups = 0;
+  }
+
+  private offsetM(lngLat: [number, number]): [number, number] {
+    const mx = 111320 * Math.cos((this.origin[1] * Math.PI) / 180);
+    const my = 110540;
+    return [(lngLat[0] - this.origin[0]) * mx, (lngLat[1] - this.origin[1]) * my];
+  }
+
+  private rebuild(): void {
+    if (!this.renderer || !this.map) return;
+    const zoom = this.map.getZoom();
+    const wanted: "full" | "shell" = zoom >= FULL_DETAIL_ZOOM ? "full" : "shell";
+    this.detail = wanted;
+    this.clearGroups();
+    for (const entry of this.entries) {
+      const featureGroup = new THREE.Group();
+      featureGroup.name = `building-${entry.featureId}`;
+      featureGroup.userData.featureId = entry.featureId;
+      let built = 0;
+      for (const rings of entry.polygons) {
+        if (entry.model.imported) {
+          const imported = this.loadImported(entry);
+          if (imported) {
+            featureGroup.add(imported);
+            built++;
+            continue;
+          }
+        }
+        const group = buildBuildingGroup(entry.model, rings, { detail: wanted });
+        const origin = (group.userData.origin as [number, number] | undefined) ?? rings[0]?.[0] ?? this.origin;
+        const [ox, oy] = this.offsetM(origin);
+        group.position.x = ox;
+        group.position.y = oy;
+        featureGroup.add(group);
+        built++;
+      }
+      if (built > 0) {
+        this.groups.set(entry.featureId, featureGroup);
+        this.scene.add(featureGroup);
+      }
+    }
+    this.debug = { groups: this.groups.size, fullDetail: wanted === "full", entries: this.entries.length };
+    this.onDebug?.(this.debug);
+  }
+
+  private loadImported(entry: BuildingMapEntry): THREE.Group | null {
+    const src = entry.model.imported;
+    if (!src) return null;
+    const cacheKey = `${entry.featureId}:${src.url.slice(0, 64)}:${src.scale}:${src.rotationDeg}:${src.elevationM}`;
+    let promise = this.importCache.get(cacheKey);
+    if (!promise) {
+      promise = loadImportedModel(src).catch(() => null);
+      this.importCache.set(cacheKey, promise);
+    }
+    if (this.importAttached.has(cacheKey)) return null;
+    // The procedural fallback shows until the asset resolves; then a clone
+    // is attached once (tracked so rebuilds never duplicate it).
+    promise.then((loaded) => {
+      if (this.disposed || !loaded || this.importAttached.has(cacheKey)) return;
+      const holder = this.groups.get(entry.featureId);
+      if (!holder) return;
+      this.importAttached.add(cacheKey);
+      const clone = loaded.clone(true);
+      const rings = entry.polygons[0];
+      const first = rings?.[0]?.[0] ?? this.origin;
+      const [ox, oy] = this.offsetM(first);
+      clone.position.set(ox, oy, 0);
+      holder.add(clone);
+      this.map?.triggerRepaint();
+    });
+    return null; // procedural fallback until the asset resolves
+  }
+
+  render(_gl: WebGL2RenderingContext, args: maplibregl.CustomRenderMethodInput): void {
+    if (!this.renderer || !this.map) return;
+    const zoom = this.map.getZoom();
+    const wanted: "full" | "shell" = zoom >= FULL_DETAIL_ZOOM ? "full" : "shell";
+    if (wanted !== this.detail) this.rebuild();
+    const originCoord = maplibregl.MercatorCoordinate.fromLngLat(this.origin, 0);
+    const scale = originCoord.meterInMercatorCoordinateUnits();
+    const main = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix as unknown as number[]);
+    const local = new THREE.Matrix4()
+      .makeTranslation(originCoord.x, originCoord.y, originCoord.z)
+      .scale(new THREE.Vector3(scale, -scale, scale));
+    this.camera.projectionMatrix.copy(main).multiply(local);
+    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+    this.renderer.resetState();
+    this.renderer.render(this.scene, this.camera);
+  }
+}

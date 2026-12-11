@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07080e" />
+    <meta name="description" content="UNILORIN Maps — explore, navigate and discover the University of Ilorin campus." />
+    <title>UNILORIN Maps — Explore · Navigate · Discover</title>
+  </head>
+  <body>
+    <div id="splash" class="splash" role="status" aria-label="Loading UNILORIN Maps">
+      <img class="splash__crest" src="/logo.png" alt="University of Ilorin crest" width="84" height="98" />
+      <div class="splash__title">UNILORIN <em>MAPS</em></div>
+      <div class="splash__sub">Explore · Navigate · Discover</div>
+      <div class="splash__bar"></div>
+      <div class="splash__status" id="splashStatus">Loading campus map…</div>
+    </div>
+    <div id="map" style="position:fixed;inset:0"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
