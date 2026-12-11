@@ -4538,6 +4538,8 @@ function searchResultsOpen(): boolean {
   return list.children.length > 0;
 }
 function closeSearchResults(): void {
+  photonSeq++; // invalidate any in-flight Photon search so it cannot reopen the panel
+  photonAbort?.abort();
   list.replaceChildren();
   input.setAttribute("aria-expanded", "false");
   hoverMarker.remove();
@@ -10947,6 +10949,7 @@ function photonToPlace(item: PhotonFeatureItem): Place {
   };
 }
 function renderPhotonResults(items: PhotonFeatureItem[], center: [number, number]): void {
+  if (input.getAttribute("aria-expanded") !== "true") return; // panel dismissed while fetching
   if (!items.length) {
     const li = mk("li", "survey-hint", "No outside-campus matches found on Photon/OpenStreetMap.");
     list.appendChild(li);
@@ -10999,7 +11002,7 @@ function schedulePhotonSearch(query: string, center: [number, number], seq: numb
         const res = await fetch(url, { signal: ctrl.signal });
         if (seq !== photonSeq) return;
         if (res.status === 429) {
-          list.appendChild(mk("li", "survey-hint", "Outside-campus search is rate-limited right now — campus results above still work."));
+          if (input.getAttribute("aria-expanded") === "true") list.appendChild(mk("li", "survey-hint", "Outside-campus search is rate-limited right now — campus results above still work."));
           return;
         }
         if (!res.ok) throw new Error(`Photon: HTTP ${res.status}`);
@@ -11030,7 +11033,7 @@ function schedulePhotonSearch(query: string, center: [number, number], seq: numb
         renderPhotonResults(items, center);
       } catch {
         if (seq !== photonSeq || ctrl.signal.aborted) return;
-        list.appendChild(mk("li", "survey-hint", "Outside-campus search unavailable (Photon unreachable) — campus results above still work."));
+        if (input.getAttribute("aria-expanded") === "true") list.appendChild(mk("li", "survey-hint", "Outside-campus search unavailable (Photon unreachable) — campus results above still work."));
       } finally {
         window.clearTimeout(timer);
       }

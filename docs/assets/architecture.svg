@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="title desc">
+  <title id="title">UNILORIN Maps system architecture</title>
+  <desc id="desc">Browser application built with Vite and TypeScript using MapLibre GL, fed by GeoJSON campus datasets, external basemap imagery and OSRM routing, with an optional Node and PostgreSQL backend for accounts, Map Studio publishing, community content and OAuth integrations.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#35C6D8"/>
+    </marker>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#BD9D64"/>
+    </marker>
+  </defs>
+
+  <style>
+    .box { fill: #101827; stroke: #35C6D8; stroke-width: 1.6; }
+    .box2 { fill: #101827; stroke: #5B6B82; stroke-width: 1.4; }
+    .backend { fill: #11131F; stroke: #BD9D64; stroke-width: 1.6; stroke-dasharray: 7 5; }
+    .h { fill: #F5F7FA; font: 700 17px "Segoe UI", Arial, sans-serif; }
+    .hs { fill: #35C6D8; font: 700 14px "Segoe UI", Arial, sans-serif; letter-spacing: 1.2px; }
+    .t { fill: #C3CCDA; font: 400 14.5px "Segoe UI", Arial, sans-serif; }
+    .s { fill: #8B97AB; font: 400 12.5px "Segoe UI", Arial, sans-serif; }
+    .lbl { fill: #35C6D8; font: 600 12px "Segoe UI", Arial, sans-serif; }
+    .lblg { fill: #BD9D64; font: 600 12px "Segoe UI", Arial, sans-serif; }
+    .edge { stroke: #35C6D8; stroke-width: 2; fill: none; }
+    .edgeg { stroke: #BD9D64; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+  </style>
+
+  <!-- Frontend -->
+  <rect class="box" x="40" y="36" width="548" height="158" rx="12"/>
+  <text class="hs" x="64" y="68">BROWSER APPLICATION</text>
+  <text class="h" x="64" y="92">Vite + TypeScript (src/)</text>
+  <text class="t" x="64" y="120">MapLibre GL map — layers, satellite imagery, terrain, 3D buildings</text>
+  <text class="t" x="64" y="144">Search · Places · Directions panels with live navigation HUD</text>
+  <text class="t" x="64" y="168">Map Studio editors · Settings Control Centre · Integrations UI</text>
+
+  <!-- Datasets -->
+  <rect class="box2" x="628" y="36" width="292" height="158" rx="12"/>
+  <text class="hs" x="652" y="68">CAMPUS DATASETS</text>
+  <text class="h" x="652" y="92">public/*.geojson</text>
+  <text class="t" x="652" y="120">places.geojson (surveyed snapshot)</text>
+  <text class="t" x="652" y="144">campus / context / Overture buildings</text>
+  <text class="t" x="652" y="168">survey exports · place-details.json</text>
+
+  <line class="edge" x1="600" y1="115" x2="626" y2="115" marker-end="url(#arrow)"/>
+  <text class="lbl" x="588" y="105">GeoJSON</text>
+
+  <!-- External services -->
+  <rect class="box2" x="40" y="252" width="284" height="104" rx="12"/>
+  <text class="hs" x="64" y="282">BASEMAP + IMAGERY</text>
+  <text class="t" x="64" y="308">OpenFreeMap vector tiles</text>
+  <text class="t" x="64" y="330">Esri World Imagery · AWS Terrain</text>
+
+  <rect class="box2" x="348" y="252" width="284" height="104" rx="12"/>
+  <text class="hs" x="372" y="282">ROUTING</text>
+  <text class="t" x="372" y="308">OSRM foot / car profiles</text>
+  <text class="t" x="372" y="330">public demo or self-hosted</text>
+
+  <rect class="box2" x="656" y="252" width="264" height="104" rx="12"/>
+  <text class="hs" x="680" y="282">OPEN GEO APIS (OPTIONAL)</text>
+  <text class="t" x="680" y="308">OSM API / Overpass · Photon</text>
+  <text class="t" x="680" y="330">OpenTopoData elevation</text>
+
+  <line class="edge" x1="182" y1="250" x2="182" y2="198" marker-end="url(#arrow)"/>
+  <line class="edge" x1="480" y1="250" x2="420" y2="198" marker-end="url(#arrow)"/>
+  <line class="edge" x1="774" y1="250" x2="650" y2="198" marker-end="url(#arrow)"/>
+
+  <!-- Backend -->
+  <rect class="backend" x="40" y="400" width="880" height="124" rx="12"/>
+  <text class="hs" x="64" y="432" fill="#BD9D64">OPTIONAL BACKEND</text>
+  <text class="h" x="64" y="456">Node / Express API (server/) + PostgreSQL / PostGIS (Docker Compose)</text>
+  <text class="t" x="64" y="482">Accounts + roles · Studio feature store, publish / version / audit</text>
+  <text class="t" x="64" y="504">Community profiles, media, reviews, moderation · OAuth integration vault</text>
+
+  <line class="edgeg" x1="280" y1="398" x2="280" y2="360" marker-start="url(#arrowGold)" marker-end="url(#arrowGold)"/>
+  <text class="lblg" x="292" y="380">VITE_API_URL — unset = local mode</text>
+
+  <text class="s" x="40" y="548">Local mode works without the backend: Map Studio drafts and survey contributions are stored in the browser and exported as GeoJSON.</text>
+</svg>

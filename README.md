@@ -1,259 +1,333 @@
-# UNILORIN Maps
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/unilorin-maps-hero-static.png">
+    <img src="docs/assets/unilorin-maps-hero.gif" alt="Animated UNILORIN Maps hero: a route draws itself across a dark campus map grid, location markers appear, a destination pin pulses, and the UNILORIN MAPS title is revealed" width="100%">
+  </picture>
+  <br>
+  <sub><a href="docs/assets/unilorin-maps-hero-static.png">Static version of the hero image</a></sub>
+</p>
 
-Premium dark campus mapping platform for the University of Ilorin —
-explore, navigate and discover surveyed campus places on an interactive
-2D/3D/satellite map (MapLibre GL + Esri World Imagery + AWS Terrain).
+<div align="center">
 
-## Run locally
+<img src="docs/assets/unilorin-logo.png" alt="University of Ilorin crest" width="110">
 
-```bash
-npm install
-npm run dev        # http://localhost:5173
-```
+<h1>UNILORIN MAPS</h1>
 
-Dev settings (`VITE_ARCGIS_KEY`) live in `.env.local` — never commit secrets
-to a public repo. Restrict the ArcGIS key by referer in the Esri dashboard.
+<p><strong>Explore · Navigate · Discover the University of Ilorin</strong></p>
 
-## Build & deploy (production)
+<p>UNILORIN Maps is an independent campus mapping and navigation platform designed to make exploring the University of Ilorin more intuitive, accessible and geographically informative.</p>
 
-```bash
-npm run build      # runs tsc + vite build → outputs static site to dist/
-npm run preview    # smoke-test the production build locally
-```
+<p>
+  <img src="https://img.shields.io/badge/status-in_development-35C6D8?style=flat-square" alt="Project status: in development">
+  <img src="https://img.shields.io/github/license/zenox-max/Unilorin-Map?style=flat-square" alt="License: not specified yet">
+  <img src="https://img.shields.io/github/languages/top/zenox-max/Unilorin-Map?style=flat-square&color=3178C6" alt="Top language">
+  <a href="https://github.com/zenox-max/Unilorin-Map/stargazers"><img src="https://img.shields.io/github/stars/zenox-max/Unilorin-Map?style=flat-square" alt="GitHub stars"></a>
+  <a href="https://github.com/zenox-max/Unilorin-Map/issues"><img src="https://img.shields.io/github/issues/zenox-max/Unilorin-Map?style=flat-square" alt="Open issues"></a>
+  <img src="https://img.shields.io/github/last-commit/zenox-max/Unilorin-Map?style=flat-square" alt="Last commit">
+</p>
 
-`dist/` is a fully static site (single page, no server routing), so it can be
-hosted anywhere static files are served:
+<p>
+  <a href="#features"><strong>Features</strong></a> ·
+  <a href="#screenshots-and-visual-showcase"><strong>Screenshots</strong></a> ·
+  <a href="#technology-stack"><strong>Technology</strong></a> ·
+  <a href="#architecture-overview"><strong>Architecture</strong></a> ·
+  <a href="#installation"><strong>Installation</strong></a> ·
+  <a href="#api-documentation"><strong>API</strong></a> ·
+  <a href="#roadmap"><strong>Roadmap</strong></a> ·
+  <a href="#contributing"><strong>Contributing</strong></a>
+</p>
 
-- **Netlify / Vercel / Cloudflare Pages:** import the repo, build command
-  `npm run build`, publish directory `dist`. Add `VITE_ARCGIS_KEY` as an
-  environment variable in the host dashboard (same value as `.env.local`).
-- **GitHub Pages:** run the build, then publish the `dist/` folder
-  (e.g. with the `gh-pages` package or a GitHub Actions deploy step).
-- **Any plain web server:** copy the contents of `dist/` to the web root.
-  The GeoJSON files in `public/` are copied into `dist/` automatically.
+</div>
 
-## Navigation engine (internal — no external redirects)
+> **Project status:** in active development. The interactive map, internal
+> navigation, Map Studio and place/community flows described below are
+> implemented; production-hardening items are listed openly in the
+> [Roadmap](#roadmap). There are no tagged releases yet.
+
+## About UNILORIN Maps
+
+UNILORIN Maps is a dark, interactive 2D/3D/satellite map of the University of
+Ilorin campus built on MapLibre GL, surveyed campus GeoJSON data, Esri World
+Imagery and AWS terrain tiles. It combines place discovery, turn-by-turn
+pedestrian navigation that never leaves the app, an integrated geographic
+editor (Map Studio), and — with its optional backend — community place
+profiles with photos, videos, ratings, reviews and moderation.
+
+Everything campus-specific is served from data in this repository
+(`public/*.geojson`), so the frontend works fully in local mode; the optional
+Node/Postgres backend adds accounts, shared publishing, community content and
+OAuth integrations.
+
+## Project vision
+
+- **Finding your way:** lecture theatres, hostels, banks, eateries and offices
+  are searchable and labelled on campus, not buried in a generic maps app.
+- **Walking-first navigation:** routes follow real campus footpaths via OSRM,
+  with live guidance instead of external redirects.
+- **Improving the map:** students and staff can survey missing places and
+  paths in-app and export them back into the dataset.
+- **Geographic accuracy:** surveyed campus data is never overwritten by
+  external services — OSM additions are deduplicated and source-labelled.
+
+## Screenshots and visual showcase
+
+Captured from the running application (development build). See
+[`docs/assets/screenshots/`](docs/assets/screenshots/) for the files and
+capture notes.
+
+<p align="center">
+  <img src="docs/assets/screenshots/01-main-map.jpg" alt="Main map with sidebar, search, category filters and labelled 3D campus buildings" width="780">
+  <br><em>Main map — sidebar, search, category chips and surveyed campus labels</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/03-place-details.jpg" alt="Life Sciences Library place profile with Overview, Photos, Videos and Reviews tabs" width="780">
+  <br><em>Place profile — tabs, ratings area and one-tap Directions</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/05-3d-campus.jpg" alt="3D campus view with extruded colour-coded buildings and tilt and rotation controls" width="780">
+  <br><em>3D campus — extruded buildings with tilt/rotation controls</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/04-navigation.jpg" alt="Directions panel with origin, destination and Walk or Drive modes" width="780">
+  <br><em>Navigation — internal routing panel (Walk/Drive, never leaves the app)</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/06-map-studio.jpg" alt="Map Studio editor with tools rail, feature list and background switcher" width="780">
+  <br><em>Map Studio — geographic feature editing on the live dataset</em>
+</p>
+
+## Features
+
+| Area | Implemented capabilities |
+|---|---|
+| **Interactive mapping** | MapLibre GL campus map with vector basemap, Esri satellite imagery and AWS terrain; toggleable layers (buildings, footprints, place labels, facilities, terrain); category chips and Quick Access shortcuts |
+| **Place discovery** | Instant search (`Ctrl+K`) with internal campus results ranked first; Places directory with filters and distances; “Load latest places from OpenStreetMap” with name/proximity deduplication and 30-day cache; labelled external results via Photon |
+| **Place profiles** | Details panel with About, nearby places and directions/save/share actions; real photographs and descriptions from `public/place-details.json`; with the backend: Photos, Videos, Reviews and Information tabs, ratings and helpful votes |
+| **Navigation** | Internal turn-by-turn routing on OSRM (foot profile first, driving fallback with walking-pace durations, route alternatives); live HUD with remaining distance/time, arrival clock and next-turn instruction; GPS projection, off-route detection (>50 m) with automatic rerouting, follow-camera, arrival state; honest planned-route summary without GPS permission |
+| **3D campus** | Extruded, category-coloured 3D buildings with tilt/pitch and rotation controls, plus a 3D building-modelling workspace in Map Studio |
+| **Map Studio** | Draw/select places, buildings, roads and footpaths with snapping; vertex editing; inspector for names, categories, building height/floors and road attributes; layer/feature management; validation (geometry, duplicates, endpoint connectivity ≤25 m); autosaved drafts with undo/redo; publish + version/audit; router-rebuild-pack export |
+| **Community (backend)** | Add-a-Place wizard, photo/video contributions, reviews, suggested corrections, moderation queue and publish lifecycle (`draft → submitted → under_review → needs_correction → approved → published`); media validated by magic bytes and served only after approval |
+| **Settings & integrations** | 13-section Settings Control Centre with search, profiles and secret-free backups; Open Geospatial Services health panel (a service only shows *Connected* after a real check); optional OAuth connections (Google, Discord, Microsoft) via the backend |
+
+> Anything not listed here — including the Valhalla routing evaluation,
+> S3-backed media storage, malware scanning and server-side video
+> transcoding — is **planned or under evaluation**, not claimed as shipped.
+> See the [Roadmap](#roadmap).
+
+## Interactive map capabilities
+
+- **Basemaps:** OpenFreeMap Liberty vector styles, Esri World Imagery
+  satellite layer (controllable opacity), and AWS Terrain Tiles DEM with
+  adjustable exaggeration and hillshade.
+- **Layers:** toggleable 3D buildings, building footprints, place labels,
+  facilities (survey pins) and terrain, with a reduced-detail mode for
+  weaker devices.
+- **Map tools:** custom compass, zoom, locate and fullscreen controls,
+  scale bar, category filter chips, Quick Access shortcuts and recent
+  searches — all on the same MapLibre API, rendered by the app itself.
+- **Place interaction:** click places, buildings and survey pins for
+  details; hover pins, popups and a shared place marker keep orientation
+  on dense parts of campus.
+- **History-aware navigation shell:** screens (home, search, places,
+  directions, place details, add-place, Map Studio, settings) are URL
+  routes with browser Back/Forward support and unsaved-work guards, so a
+  details panel never destroys the search or map state underneath it.
+
+## 3D visualization
+
+- Extruded, category-coloured 3D buildings generated from the campus and
+  context building footprints, with tilt/pitch and bearing controls in the
+  dedicated 3D View.
+- Procedural Three.js building models (floors, windows, roofs) with an
+  in-app modelling editor: models persist per building with version
+  history and restore, and render on the map alongside the extrusions.
+- GLB/GLTF campus models can be attached/soldered to building IDs for
+  richer visualisation (see [Map Studio guide](docs/guides/community-and-studio.md)).
+
+## Map Studio
+
+UNILORIN Map Studio is the integrated geographic editor used to maintain
+the dataset the map renders from:
+
+- Draw and edit **places, buildings, roads and footpaths** with snapping,
+  vertex editing and a full inspector (names, categories, height/floors,
+  road attributes, verification status).
+- Validate geometry, duplicates and road/path connectivity; disconnected
+  segments are flagged *Needs review* and excluded from routing.
+- Autosaved drafts with undo/redo; **publish** merges into the live
+  dataset with version snapshots, rollback (administrator) and an audit
+  log; the **router rebuild pack** exports a fresh OSM extract with
+  published paths injected for OSRM rebuilds.
+- Works locally (browser storage, GeoJSON export) and, with the backend,
+  as a shared authoritative store with server-enforced
+  viewer/editor/reviewer/administrator roles.
+
+Details: [Map Studio, survey & community guide](docs/guides/community-and-studio.md).
+
+## Place discovery
+
+- **Campus-first search:** typo-tolerant scoring (exact → prefix →
+  substring → alias → acronym → category → fuzzy) over the surveyed
+  dataset, always ranked before any external result.
+- **Places directory:** filterable campus directory with distances from
+  your location or the map centre, paginated for long lists.
+- **Live OpenStreetMap places:** *Load latest places from
+  OpenStreetMap* discovers named features in the campus bounding box via
+  Overpass (falling back to the OSM API map fetch), deduplicates against
+  surveyed places by name and proximity — never overwriting them — and
+  caches the result locally for 30 days.
+- **Outside-campus geocoding (Photon):** when you search beyond campus,
+  Photon results for the surrounding area appear below the campus
+  results, explicitly labelled *External* with OpenStreetMap attribution.
+  Failures and rate-limits degrade to campus-only results.
+- **Place profiles:** short description, cover photograph (or a clean
+  category placeholder), community rating, opening hours, facilities,
+  accessibility and verified contact/website when they exist — nothing
+  is fabricated. With the backend, profiles add photo/video galleries,
+  reviews and structured information per category.
+
+## Campus navigation
 
 Directions never leave the app. Routes come from **OSRM over OpenStreetMap
-data** (foot profile first, then the project-osrm demo server as fallback;
-walking durations are recomputed at walking pace when only the driving
-profile answers, and the UI says so). Starting navigation opens a live HUD:
+data** — self-hosted foot/car instances when configured
+(`VITE_OSRM_FOOT_URL` / `VITE_OSRM_CAR_URL`), then the public OSRM demo
+servers; walking durations are recomputed at walking pace when only the
+driving profile answers, and the UI says so.
+
+Starting navigation opens a live HUD:
 
 - GPS watch with route projection → remaining distance, journey time,
-  arrival clock time, progress bar, next turn instruction
+  arrival clock time, progress bar, next-turn instruction
 - Off-route detection (>50 m from the line) with automatic rerouting
   (15 s grace + cooldown), follow-camera toggle, cancel, arrival state
 - Without GPS permission it degrades honestly to the planned route summary
 
 Campus footpath coverage is whatever OSM has mapped. Missing links can be
-drawn in-app (see *Contribute* below) and exported for the routing network —
-the app never fabricates a path OSRM didn't return.
+drawn in Map Studio and exported via the router rebuild pack — the app
+never fabricates a path OSRM didn't return. Elevation lookups for place
+Information go through a cached backend proxy to an OpenTopoData-compatible
+service; terrain rendering itself uses AWS DEM tiles.
 
-### Self-hosting OSRM (optional, for production scale)
+## Technology stack
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-(WSL2 backend on Windows). Since this app only routes on the UNILORIN
-campus, skip the whole-Nigeria extract: take a small bounding-box cut from
-the OSM API instead (a few MB, processes in minutes, <1 GB disk). The box
-below covers campus plus generous approach roads:
+<p>
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite">
+  <img src="https://img.shields.io/badge/MapLibre_GL-35C6D8?style=flat-square" alt="MapLibre GL JS">
+  <img src="https://img.shields.io/badge/Three.js-000000?style=flat-square&logo=three.js&logoColor=white" alt="Three.js">
+  <img src="https://img.shields.io/badge/Node.js-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white" alt="Express">
+  <img src="https://img.shields.io/badge/PostgreSQL/PostGIS-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL and PostGIS">
+  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white" alt="Playwright">
+</p>
 
-```powershell
-# 1) Folders + campus-only OSM extract (bbox = minLng,minLat,maxLng,maxLat)
-New-Item -ItemType Directory -Force C:\Users\LENOVO\osrm-data\foot, C:\Users\LENOVO\osrm-data\car
-# (OSM API caps a bbox at 50k nodes — this box is ~8.6k and covers all of campus)
-curl.exe -o C:\Users\LENOVO\osrm-data\foot\ilorin.osm "https://api.openstreetmap.org/api/0.6/map?bbox=4.63,8.45,4.71,8.52"
-Copy-Item C:\Users\LENOVO\osrm-data\foot\ilorin.osm C:\Users\LENOVO\osrm-data\car\
+| Layer | Technology |
+|---|---|
+| Frontend | TypeScript + Vite, MapLibre GL JS (map, layers, terrain, satellite), Three.js (procedural 3D buildings) |
+| Geographic data | GeoJSON throughout — surveyed places/buildings, Overture Buildings, campus survey exports; OpenStreetMap as the editable source extract |
+| Routing & geo services | OSRM (foot/car profiles; public demo or self-hosted), Photon geocoding, Overpass/OSM discovery, OpenTopoData-compatible elevation via backend proxy |
+| Backend (optional) | Node.js + Express, PostgreSQL/PostGIS via Docker Compose, JWT auth, Multer media uploads |
+| Testing | Playwright + standalone Node end-to-end check scripts (`*-test.mjs`) |
 
-# 2) Foot instance (:5001) — MLD pipeline
-docker run -t -v "C:/Users/LENOVO/osrm-data/foot:/data" osrm/osrm-backend osrm-extract -p /opt/foot.lua /data/ilorin.osm
-docker run -t -v "C:/Users/LENOVO/osrm-data/foot:/data" osrm/osrm-backend osrm-partition /data/ilorin.osrm
-docker run -t -v "C:/Users/LENOVO/osrm-data/foot:/data" osrm/osrm-backend osrm-customize /data/ilorin.osrm
-docker run -d --restart unless-stopped --name osrm-foot -p 5001:5000 -v "C:/Users/LENOVO/osrm-data/foot:/data" osrm/osrm-backend osrm-routed --algorithm=MLD /data/ilorin.osrm
+## Architecture overview
 
-# 3) Car instance (:5000) — same, with car.lua
-docker run -t -v "C:/Users/LENOVO/osrm-data/car:/data" osrm/osrm-backend osrm-extract -p /opt/car.lua /data/ilorin.osm
-docker run -t -v "C:/Users/LENOVO/osrm-data/car:/data" osrm/osrm-backend osrm-partition /data/ilorin.osrm
-docker run -t -v "C:/Users/LENOVO/osrm-data/car:/data" osrm/osrm-backend osrm-customize /data/ilorin.osrm
-docker run -d --restart unless-stopped --name osrm-car -p 5000:5000 -v "C:/Users/LENOVO/osrm-data/car:/data" osrm/osrm-backend osrm-routed --algorithm=MLD /data/ilorin.osrm
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Architecture diagram: browser app fed by GeoJSON datasets, basemap imagery and OSRM routing, with an optional Node/PostgreSQL backend" width="100%">
+</p>
 
-# 4) Test (expect JSON "code":"Ok")
-curl.exe "http://localhost:5001/route/v1/foot/4.6718,8.4799;4.672456,8.483268?overview=false&steps=true"
+<details>
+<summary>Mermaid version of the same diagram</summary>
 
-# 5) Point the app at it (.env.local for dev; host dashboard env for prod)
-#    VITE_OSRM_FOOT_URL=http://localhost:5001
-#    VITE_OSRM_CAR_URL=http://localhost:5000
+```mermaid
+flowchart LR
+  DS["public/*.geojson<br/>campus datasets"] --> APP
+  IMG["OpenFreeMap · Esri World Imagery<br/>AWS Terrain"] --> APP
+  OSRM["OSRM foot / car routing"] --> APP
+  GEO["OSM API / Overpass · Photon<br/>OpenTopoData (optional)"] -.-> APP
+  subgraph APP["Browser app — Vite + TypeScript"]
+    UI["MapLibre UI · Search · Places<br/>Directions HUD · Map Studio · 3D"]
+  end
+  UI -.->|"VITE_API_URL (optional)"| API["Node/Express API<br/>PostgreSQL / PostGIS"]
+  API --- DB[("Studio store · community<br/>media · ratings · audit")]
 ```
 
-Manage with `docker ps`, `docker logs osrm-foot`, `docker stop osrm-foot`.
-In production serve OSRM over HTTPS (reverse proxy) — browsers block HTTP
-calls from HTTPS pages. Refresh data by re-running steps 2–3 monthly.
+</details>
 
-## Live OpenStreetMap places
+- **Rendering:** the Vite/TypeScript app renders MapLibre layers (vector
+  basemap, Esri imagery, terrain, GeoJSON building/place layers) and Three.js
+  extrusions for the 3D views.
+- **Data access:** static GeoJSON in `public/` is fetched over HTTP; live OSM
+  additions are fetched from the campus bounding box, deduplicated against
+  surveyed places and cached in `localStorage` for 30 days.
+- **Search:** internal surveyed places always rank first; Photon powers
+  labelled external results for places beyond campus.
+- **Routing:** OSRM foot profile is tried first (self-hosted before public
+  demos), with driving as fallback. Routes are never fabricated — a drawn
+  path only routes after an OSRM rebuild.
+- **Map Studio:** edits the same GeoJSON datasets; locally it autosaves drafts
+  to `localStorage`, and with the backend it syncs to the server feature
+  store (publish/version/audit, router-rebuild-pack generation).
+- **Integrations:** the backend brokers OAuth for Google/Discord/Microsoft
+  with server-side, AES-256-GCM-encrypted token storage. Mapping/rendering is
+  never replaced by an integration.
 
-`public/places.geojson` is a surveyed snapshot. To pick up newer OSM edits
-(lecture theatres, eateries, bus stops…), open **Places → Load latest places
-from OpenStreetMap**: the app fetches the campus bounding box from the OSM
-API, deduplicates against surveyed/saved places by name + proximity (never
-overwriting them), and caches the result in `localStorage` for 30 days.
-Overpass mirrors were evaluated and are unusable from many networks
-(banned/whitelisted/403), hence the plain API. Esri provides imagery only —
-no place data is taken from Esri.
+Deeper audit (including the experimental Rust-backend migration plan,
+which is *not* part of the Compose runtime): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Contribute: places, corrections, paths & review
+## Project structure
 
-In **Saved & add place**:
-
-- **Add place** (tap map or GPS) with photo URL; new records start
-  `provisional`. Duplicate guard warns within 30 m of an existing place.
-- **Pedestrian path**: tick *"This is a pedestrian path"*, tap to draw,
-  validated (≥2 points, ≥20 m, no near-duplicate taps) and saved as a line.
-- **Edit** any saved record; **Submit → Verify/Reject** moves it through
-  `provisional → submitted → verified|rejected` (stored locally, exported).
-- **Report incorrect location** (place details → More) files a linked
-  correction report as a `submitted` record for review.
-- **Export** downloads one GeoJSON with places + paths and their statuses;
-  re-importing it deduplicates by id/name+location.
-
-## Adding real place data (photos & descriptions)
-
-Place details automatically show a real photograph/description when one is
-supplied. You never need to edit code:
-
-1. Open `public/place-details.json` — it's keyed by place `id`
-   (ids come from `public/places.geojson`, e.g. `uil-main-university-library`).
-2. Add an entry per place:
-
-```json
-{
-  "uil-main-university-library": {
-    "description": "The central university library, providing access to academic resources and research materials.",
-    "photograph": "https://your-cdn.example/library.jpg"
-  }
-}
+```text
+src/
+  application.ts          Main app UI, panels, navigation, settings
+  main.ts                 Entry point
+  integrations.ts         OAuth / open-geo service clients
+  modules/
+    building-models/      3D building models + editor
+    campus-models/        Campus model viewer
+    campus-status/        Campus status data
+    geo-sync/             OSM sync, routing graph, taxonomy
+    geometry-engine/      Geometry utilities
+  core/registry/          Module discovery/loading
+public/                   GeoJSON datasets, place details, logo, icons
+server/src/index.js       Express API (auth, Studio store, community, OAuth)
+docs/                     Architecture, setup/API references, guides, assets
+.github/                  Issue and pull-request templates
+*-test.mjs                Standalone end-to-end check scripts
 ```
 
-Only real photos you have the right to use, please. Local files also work:
-put images in `public/photos/…` and reference them as `"/photos/library.jpg"`.
-Rebuild/redeploy after editing. Places without an entry keep the styled
-initials header — nothing breaks.
+## Installation
 
-New places discovered on the ground don't need this file at all: use
-**Saved & add place → + Add place** in the app, tap the map or use GPS, then
-**Export** the survey GeoJSON and merge it into the dataset.
+**Prerequisites:** [Node.js](https://nodejs.org/) 20.19+ or 22.12+ (required
+by Vite 8), npm, and Git. [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+is only needed for the optional backend or self-hosted OSRM.
 
-## Console warnings you can ignore
+```bash
+git clone https://github.com/zenox-max/Unilorin-Map.git
+cd Unilorin-Map
+npm install
+cp .env.example .env.local   # then edit .env.local (see Configuration)
+npm run dev                  # http://localhost:5173
+```
 
-In dev you may see warnings about `highway-shield-*` filters, a missing
-`"office"` sprite image, and a Vite "Unauthorized" pill. These come from the
-external OpenFreeMap Liberty basemap style / dev overlay, not this app, and
-do not appear in production builds.
+The frontend runs immediately in local mode — no backend required.
 
-## Settings Control Centre & App Integrations
+**Production build** (purely static output in `dist/`):
 
-**Settings** (sidebar gear or Settings nav) opens a 12-section control
-centre — General, Map & Display, Navigation, Map Studio, App Integrations,
-Data Management, Location, Performance, Privacy & Security,
-Personalization, Developer, About — with in-panel search (Ctrl+K while open),
-per-section reset, configuration profiles (Normal / Navigation / Surveying /
-Low Performance / Developer + your own), and settings backup export/import
-(no secrets/tokens in backups). Every toggle/range drives the real systems:
-theme/units/coordinate formats, MapLibre layers/3D/terrain/zoom/pitch/
-imagery opacity, OSRM navigation behaviour (alternatives, rerouting, voice,
-arrival radius, history), Studio snapping/autosave/undo/publish-confirm,
-GPS accuracy/follow, performance modes, history retention, accent/density.
+```bash
+npm run build      # type-check + Vite build
+npm run preview    # smoke-test the production build
+```
 
-**App Integrations** is a real OAuth connection manager on the backend —
-it never replaces the MapLibre/Esri/OSM renderer or navigation:
+Host `dist/` anywhere static files are served — Netlify/Vercel/Cloudflare
+Pages (build `npm run build`, publish `dist`, set `VITE_ARCGIS_KEY` in the
+host dashboard), GitHub Pages (publish the built `dist/` folder), or any
+plain web server. GeoJSON in `public/` is copied into `dist/` automatically.
 
-- **Google Account** (OIDC identity) with individually authorisable services:
-  Drive (`drive.file`), Calendar (`calendar.events.readonly`), Photos
-  (`photoslibrary.readonly` — restricted; Picker-only until Google verifies
-  the app). Least-privilege scopes are requested only when you enable a service.
-- **Discord** (`identify`), **Microsoft OneDrive** (`Files.Read` + `User.Read`)
-  via the same generic OAuth engine (Authorization Code + PKCE, state,
-  nonce where applicable, server-side token exchange, AES-256-GCM encrypted
-  token storage, refresh on test, revoke on disconnect).
-- **Esri ArcGIS / OpenStreetMap** are built-in services with live tests.
-  (Google *Account* OAuth above is unrelated to mapping services and is
-  preserved as-is; there is no Google Maps Platform dependency.)
-
-Setup (5 minutes per provider): create an OAuth client in the provider's
-developer console with redirect URI
-`http://localhost:8787/api/integrations/callback/<provider>`
-(`google` | `discord` | `microsoft`), put the client id/secret in the
-backend env (`GOOGLE_CLIENT_ID`, `DISCORD_CLIENT_ID`, … — see
-`server/.env.example`), set `INTEGRATION_ENC_KEY` (64 hex chars), rebuild
-(`docker compose up -d --build api`), then **Settings → App Integrations →
-Connect**. Until credentials exist, cards honestly show
-*Awaiting configuration* and Connect stays disabled — no fake states.
-Disconnect removes server tokens; Revoke additionally calls the provider's
-revocation endpoint where one exists (Google).
-
-## Open Geospatial Services (no paid mapping APIs)
-
-**Settings → Open Geospatial Services** shows independent configuration and
-health for the open geo stack. A service is only ever marked *Connected*
-after a real health check succeeds (status is stored device-locally and
-shows the last check time/detail):
-
-| Service | Role | Default endpoint (env override) |
-|---|---|---|
-| OpenStreetMap / Overpass | External place discovery (`Places → Load latest…`, cached 30 days, deduped against surveyed places, source-labelled; rate-limits fall back to the OSM API map fetch) | `VITE_OVERPASS_URL` = `https://overpass-api.de/api/interpreter`, `VITE_OSM_API_URL` = `https://api.openstreetmap.org` |
-| Photon Geocoding | Autocomplete for places outside campus (internal UNILORIN results always rank first; Photon results are labelled *External*, debounced, cached in-session 30 min) | `VITE_PHOTON_URL` = `https://photon.komoot.io` |
-| OSRM Routing | Active navigation (foot profile first, alternatives + turn-by-turn; self-hosted tried before public demos) | `VITE_OSRM_FOOT_URL` / `VITE_OSRM_CAR_URL` (`http://localhost:5001` / `:5000` here) |
-| Valhalla Routing | Optional pedestrian alternative — **evaluated, not installed by default**: it needs a built tile set from the campus OSM extract, while OSRM foot already runs self-hosted with alternatives. Set `VITE_VALHALLA_URL` (e.g. `http://localhost:8002`) after self-hosting to enable its real pedestrian-route health check; navigation stays on OSRM until a Valhalla adapter is switched on. | `VITE_VALHALLA_URL` (unset) |
-| Elevation Service | Point elevations in place *Information* (OpenTopoData-compatible, cached 30 days per rounded coordinate, throttled ~1 req/s) | `VITE_ELEVATION_URL` = `https://api.opentopodata.org/v1/srtm90m` |
-
-Map rendering stays MapLibre + Esri World Imagery; reviews/ratings/media
-stay in UNILORIN's own database; nothing external overwrites surveyed
-campus data, and the campus dataset keeps working when a public service is
-unreachable. To self-host, build the frontend with the `VITE_*_URL`
-variables pointing at your instances (see `.env.example`).
-
-## UNILORIN Map Studio (integrated editor)
-
-Open **Map Studio** in the left nav (or Settings → *Open UNILORIN Map
-Studio*). It edits the same datasets as the main app — no separate copy:
-
-- **Tools:** Select, Place (point), Building (footprint polygon), Road and
-  Footpath (lines, `vehicle`/`pedestrian` attributes distinguish them),
-  Edit vertices (drag points), Delete. Drawing snaps to nearby vertices.
-- **Inspector:** name, category, aliases, description, photograph URL,
-  floors/height for buildings; road type, surface, width, one-way and
-  access flags for roads/paths; verification status per feature.
-- **Layers & features:** per-kind visibility toggles and a grouped feature
-  list seeded from `places.geojson` + your survey + saved paths.
-  *Load OSM roads for editing* pulls named OSM highways in the campus bbox
-  (keeping their OSM way ids for export).
-- **Drafts:** autosaved to `localStorage` (`unilorin-studio-draft-v1`) and
-  recovered on reopen. Undo/redo (Ctrl+Z / Ctrl+Shift+Z), explicit discard
-  via rollback.
-- **Validate:** geometry/bounds/name checks, duplicate detection, and
-  road/path endpoint connectivity (≤25 m to another segment or place).
-  Disconnected segments are warned, never silently treated as routable.
-- **Publish:** merges places/buildings into the live dataset (search,
-  details, layers, 3D extrusions update immediately; persisted and
-  re-merged on reload) and roads/paths into the saved-paths layer. A
-  version snapshot + audit entry are recorded (`localStorage`); only
-  Administrators can roll a draft back to a previous version.
-- **Router rebuild pack:** downloads a fresh campus OSM extract with your
-  published roads/paths injected as real OSM ways (endpoints snapped to
-  existing nodes ≤15 m) plus `rebuild-router.ps1`. Run it in PowerShell to
-  rebuild your local OSRM containers — new paths only route after that,
-  by design. A drawn line is never auto-treated as navigable.
-- **Roles:** Viewer (read-only) · Editor (drafts; may submit, not verify)
-  · Reviewer (can verify) · Administrator (publish + rollback). This is a
-  client-side role switcher for this local-first app — there is no backend
-  or account system in this project, so for multi-user review you'd add a
-  server (e.g. PostGIS) behind the same GeoJSON contract; the audit log
-  format already matches that shape.
-
-## Backend API (optional but recommended)
-
-A small Node/Express + Postgres (PostGIS image) service in `server/` +
-`docker-compose.yml` provides accounts/roles, the authoritative Studio
-feature store, publish/version/audit, and router-rebuild-pack generation.
-The frontend works without it (local mode); set `VITE_API_URL` to use it.
+**Optional backend:**
 
 ```powershell
 docker compose up -d --build     # db on :5433, api on :8787
@@ -262,80 +336,185 @@ docker compose down -v           # stop AND wipe the database
 ```
 
 First boot seeds an administrator from `STUDIO_ADMIN_EMAIL` /
-`STUDIO_ADMIN_PASSWORD` (defaults `admin@unilorin.local` / `admin1234` —
-**change these** via a root `.env` used by compose, e.g.
-`JWT_SECRET=…`, `POSTGRES_PASSWORD=…`, before any shared deployment; the
-seed only runs when that admin doesn't exist yet). Sign in from the Map
-Studio header: your local draft is pushed first (never discarded), then
-the server set becomes authoritative; edits auto-push, Publish also
-publishes server-side, and the public feed (`GET /api/public/features`)
-is merged into the main app for every visitor. Roles are enforced
-server-side: viewer (read) · editor (drafts) · reviewer (verify) ·
-administrator (rollback, role changes). Geometries are stored as GeoJSON
-JSONB for now — the PostGIS container is ready for a generated
-`geography` column / spatial indexes when queries need them.
+`STUDIO_ADMIN_PASSWORD` — **change the defaults** (`JWT_SECRET`,
+`POSTGRES_PASSWORD`, admin password) via a root `.env` before any shared
+deployment. Then set `VITE_API_URL=http://localhost:8787` in `.env.local`.
+Full details (including self-hosted OSRM steps): [docs/development/setup.md](docs/development/setup.md).
 
-## Community places: profiles, photos & videos, ratings, reviews, moderation
+## Development setup
 
-Place profiles are **tabs on the existing place panel** (Overview · Photos ·
-Videos · Reviews · Information) and sit on top of the same place records —
-the map, search, navigation and Studio are untouched. The shared place
-header (initials tile + category label + verified badge, cover photograph
-behind a scrim when one is approved) is one component used by every place.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server on http://localhost:5173 |
+| `npm run build` | TypeScript check + production build to `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm --prefix server run dev` | Backend API with `node --watch` (needs Postgres) |
+| `npm --prefix server start` | Backend API in production mode |
 
-**Contribute** (on any place) offers *Add photos*, *Add videos*, *Write a
-review* and *Suggest a correction*. **Places → Add a Place** opens a
-4-step wizard (basic info with category-specific fields → map/GPS/coordinate
-location with boundary drawing and duplicate review → photos/videos with
-captions, reordering and cover choice → preview & submit; drafts save to
-the server). **My contributions** lists everything you submitted with its
-status, and **Moderation queue** (reviewer+) is where submissions, media,
-reviews, suggested edits and reports are approved/rejected.
+The repository also contains standalone end-to-end check scripts
+(`navigation-test.mjs`, `geo-sync-test.mjs`, `geo-sync-review-test.mjs`,
+`studio-id-test.mjs`, `studio-overhaul-test.mjs`,
+`place-community-test.mjs`, `place-community-api-test.mjs`,
+`open-geo-test.mjs`). They expect the dev server running at
+`http://127.0.0.1:5173`; install browsers once with
+`npx playwright install chromium`. Media/community API checks additionally
+need the backend running. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
+contribution workflow.
 
-Lifecycle: `draft → submitted → under_review → needs_correction → approved
-→ published` (plus `rejected`/`archived`). Only an **administrator
-publishes** an approved submission; publishing upserts it into the same
-`features` store Studio uses, so it appears on the map and in search via
-the existing public feed. Suggested edits never overwrite a place — a
-reviewer approving one applies it to the place *profile* only. Ratings are
-one-per-user (update/remove anytime, aggregates always computed from the
-stored ratings); reviews enter moderation as *pending* (visible to their
-author) and carry the author's star rating. Helpful votes work on reviews
-and media (media sort: recent/popular/oldest; review sort:
-recent/highest/lowest/helpful, paginated).
+> **Note:** a few dev-console warnings (`highway-shield-*` filters, a missing
+> `"office"` sprite, a Vite “Unauthorized” pill) come from the external
+> basemap style/dev overlay, not this app, and do not appear in production
+> builds.
 
-Backend (`server/src/index.js`, additive migration): `place_profiles`,
-`place_media`, `place_submissions`, `place_ratings`, `place_reviews`,
-`helpful_votes`, `suggested_edits`, `content_reports`,
-`moderation_records` — keyed by the stable geographic feature id, so
-static GeoJSON places and Studio features keep working unchanged.
-Media files live on a storage volume (`MEDIA_DIR`, `api-media` Docker
-volume by default — point it at object-storage-backed storage in
-production), are validated server-side by **magic bytes** (never the
-extension), size-limited (15 MB images / 100 MB video, rate-limited per
-user), stored under random names and served through
-`GET /api/media/:id/content` (approved = public; pending = contributor or
-reviewer only). The browser re-encodes photos through a canvas before
-upload, which strips EXIF/GPS metadata and compresses them, and generates
-video poster thumbnails. Unsigned/unapproved media is never public.
-Any signed-in user may contribute; reviewers moderate; administrators
-publish and roll back (same role model as Studio).
+Adding real place photos/descriptions needs no code changes: add an entry
+keyed by place `id` to `public/place-details.json` (ids come from
+`public/places.geojson`), optionally placing images in `public/photos/` and
+referencing `"/photos/<file>"` — then rebuild/redeploy.
 
-Without `VITE_API_URL` the app stays in local mode: community tabs explain
-that contributions need the backend instead of silently discarding work,
-and the existing offline survey flow is unaffected.
+## Environment configuration
 
-Tests: `node place-community-api-test.mjs` (28 API checks) and
-`node place-community-test.mjs` (29 Playwright checks: header spacing across
-categories + mobile, tabs, sign-in gate, rating submit/update, review
-lifecycle, photo/video contribution, suggested corrections, moderation
-queue approvals, Add-a-Place → approve → publish, persistence, review
-deletion). Production hardening still to configure: S3-compatible media
-storage + signed uploads, malware scanning, and server-side video
-transcoding/thumbnails (posters are currently generated in the browser).
+Copy `.env.example` to `.env.local` for the frontend; never commit real keys
+(`.env` and `.env.*` are git-ignored — only the `.example` templates are
+tracked).
 
-## Data attribution
+| Frontend variable | Purpose |
+|---|---|
+| `VITE_ARCGIS_KEY` | Esri World Imagery key (optional; restrict by referer in the Esri dashboard) |
+| `VITE_API_URL` | Backend API base — leave unset for local-only mode |
+| `VITE_OSRM_FOOT_URL` / `VITE_OSRM_CAR_URL` | Self-hosted OSRM instances (unset = public demo servers) |
+| `VITE_PHOTON_URL` | Geocoding for places outside campus (default: public Photon) |
+| `VITE_OVERPASS_URL` / `VITE_OSM_API_URL` | Live OSM place discovery endpoints |
+| `VITE_ELEVATION_URL` | Elevation service for local mode (default: OpenTopoData SRTM; backend mode uses the server proxy) |
+| `VITE_VALHALLA_URL` | Optional — Valhalla is evaluated but OSRM remains the active router |
 
-Base map © OpenFreeMap / OpenMapTiles contributors · Imagery © Esri,
-Vantor, Earthstar Geographics · Buildings © Overture Maps & OpenStreetMap
-contributors · Terrain © AWS Terrain Tiles · Routing © OpenStreetMap/OSRM.
+Backend variables (see `server/.env.example`): `DATABASE_URL`, `JWT_SECRET`,
+`STUDIO_ADMIN_EMAIL/PASSWORD`, `PUBLIC_API_URL`, `FRONTEND_URL`,
+`INTEGRATION_ENC_KEY` (64 hex chars), `ELEVATION_URL`, `MEDIA_DIR` and media
+size limits, plus optional `GOOGLE_*` / `DISCORD_*` / `MICROSOFT_*` OAuth
+clients (redirect URI `http://localhost:8787/api/integrations/callback/<provider>`).
+Until OAuth credentials exist, integration cards honestly show *Awaiting
+configuration*. Self-hosting steps for OSRM and the OAuth providers are in
+[docs/development/setup.md](docs/development/setup.md).
+
+## API documentation
+
+The optional backend exposes a JSON API under `/api` (base
+`http://localhost:8787` locally). Authentication is a Bearer JWT from
+`POST /api/auth/login`; roles are `viewer < editor < reviewer <
+administrator`, enforced server-side. There is no generated OpenAPI spec —
+the maintained reference is [docs/development/api.md](docs/development/api.md),
+grouped as:
+
+- **Health & public data** — `/api/health`, `/api/public/features`,
+  `/api/geo/elevation`
+- **Accounts** — register/login/me, administrator role changes
+- **Map Studio store** — feature upsert/publish/rollback, versions, audit,
+  router rebuild pack
+- **Community places** — profiles, media upload/serving, ratings, reviews,
+  suggested edits, submissions and moderation
+- **App integrations** — OAuth catalog, connect/handoff/callback, test,
+  disconnect/revoke, on-demand sync
+
+The frontend also works entirely without the API (local mode); setting
+`VITE_API_URL` connects it. An experimental Rust backend skeleton is
+documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — it is not part
+of the Docker Compose runtime, and the Node API above is the production
+implementation.
+
+## Data sources and attribution
+
+Base map © OpenFreeMap / OpenMapTiles contributors · Imagery © Esri, Vantor,
+Earthstar Geographics · Buildings © Overture Maps & OpenStreetMap
+contributors · Terrain © AWS Terrain Tiles · Routing © OpenStreetMap/OSRM ·
+Geocoding © Photon contributors / OpenStreetMap contributors · Discovery
+© OpenStreetMap contributors (ODbL) · Elevation © OpenTopoData (SRTM).
+
+## Security considerations
+
+- **Secrets live in environment files only.** `.env` / `.env.local` are
+  git-ignored; only `.example` templates are tracked. Settings backups
+  export/import never include secrets or tokens.
+- **Change every default before shared deployment:** `JWT_SECRET`,
+  `POSTGRES_PASSWORD`, the seeded administrator password, and
+  `INTEGRATION_ENC_KEY` (see [setup guide](docs/development/setup.md) and
+  [Security/guide notes](docs/guides/community-and-studio.md)). Serve the
+  API and any self-hosted OSRM over HTTPS.
+- **Accounts & roles:** passwords are bcrypt-hashed; JWTs are verified
+  server-side and role checks (`viewer → administrator`) gate Studio
+  publishing, moderation and role changes. Registration cannot
+  self-escalate privileges.
+- **OAuth tokens** are exchanged server-side and stored AES-256-GCM
+  encrypted; the frontend never sees provider tokens.
+- **Community media** is validated on the server by file magic bytes
+  (never the extension), size- and rate-limited, stripped of EXIF/GPS
+  metadata before upload, stored outside GeoJSON records, and only
+  served publicly after moderation approval.
+- **Browser keys:** the Esri key is a frontend variable and must be
+  referer-restricted in the Esri dashboard. The open geo services
+  (Photon, Overpass, OSRM, elevation) need no keys; self-host them via
+  the documented `VITE_*_URL` variables for production independence.
+- Back up the PostgreSQL volume and the media directory volume when the
+  backend is used; neither is covered by static `dist/` backups.
+
+## Roadmap
+
+Implemented already: interactive 2D/satellite/3D map, internal OSRM
+navigation, Map Studio with publish/rollback, community place profiles
+with moderated media/reviews, and the open geospatial services stack
+(Photon/Overpass/OSRM/elevation proxy) replacing paid mapping APIs.
+
+- [ ] Decide and add a `LICENSE` file (see
+      [presentation recommendations](docs/github/presentation.md#license-visibility))
+- [ ] Publish a live deployment URL and tag the first release
+- [ ] Production media hardening: S3-compatible storage with signed uploads,
+      malware scanning, server-side video transcoding/thumbnails
+- [ ] Evaluate switching pedestrian routing to a self-hosted Valhalla
+      instance (OSRM foot remains active until then)
+- [ ] PostGIS `geography` column + spatial indexes for server-side queries
+- [ ] CI workflow running the build and end-to-end checks on pull requests
+- [ ] Refresh screenshots in `docs/assets/screenshots/` as the UI evolves
+
+## Contributing
+
+Contributions are welcome — bug fixes, dataset corrections, documentation and
+features alike. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing
+expectations and the pull-request checklist. In short: fork, branch
+(`git checkout -b fix/your-change`), keep the change focused, verify with
+`npm run build` and the relevant `*-test.mjs` checks, then open a pull
+request describing what changed and how you tested it.
+
+**Reporting bugs:** open an [issue](https://github.com/zenox-max/Unilorin-Map/issues/new)
+with the browser, steps to reproduce, expected vs actual behaviour, and any
+console errors. **Feature requests** are equally welcome — describe the
+problem it solves. For place data, prefer the in-app *Saved & add place /
+Contribute* flows so reports carry coordinates and provenance.
+
+## License
+
+No `LICENSE` file has been added to this repository yet, so default copyright
+applies — **all rights reserved** until the project owner specifies terms.
+The University of Ilorin name and crest belong to the University; they appear
+here to identify the campus this independent project maps, and do not imply
+official affiliation or endorsement.
+
+## Acknowledgements
+
+- The **University of Ilorin** — campus, community and the crest shown
+  above identifying the place this independent project serves.
+- **OpenStreetMap contributors** (ODbL) — the underlying map data, routing
+  network and place discovery source.
+- **OpenFreeMap / OpenMapTiles**, **Esri / Vantor / Earthstar Geographics**,
+  **AWS Terrain Tiles / Tilezen**, and **Overture Maps** — basemap, imagery,
+  terrain and building data.
+- The **OSRM**, **Photon**, **Overpass** and **OpenTopoData** open-source
+  projects and their public instances.
+- **MapLibre GL**, **Three.js**, **Vite**, **TypeScript**, **Node.js/Express**
+  and **PostgreSQL/PostGIS** — the foundations this code is built on.
+- Everyone who surveys, corrects and reviews campus places through the
+  in-app contribution flows.
+
+---
+
+<p align="center">
+  <sub>UNILORIN Maps — Explore · Navigate · Discover · <a href="https://github.com/zenox-max/Unilorin-Map#readme">Back to top</a></sub>
+</p>

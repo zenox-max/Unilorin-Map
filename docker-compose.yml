@@ -47,6 +47,22 @@ services:
     volumes:
       - api-media:/app/media
 
+  # Rust backend (migration in progress — runs alongside the Node API on :8787,
+  # sharing the same database. See docs/ARCHITECTURE.md.)
+  rust-api:
+    build: ./rust-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://unilorin:${POSTGRES_PASSWORD:-change-me-db-password}@db:5432/unilorin_maps
+      PORT: "8788"
+      RUST_LOG: ${RUST_LOG:-info}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    ports:
+      - "8788:8788"
+
 volumes:
   unilorin-pgdata:
   api-media:

@@ -1,0 +1,85 @@
+mod config;
+mod db;
+mod geometry;
+mod routes;
+
+use axum::{http::StatusCode, routing::get, Router};
+use std::time::Duration;
+use tower_http::{cors::CorsLayer, timeout::TimeoutLayer, trace::TraceLayer};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
+        )
+        .init();
+
+    let cfg = config::Config::from_env();
+    let pool = db::connect(&cfg.database_url).await?;
+    db::migrate(&pool).await?;
+    tracing::info!("database connected, schema verified");
+
+    let cors = if cfg.cors_origin == "*" {
+        tracing::warn!("CORS_ORIGIN is '*': any origin may call this API. Restrict it outside local development.");
+        CorsLayer::permissive()
+    } else {
+        CorsLayer::new().allow_origin(
+            cfg.cors_origin
+                .split(',')
+                .filter_map(|s| s.trim().parse().ok())
+                .collect::<Vec<_>>(),
+        )
+    };
+
+    let app = Router::new()
+        .route("/health", get(routes::health::health))
+        .route("/ready", get(routes::health::ready))
+        .route("/api/public/features", get(routes::places::public_features))
+        .route("/api/places", get(routes::places::list_places))
+        .route("/api/places/{id}", get(routes::places::get_place))
+        .layer(cors)
+        .layer(TraceLayer::new_for_http())
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(30),
+        ))
+        .with_state(pool);
+
+    let addr = format!("0.0.0.0:{}", cfg.port);
+    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    tracing::info!("UNILORIN Maps Rust API listening on {addr}");
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
+    tracing::info!("UNILORIN Maps Rust API shut down cleanly");
+    Ok(())
+}
+
+/// Resolves when the process receives Ctrl-C (SIGINT) or, on Unix, SIGTERM.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        if let Err(e) = tokio::signal::ctrl_c().await {
+            tracing::error!(error = %e, "failed to install Ctrl-C handler");
+        }
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut sig) => {
+                sig.recv().await;
+            }
+            Err(e) => tracing::error!(error = %e, "failed to install SIGTERM handler"),
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>;
+
+    tokio::select! {
+        _ = ctrl_c => {}
+        _ = terminate => {}
+    }
+    tracing::info!("shutdown signal received, draining connections");
+}
