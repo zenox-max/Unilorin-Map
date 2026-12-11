@@ -104,7 +104,7 @@ Stack: Axum 0.8 · Tokio · Serde · SQLx (Postgres, rustls) · Tower-HTTP
 | 5 | Geometry engine hardening (splitting/merging/snapping server-side) + Studio write endpoints (upsert/publish/rollback with role checks) | ✅ writes/auth parity done (13/13 contract tests vs Node, shared DB); snapping/splitting/merging server ops remain for the Studio-sync phase |
 | 6 | Roads/buildings domain endpoints + spatial queries | ✅ kind-filtered places API (`?kind=`, PostGIS bbox) parity-tested |
 | 7 | Auth parity (register/login/me/role admin) on Rust, JWT-compatible | ✅ bcrypt + HS256 parity (Node tokens verify on Rust and vice versa); Studio sync/publish cut over to Rust via `VITE_STUDIO_API_URL`, accounts/integrations still on Node |
-| 8 | Reviews/ratings/media/submissions/moderation ports | 🔶 read side done (profile/rating/reviews/media GETs parity-verified 9/9 vs Node); writes (rate/review/media upload/submissions/moderation) pending |
+| 8 | Reviews/ratings/media/submissions/moderation ports | 🔶 reads + core writes done (rating PUT/DELETE, review create/edit/delete, helpful toggles, media cover/delete/content — parity-tested vs Node); media upload, submissions, suggested edits and moderation queues pending (8c) |
 | 9 | Integrations (OAuth engine, router pack) + background sync jobs | pending |
 | 10 | Performance comparison, security audit, Node retirement per-module | pending |
 

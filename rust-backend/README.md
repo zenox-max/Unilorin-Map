@@ -52,6 +52,14 @@ DATABASE_URL=postgres://unilorin:change-me-db-password@localhost:5433/unilorin_m
 | `GET /api/places/{featureId}/rating` | Rating aggregate (`average/count/distribution/myRating`) |
 | `GET /api/places/{featureId}/reviews?sort=&limit=&offset=` | Published reviews + caller's pending reviews + total |
 | `GET /api/places/{featureId}/media?kind=&sort=&limit=&offset=` | Approved media (+ caller's unapproved uploads as `mine`) |
+| `PUT\|DELETE /api/places/{featureId}/rating` | Set/remove your rating (auth) |
+| `POST /api/places/{featureId}/reviews` | Create review → pending moderation (auth, rate-limited, duplicate-guarded) |
+| `PUT\|DELETE /api/places/{featureId}/reviews/{reviewId}` | Edit/delete review (author or Reviewer+) |
+| `POST /api/places/{featureId}/reviews/{reviewId}/helpful` | Toggle helpful vote (auth) |
+| `POST /api/places/{featureId}/media/{mediaId}/helpful` | Toggle helpful vote (auth) |
+| `POST /api/places/{featureId}/media/{mediaId}/cover` | Set cover media (Reviewer+) |
+| `DELETE /api/places/{featureId}/media/{mediaId}` | Delete media + files (owner/Reviewer+ rules) |
+| `GET /api/media/{id}/content` | Stream media file (approved public; owner/staff otherwise) |
 | `GET /api/studio/features` | All Studio features (auth; Node-issued JWTs accepted) |
 | `POST /api/studio/features/bulk` | Upsert features (Editor+; Editors' `verified` clamps to `submitted`) |
 | `DELETE /api/studio/features/{id}` | Delete a feature (Editor+) |
