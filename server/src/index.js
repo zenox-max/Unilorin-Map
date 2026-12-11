@@ -1176,6 +1176,51 @@ function sanitizeSubmission(body, { requireGeometry = true } = {}) {
     geometry: validateGeometry(body?.geometry, { required: requireGeometry }),
   };
 }
+// Elevation proxy: the public OpenTopoData instance sends no CORS headers,
+// so browsers cannot call it directly. This endpoint proxies an
+// OpenTopoData-compatible upstream (ELEVATION_URL), throttled to ~1 req/s
+// upstream and cached per rounded coordinate.
+const ELEVATION_UPSTREAM = (process.env.ELEVATION_URL || "https://api.opentopodata.org/v1/srtm90m").replace(/\/$/, "");
+const elevationProxyCache = new Map();
+let elevationProxyLastFetch = 0;
+let elevationProxyChain = Promise.resolve();
+app.get("/api/geo/elevation", async (req, res) => {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return res.status(400).json({ elevation: null, error: "valid lat/lng required" });
+    }
+    if (!rateHit("elevation-proxy", req.ip || "unknown", 120, 60 * 1000)) {
+      return res.status(429).json({ elevation: null, error: "rate limited — try again shortly" });
+    }
+    const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+    const hit = elevationProxyCache.get(key);
+    if (hit && Date.now() - hit.at < 30 * 24 * 60 * 60 * 1000) return res.json({ elevation: hit.elev, cached: true });
+    const task = async () => {
+      const waitMs = Math.max(0, 1100 - (Date.now() - elevationProxyLastFetch));
+      if (waitMs) await new Promise((r) => setTimeout(r, waitMs));
+      elevationProxyLastFetch = Date.now();
+      const upstream = await fetch(`${ELEVATION_UPSTREAM}?locations=${encodeURIComponent(`${lat},${lng}`)}`, { signal: AbortSignal.timeout(10000) });
+      if (!upstream.ok) throw new Error(`upstream HTTP ${upstream.status}`);
+      const data = await upstream.json().catch(() => null);
+      const elev = data?.results?.[0]?.elevation;
+      if (typeof elev !== "number" || !Number.isFinite(elev)) throw new Error("upstream returned no elevation");
+      elevationProxyCache.set(key, { elev, at: Date.now() });
+      if (elevationProxyCache.size > 500) {
+        const oldest = [...elevationProxyCache.entries()].sort((a, b) => a[1].at - b[1].at).slice(0, 100);
+        for (const [k] of oldest) elevationProxyCache.delete(k);
+      }
+      return elev;
+    };
+    const run = elevationProxyChain.then(task, task);
+    elevationProxyChain = run.then(() => null, () => null);
+    const elev = await run;
+    res.json({ elevation: elev, cached: false });
+  } catch (e) {
+    res.status(502).json({ elevation: null, error: `elevation unavailable (${String(e.message || e).slice(0, 120)})` });
+  }
+});
 async function ensureProfile(featureId, userId = null) {
   const { rows } = await pool.query(
     `INSERT INTO place_profiles (feature_id, updated_by) VALUES ($1,$2)

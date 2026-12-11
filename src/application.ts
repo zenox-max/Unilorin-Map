@@ -10886,10 +10886,13 @@ async function fetchElevation(lng: number, lat: number): Promise<number | null> 
     if (waitMs) await new Promise((r) => window.setTimeout(r, waitMs));
     lastElevationFetchAt = Date.now();
     try {
-      const res = await fetch(`${ELEVATION_URL}?locations=${encodeURIComponent(`${lat},${lng}`)}`, { signal: AbortSignal.timeout(8000) });
+      // Prefer the backend proxy (public OpenTopoData sends no CORS headers);
+      // direct upstream fetch only in local mode.
+      const url = API_URL ? `${API_URL}/api/geo/elevation?lat=${lat}&lng=${lng}` : `${ELEVATION_URL}?locations=${encodeURIComponent(`${lat},${lng}`)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) return null;
-      const data = (await res.json().catch(() => null)) as { results?: Array<{ elevation?: number }> } | null;
-      const elev = data?.results?.[0]?.elevation;
+      const data = (await res.json().catch(() => null)) as { elevation?: number | null; results?: Array<{ elevation?: number }> } | null;
+      const elev = typeof data?.elevation === "number" ? data.elevation : data?.results?.[0]?.elevation;
       if (typeof elev !== "number" || !Number.isFinite(elev)) return null;
       const store = loadElevationCache();
       store[key] = { elev, at: Date.now() };
@@ -11134,23 +11137,28 @@ async function testOverpassService(): Promise<void> {
   saveServiceHealth("openstreetmap", { state: osmOk ? "ok" : "error", at: new Date().toISOString(), detail: osmDetail });
   try {
     const statusUrl = OVERPASS_URL.replace(/\/interpreter\/?$/, "/status");
-    const res = await fetch(statusUrl, { signal: AbortSignal.timeout(10000) });
+    const res = await fetch(statusUrl, { signal: AbortSignal.timeout(20000) });
     scNetLog("Overpass status", String(res.status));
     const text = await res.text().catch(() => "");
+    if (/banned/i.test(text)) {
+      geoHealthFinish("overpass", false, `Overpass reports this network is banned from the public instance (${osmDetail}). Self-host Overpass via VITE_OVERPASS_URL — discovery meanwhile falls back to the OSM API map fetch.`);
+      return;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     geoHealthFinish("overpass", true, `Overpass verified at ${OVERPASS_URL} (${text.trim().split("\n")[0] || "status OK"}; ${osmDetail}).`);
-  } catch {
-    geoHealthFinish("overpass", false, `Overpass health check failed at ${OVERPASS_URL} (${osmDetail}). Discovery falls back to the OSM API map fetch.`);
+  } catch (err) {
+    geoHealthFinish("overpass", false, `Overpass health check failed at ${OVERPASS_URL} (${err instanceof Error ? err.name : "error"}; ${osmDetail}). Discovery falls back to the OSM API map fetch.`);
   }
 }
 async function testElevationService(): Promise<void> {
   try {
-    const res = await fetch(`${ELEVATION_URL}?locations=${encodeURIComponent("8.4799,4.6718")}`, { signal: AbortSignal.timeout(10000) });
+    const url = API_URL ? `${API_URL}/api/geo/elevation?lat=8.4799&lng=4.6718` : `${ELEVATION_URL}?locations=${encodeURIComponent("8.4799,4.6718")}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
     scNetLog("Elevation health", String(res.status));
-    const data = (await res.json().catch(() => null)) as { results?: Array<{ elevation?: number }> } | null;
-    const elev = data?.results?.[0]?.elevation;
+    const data = (await res.json().catch(() => null)) as { elevation?: number | null; results?: Array<{ elevation?: number }> } | null;
+    const elev = typeof data?.elevation === "number" ? data.elevation : data?.results?.[0]?.elevation;
     if (!res.ok || typeof elev !== "number" || !Number.isFinite(elev)) throw new Error(`HTTP ${res.status}`);
-    geoHealthFinish("elevation", true, `Elevation service verified at ${ELEVATION_URL} (campus centre ≈ ${Math.round(elev)} m).`);
+    geoHealthFinish("elevation", true, `Elevation service verified via ${API_URL ? "backend proxy" : ELEVATION_URL} (campus centre ≈ ${Math.round(elev)} m).`);
   } catch {
     geoHealthFinish("elevation", false, "Elevation health check failed — endpoint unreachable. Place elevations are simply omitted.");
   }
@@ -11274,7 +11282,7 @@ function renderGeoServicesSection(host: HTMLElement): void {
     desc: "Point elevations (OpenTopoData-compatible DEM service).",
     endpoints: [`Endpoint: ${ELEVATION_URL} (VITE_ELEVATION_URL)`],
     attribution: "Elevation © OpenTopoData / SRTM",
-    notes: "Used for the Elevation row in place Information; cached locally for 30 days per rounded coordinate and throttled to ~1 request/second.",
+    notes: "Used for the Elevation row in place Information (via the backend /api/geo/elevation proxy — the public instance sends no CORS headers); cached per rounded coordinate and throttled to ~1 request/second upstream.",
     status: geoServiceStatus("elevation"), healthId: "elevation", testLabel: "Test connection",
     onTest: () => void testElevationService(),
   });
