@@ -48,6 +48,10 @@ DATABASE_URL=postgres://unilorin:change-me-db-password@localhost:5433/unilorin_m
 | `POST /api/auth/login` | Login → HS256 JWT (bcrypt verification, Node-compatible) |
 | `GET /api/auth/me` | Current user (auth) |
 | `PATCH /api/admin/users/{id}/role` | Change a user's role (Administrator) |
+| `GET /api/places/{featureId}/profile` | Place profile + rating aggregate + cover media (Node-identical shape) |
+| `GET /api/places/{featureId}/rating` | Rating aggregate (`average/count/distribution/myRating`) |
+| `GET /api/places/{featureId}/reviews?sort=&limit=&offset=` | Published reviews + caller's pending reviews + total |
+| `GET /api/places/{featureId}/media?kind=&sort=&limit=&offset=` | Approved media (+ caller's unapproved uploads as `mine`) |
 | `GET /api/studio/features` | All Studio features (auth; Node-issued JWTs accepted) |
 | `POST /api/studio/features/bulk` | Upsert features (Editor+; Editors' `verified` clamps to `submitted`) |
 | `DELETE /api/studio/features/{id}` | Delete a feature (Editor+) |

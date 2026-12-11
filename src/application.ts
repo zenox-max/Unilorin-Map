@@ -6180,7 +6180,7 @@ function renderStudioAuth(): void {
   pass.setAttribute("aria-label", "Studio password");
   const doAuth = async (path: string, extra: Record<string, unknown> = {}) => {
     try {
-      const res = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.value.trim(), password: pass.value, ...extra }) });
+      const res = await studioApiFetch(path, { method: "POST", body: JSON.stringify({ email: email.value.trim(), password: pass.value, ...extra }) });
       const data = (await res.json().catch(() => null)) as { token?: string; user?: ServerUser; error?: string } | null;
       if (!res.ok || !data?.token || !data.user) throw new Error(data?.error || `HTTP ${res.status}`);
       serverToken = data.token;
@@ -10137,7 +10137,7 @@ function enterStudio(): void {
   if (API_URL && serverToken) {
     // Validate the saved session: if the account/token is gone, clear it so
     // the sign-in form comes back instead of being stuck in a dead session.
-    void apiFetch("/api/auth/me").then((r) => {
+    void studioApiFetch("/api/auth/me").then((r) => {
       if (!r.ok) {
         serverToken = null;
         serverUser = null;
