@@ -6035,6 +6035,9 @@ map.on("mousemove", () => { if (studioOpenFlag && draftPoints.length > 0) update
 
 /* --- Backend sync (optional; active when VITE_API_URL is set) ---------- */
 const API_URL = (((import.meta.env.VITE_API_URL as string | undefined) ?? "")).replace(/\/$/, "");
+// Rust migration cutover: Studio data operations (sync/publish) target the
+// Rust API when VITE_STUDIO_API_URL is set; auth + integrations stay on Node.
+const STUDIO_API_URL = (((import.meta.env.VITE_STUDIO_API_URL as string | undefined) ?? API_URL)).replace(/\/$/, "");
 const STUDIO_TOKEN_KEY = "unilorin-studio-token-v1";
 const STUDIO_USER_KEY = "unilorin-studio-user-v1";
 type ServerUser = { id: number; email: string; name?: string | null; role: StudioRole };
@@ -6054,13 +6057,19 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
     headers: { "Content-Type": "application/json", ...(serverToken ? { Authorization: `Bearer ${serverToken}` } : {}), ...(init?.headers ?? {}) },
   });
 }
+async function studioApiFetch(path: string, init?: RequestInit): Promise<Response> {
+  return fetch(`${STUDIO_API_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(serverToken ? { Authorization: `Bearer ${serverToken}` } : {}), ...(init?.headers ?? {}) },
+  });
+}
 async function pushStudioToServer(): Promise<boolean> {
   if (!API_URL || !serverUser) return false;
   try {
-    const res = await apiFetch("/api/studio/features/bulk", {
+    const res = await studioApiFetch("/api/studio/features/bulk", {
       method: "POST",
       body: JSON.stringify({
-        features: studioFeatures.map((f) => ({ id: f.id, kind: f.kind, geometry: f.geometry, properties: f.properties, source: f.source, osmWayId: f.osmWayId })),
+        features: studioFeatures.filter((f) => (f.kind !== "place" && f.kind !== "building") || f.properties.name.trim()).map((f) => ({ id: f.id, kind: f.kind, geometry: f.geometry, properties: f.properties, source: f.source, osmWayId: f.osmWayId })),
       }),
     });
     return res.ok;
@@ -6085,7 +6094,7 @@ function serverFeatureToStudio(f: { id: string; kind: StudioKind; geometry: Stud
 async function pullStudioFromServer(): Promise<void> {
   if (!API_URL || !serverUser) return;
   try {
-    const res = await apiFetch("/api/studio/features");
+    const res = await studioApiFetch("/api/studio/features");
     if (!res.ok) return;
     const data = (await res.json()) as { features?: Array<Parameters<typeof serverFeatureToStudio>[0]> };
     if (Array.isArray(data.features) && data.features.length > 0) {
@@ -9545,16 +9554,16 @@ function ensureGeoSyncSystems(): GeographicSyncRegistry | undefined {
       label: "Backend API",
       appliesTo: () => true,
       sync: async (f) => {
-        if (!API_URL) return { ok: true, skipped: true, message: "Backend not configured (local mode)" };
+        if (!STUDIO_API_URL) return { ok: true, skipped: true, message: "Backend not configured (local mode)" };
         if (!serverUser) return { ok: true, skipped: true, message: "Sign-in required for backend sync" };
-        const res = await apiFetch("/api/studio/features/bulk", { method: "POST", body: JSON.stringify({ features: [studioFeatureToServer(f as StudioFeature)] }) });
+        const res = await studioApiFetch("/api/studio/features/bulk", { method: "POST", body: JSON.stringify({ features: [studioFeatureToServer(f as StudioFeature)] }) });
         if (!res.ok) throw new Error(`Backend sync failed (HTTP ${res.status})`);
         return { ok: true, message: "Synced to the backend database" };
       },
       remove: async (f) => {
-        if (!API_URL) return { ok: true, skipped: true, message: "Backend not configured (local mode)" };
+        if (!STUDIO_API_URL) return { ok: true, skipped: true, message: "Backend not configured (local mode)" };
         if (!serverUser) return { ok: true, skipped: true, message: "Sign-in required for backend sync" };
-        const res = await apiFetch(`/api/studio/features/${encodeURIComponent(f.id)}`, { method: "DELETE" });
+        const res = await studioApiFetch(`/api/studio/features/${encodeURIComponent(f.id)}`, { method: "DELETE" });
         if (!res.ok && res.status !== 404) throw new Error(`Backend delete failed (HTTP ${res.status})`);
         return { ok: true, message: "Deleted from the backend database" };
       },
@@ -9664,7 +9673,7 @@ async function runStudioPublishPipeline(): Promise<void> {
     detail: { placesChanged: changed.filter((f) => f.kind === "place" || f.kind === "building").length, pathsChanged: changed.filter((f) => f.kind === "road" || f.kind === "path").length },
   }));
   if (API_URL && serverUser && changed.some((f) => svc.getRecord(f.id)?.systems.some((s) => s.system === "backend" && s.ok && !s.skipped))) {
-    const pub = await apiFetch("/api/studio/publish", { method: "POST", body: JSON.stringify({ label: "Published from Studio" }) }).catch(() => null);
+    const pub = await studioApiFetch("/api/studio/publish", { method: "POST", body: JSON.stringify({ label: "Published from Studio" }) }).catch(() => null);
     if (!pub?.ok) svc.addLog("warn", "Backend publish snapshot failed — per-feature backend sync already ran; retry from the Synchronization panel.");
   }
   persistGeoSync(svc);

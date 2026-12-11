@@ -18,6 +18,8 @@ pub struct PlacesQuery {
     pub bbox: Option<String>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
+    /// Optional kind filter: place|building|road|path
+    pub kind: Option<String>,
 }
 
 fn feature_json(id: &str, kind: &str, geometry: &Value, properties: &Value, source: Option<&str>) -> Value {
@@ -98,12 +100,20 @@ pub async fn list_places(State(pool): State<PgPool>, Query(q): Query<PlacesQuery
         },
         None => None,
     };
+    let kind_filter = match &q.kind {
+        Some(k) if ["place", "building", "road", "path"].contains(&k.as_str()) => Some(k.clone()),
+        Some(_) => {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": "kind must be place|building|road|path" }))).into_response();
+        }
+        None => None,
+    };
     let result = if let Some((min_lng, min_lat, max_lng, max_lat)) = bbox {
         // Real PostGIS spatial filter (SRID 4326 envelope vs stored GeoJSON).
         sqlx::query(
             "SELECT id, kind, geometry, properties, source FROM features \
              WHERE publish_state = 'published' \
              AND ST_Intersects(ST_SetSRID(ST_GeomFromGeoJSON(geometry::text), 4326), ST_MakeEnvelope($1,$2,$3,$4,4326)) \
+             AND ($7::text IS NULL OR kind = $7) \
              ORDER BY kind, id LIMIT $5 OFFSET $6",
         )
         .bind(min_lng)
@@ -112,15 +122,18 @@ pub async fn list_places(State(pool): State<PgPool>, Query(q): Query<PlacesQuery
         .bind(max_lat)
         .bind(limit)
         .bind(offset)
+        .bind(kind_filter)
         .fetch_all(&pool)
         .await
     } else {
         sqlx::query(
             "SELECT id, kind, geometry, properties, source FROM features \
-             WHERE publish_state = 'published' ORDER BY kind, id LIMIT $1 OFFSET $2",
+             WHERE publish_state = 'published' AND ($3::text IS NULL OR kind = $3) \
+             ORDER BY kind, id LIMIT $1 OFFSET $2",
         )
         .bind(limit)
         .bind(offset)
+        .bind(kind_filter)
         .fetch_all(&pool)
         .await
     };

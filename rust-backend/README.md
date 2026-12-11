@@ -44,6 +44,10 @@ DATABASE_URL=postgres://unilorin:change-me-db-password@localhost:5433/unilorin_m
 | `GET /api/public/features` | Published features as a GeoJSON FeatureCollection (contract-identical to the Node feed) |
 | `GET /api/places?bbox=minLng,minLat,maxLng,maxLat&limit=&offset=` | Published features filtered by a PostGIS envelope intersection, paginated (limit clamped 1–1000) |
 | `GET /api/places/{id}` | Single published feature by stable id, 404 when absent |
+| `POST /api/auth/register` | Register (Viewer default; elevated roles only bootstrap/admin-granted, Node-identical rules) |
+| `POST /api/auth/login` | Login → HS256 JWT (bcrypt verification, Node-compatible) |
+| `GET /api/auth/me` | Current user (auth) |
+| `PATCH /api/admin/users/{id}/role` | Change a user's role (Administrator) |
 | `GET /api/studio/features` | All Studio features (auth; Node-issued JWTs accepted) |
 | `POST /api/studio/features/bulk` | Upsert features (Editor+; Editors' `verified` clamps to `submitted`) |
 | `DELETE /api/studio/features/{id}` | Delete a feature (Editor+) |
