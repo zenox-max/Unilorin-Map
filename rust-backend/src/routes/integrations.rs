@@ -8,7 +8,7 @@
 use axum::{
     extract::{Path, Query, State},
     http::{header, HeaderMap, StatusCode},
-    response::{IntoResponse, Redirect, Response},
+    response::{IntoResponse, Response},
     Json,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
@@ -180,6 +180,10 @@ fn public_api_url() -> String {
 fn frontend_url() -> String {
     std::env::var("FRONTEND_URL").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "http://127.0.0.1:5173/".to_string())
 }
+fn redirect_found(url: &str) -> Response {
+    // Node's res.redirect defaults to 302; axum's Redirect::to is 303.
+    (StatusCode::FOUND, [(header::LOCATION, url.to_string())]).into_response()
+}
 fn redirect_uri_for(provider: &str) -> String {
     format!("{}/api/integrations/callback/{}", public_api_url(), provider)
 }
@@ -218,19 +222,38 @@ async fn auth_user(pool: &PgPool, headers: &HeaderMap) -> Result<(AuthUser, Clai
     Ok((user, claims))
 }
 
+/// Build an application/x-www-form-urlencoded body synchronously.
+/// (url::form_urlencoded::Serializer is !Send — holding it across an
+/// .await makes the enclosing handler future !Send and breaks axum's
+/// Handler bounds; byte_serialize avoids carrying serializer state.)
+fn form_body(pairs: &[(&str, &str)]) -> String {
+    pairs
+        .iter()
+        .map(|(k, v)| {
+            format!(
+                "{}={}",
+                url::form_urlencoded::byte_serialize(k.as_bytes()).collect::<String>(),
+                url::form_urlencoded::byte_serialize(v.as_bytes()).collect::<String>()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("&")
+}
+
 async fn exchange_code(provider: &str, code: &str, verifier: &str) -> Result<Value, String> {
     let cfg = provider_cfg(provider).ok_or_else(|| "unknown provider".to_string())?;
-    let mut form = url::form_urlencoded::Serializer::new(String::new());
-    form.append_pair("grant_type", "authorization_code");
-    form.append_pair("code", code);
-    form.append_pair("redirect_uri", &redirect_uri_for(provider));
-    form.append_pair("client_id", &cfg.client_id);
-    form.append_pair("client_secret", &cfg.client_secret);
-    form.append_pair("code_verifier", verifier);
+    let body = form_body(&[
+        ("grant_type", "authorization_code"),
+        ("code", code),
+        ("redirect_uri", &redirect_uri_for(provider)),
+        ("client_id", &cfg.client_id),
+        ("client_secret", &cfg.client_secret),
+        ("code_verifier", verifier),
+    ]);
     let res = http()
         .post(cfg.token_url)
         .header("Content-Type", "application/x-www-form-urlencoded")
-        .body(form.finish())
+        .body(body)
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -249,15 +272,16 @@ async fn exchange_code(provider: &str, code: &str, verifier: &str) -> Result<Val
 
 async fn refresh_access_token(provider: &str, refresh_token: &str) -> Result<Value, String> {
     let cfg = provider_cfg(provider).ok_or_else(|| "unknown provider".to_string())?;
-    let mut form = url::form_urlencoded::Serializer::new(String::new());
-    form.append_pair("grant_type", "refresh_token");
-    form.append_pair("refresh_token", refresh_token);
-    form.append_pair("client_id", &cfg.client_id);
-    form.append_pair("client_secret", &cfg.client_secret);
+    let body = form_body(&[
+        ("grant_type", "refresh_token"),
+        ("refresh_token", refresh_token),
+        ("client_id", &cfg.client_id),
+        ("client_secret", &cfg.client_secret),
+    ]);
     let res = http()
         .post(cfg.token_url)
         .header("Content-Type", "application/x-www-form-urlencoded")
-        .body(form.finish())
+        .body(body)
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -321,15 +345,39 @@ fn connection_view(row: &sqlx::postgres::PgRow) -> Value {
     })
 }
 
-async fn load_connection(pool: &PgPool, user_id: i64, provider: &str, service: &str) -> Option<sqlx::postgres::PgRow> {
-    sqlx::query("SELECT * FROM integration_connections WHERE user_id = $1 AND provider = $2 AND service = $3")
+/// Owned connection fields, destructured from the row BEFORE any await —
+/// `&PgRow` across an await point would require `PgRow: Sync`, which sqlx
+/// rows are not (they hold erased encoders).
+struct ConnData {
+    id: i32,
+    provider: String,
+    service: String,
+    access_token_enc: Option<String>,
+    refresh_token_enc: Option<String>,
+    expires_at: Option<DateTime<Utc>>,
+}
+
+fn conn_data(row: &sqlx::postgres::PgRow) -> ConnData {
+    ConnData {
+        id: row.get("id"),
+        provider: row.get("provider"),
+        service: row.get("service"),
+        access_token_enc: row.get("access_token_enc"),
+        refresh_token_enc: row.get("refresh_token_enc"),
+        expires_at: row.get("expires_at"),
+    }
+}
+
+async fn load_connection(pool: &PgPool, user_id: i64, provider: &str, service: &str) -> Option<ConnData> {
+    let row = sqlx::query("SELECT * FROM integration_connections WHERE user_id = $1 AND provider = $2 AND service = $3")
         .bind(user_id as i32)
         .bind(provider)
         .bind(service)
         .fetch_optional(pool)
         .await
         .ok()
-        .flatten()
+        .flatten()?;
+    Some(conn_data(&row))
 }
 
 fn token_error_is_expired(msg: &str) -> bool {
@@ -338,15 +386,15 @@ fn token_error_is_expired(msg: &str) -> bool {
 }
 
 /// Returns a usable access token, refreshing + persisting when needed.
-async fn get_valid_access_token(pool: &PgPool, conn: &sqlx::postgres::PgRow) -> Result<String, String> {
-    let provider: String = conn.get("provider");
-    let conn_id: i32 = conn.get("id");
-    let mut access = decrypt_secret(conn.get::<Option<String>, _>("access_token_enc").as_deref());
+async fn get_valid_access_token(pool: &PgPool, conn: &ConnData) -> Result<String, String> {
+    let provider = conn.provider.clone();
+    let conn_id = conn.id;
+    let mut access = decrypt_secret(conn.access_token_enc.as_deref());
     let expired = conn
-        .get::<Option<DateTime<Utc>>, _>("expires_at")
+        .expires_at
         .map(|t| t < Utc::now() + chrono::Duration::seconds(60))
         .unwrap_or(false);
-    let refresh_enc = conn.get::<Option<String>, _>("refresh_token_enc");
+    let refresh_enc = conn.refresh_token_enc.clone();
     if (access.is_none() || expired) && refresh_enc.is_some() {
         let refresh = decrypt_secret(refresh_enc.as_deref()).ok_or_else(|| "stored refresh token unreadable".to_string())?;
         let tokens = refresh_access_token(&provider, &refresh).await?;
@@ -496,7 +544,7 @@ async fn connect_auth(
     }
     let accept = headers.get(header::ACCEPT).and_then(|v| v.to_str().ok()).unwrap_or("");
     if accept.contains("text/html") {
-        return Err(Redirect::to(
+        return Err(redirect_found(
             &frontend_return(&[
                 ("integration", "error".into()),
                 ("provider", provider.to_string()),
@@ -570,7 +618,7 @@ pub async fn connect(
             q.append_pair(k, v);
         }
     }
-    Redirect::to(url.as_str()).into_response()
+    redirect_found(url.as_str())
 }
 
 #[derive(Deserialize)]
@@ -580,14 +628,13 @@ pub struct CallbackQuery {
     pub error: Option<String>,
 }
 
-#[axum::debug_handler]
 pub async fn callback(
     State(pool): State<PgPool>,
     Path(provider): Path<String>,
     Query(query): Query<CallbackQuery>,
 ) -> Response {
     let fail = |msg: &str| {
-        Redirect::to(&frontend_return(&[
+        redirect_found(&frontend_return(&[
             ("integration", "error".into()),
             ("provider", provider.clone()),
             ("message", msg.to_string()),
@@ -613,25 +660,32 @@ pub async fn callback(
             return fail("authorization failed on server");
         }
     };
-    if let Some(r) = &row {
+    // Destructure into owned fields BEFORE the delete await: `&PgRow` across
+    // an await would require `PgRow: Sync` (rows hold erased encoders).
+    let extracted: Option<(i32, String, String, String, DateTime<Utc>)> = row.as_ref().map(|r| {
+        (
+            r.get::<i32, _>("user_id"),
+            r.get::<String, _>("service"),
+            r.get::<String, _>("code_verifier"),
+            r.get::<String, _>("provider"),
+            r.get::<DateTime<Utc>, _>("expires_at"),
+        )
+    });
+    if row.is_some() {
         let _ = sqlx::query("DELETE FROM oauth_states WHERE state_hash = $1").bind(&state_hash).execute(&pool).await;
-        let _ = r;
     }
-    let Some(row) = row else { return fail("invalid state") };
-    let expires_at: DateTime<Utc> = row.get("expires_at");
+    let Some((user_id, service, verifier, row_provider, expires_at)) = extracted else {
+        return fail("invalid state");
+    };
     if expires_at < Utc::now() {
         return fail("state expired");
     }
-    let row_provider: String = row.get("provider");
     if row_provider != provider {
         return fail("state provider mismatch");
     }
     if !provider_configured(&cfg) {
         return fail("provider not configured on server");
     }
-    let user_id: i32 = row.get("user_id");
-    let service: String = row.get("service");
-    let verifier: String = row.get("code_verifier");
     let tokens = match exchange_code(&provider, &code, &verifier).await {
         Ok(t) => t,
         Err(e) => {
@@ -678,7 +732,7 @@ pub async fn callback(
         return fail("authorization failed on server");
     }
     audit(&pool, Some(user_id), "system", "integration-connect", &format!("{}/{} {}", provider, service, info.email.clone().unwrap_or_default())).await;
-    Redirect::to(
+    redirect_found(
         &frontend_return(&[
             ("integration", "connected".into()),
             ("provider", provider.clone()),
@@ -688,7 +742,6 @@ pub async fn callback(
     .into_response()
 }
 
-#[axum::debug_handler]
 pub async fn test_connection(
     State(pool): State<PgPool>,
     headers: HeaderMap,
@@ -702,7 +755,7 @@ pub async fn test_connection(
         Some(c) => c,
         None => return err(StatusCode::NOT_FOUND, "not connected"),
     };
-    let conn_id: i32 = conn.get("id");
+    let conn_id = conn.id;
     match get_valid_access_token(&pool, &conn).await {
         Ok(access) => match fetch_userinfo(&provider, &access).await {
             Ok(info) => {
@@ -744,7 +797,6 @@ pub struct DisconnectQuery {
     pub revoke: Option<String>,
 }
 
-#[axum::debug_handler]
 pub async fn disconnect(
     State(pool): State<PgPool>,
     headers: HeaderMap,
@@ -759,21 +811,20 @@ pub async fn disconnect(
         Some(c) => c,
         None => return err(StatusCode::NOT_FOUND, "not connected"),
     };
-    let conn_id: i32 = conn.get("id");
+    let conn_id = conn.id;
     let wants_revoke = query.revoke.as_deref() == Some("1");
     let cfg = provider_cfg(&provider);
     let mut revoked = false;
     if wants_revoke {
         if let Some(revoke_url) = cfg.as_ref().and_then(|c| c.revoke_url) {
-            let token = decrypt_secret(conn.get::<Option<String>, _>("refresh_token_enc").as_deref())
-                .or_else(|| decrypt_secret(conn.get::<Option<String>, _>("access_token_enc").as_deref()));
+            let token = decrypt_secret(conn.refresh_token_enc.as_deref())
+                .or_else(|| decrypt_secret(conn.access_token_enc.as_deref()));
             if let Some(token) = token {
-                let mut form = url::form_urlencoded::Serializer::new(String::new());
-                form.append_pair("token", &token);
+                let body = form_body(&[("token", &token)]);
                 if let Ok(res) = http()
                     .post(revoke_url)
                     .header("Content-Type", "application/x-www-form-urlencoded")
-                    .body(form.finish())
+                    .body(body)
                     .send()
                     .await
                 {
@@ -906,7 +957,6 @@ async fn list_provider_items(provider: &str, service: &str, access_token: &str) 
     Err("sync not supported for this service".to_string())
 }
 
-#[axum::debug_handler]
 pub async fn sync(
     State(pool): State<PgPool>,
     headers: HeaderMap,
@@ -920,7 +970,7 @@ pub async fn sync(
         Some(c) => c,
         None => return err(StatusCode::NOT_FOUND, "not connected"),
     };
-    let conn_id: i32 = conn.get("id");
+    let conn_id = conn.id;
     let attempt = async {
         let access = get_valid_access_token(&pool, &conn).await?;
         list_provider_items(&provider, &service, &access).await
