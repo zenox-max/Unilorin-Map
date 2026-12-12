@@ -56,6 +56,8 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/health", get(routes::health::health))
         .route("/ready", get(routes::health::ready))
+        .route("/api/health", get(routes::health::api_health))
+        .route("/api/geo/elevation", get(routes::geo::elevation))
         .route("/api/public/features", get(routes::places::public_features))
         .route("/api/places", get(routes::places::list_places))
         .route("/api/places/{id}", get(routes::places::get_place))
@@ -129,7 +131,7 @@ async fn main() -> anyhow::Result<()> {
     let addr = format!("0.0.0.0:{}", cfg.port);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     tracing::info!("UNILORIN Maps Rust API listening on {addr}");
-    axum::serve(listener, app)
+    axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>())
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     tracing::info!("UNILORIN Maps Rust API shut down cleanly");

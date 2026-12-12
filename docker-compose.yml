@@ -65,7 +65,12 @@ services:
       # Integrations (Phase 9): same credentials/keys as the Node service so
       # encrypted tokens decrypt cross-service. PUBLIC_API_URL points at this
       # service's own origin for OAuth redirect URIs during the parallel run.
-      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8788}
+      # During the parallel run this points at Node's origin so already-
+      # registered OAuth redirect URIs keep working (shared DB makes
+      # handoffs/states/connections valid cross-service). After Node is
+      # retired and rust-api is remapped to host :8787 this stays correct.
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8787}
+      ELEVATION_URL: ${ELEVATION_URL:-https://api.opentopodata.org/v1/srtm90m}
       FRONTEND_URL: ${FRONTEND_URL:-http://127.0.0.1:5173/}
       INTEGRATION_ENC_KEY: ${INTEGRATION_ENC_KEY:-000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

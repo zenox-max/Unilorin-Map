@@ -2,6 +2,7 @@ pub mod admin;
 pub mod auth;
 pub mod community;
 pub mod health;
+pub mod geo;
 pub mod integrations;
 pub mod moderation;
 pub mod places;

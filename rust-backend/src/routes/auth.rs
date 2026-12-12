@@ -4,7 +4,7 @@
 //! "no self-registering as administrator".
 
 use axum::{
-    extract::{Path, State},
+    extract::{ConnectInfo, Path, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     Json,
@@ -12,9 +12,30 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sqlx::{PgPool, Row};
+use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::sync::{Mutex, OnceLock};
 
 use crate::auth::{authenticate_db, Claims};
 use crate::rbac::{experience_for_role, permissions_for_role, require_permission};
+
+/// Per-IP auth throttling, mirroring Node's rateLimitAuth (30/min).
+fn auth_rate_ok(ip: &str) -> bool {
+    static WINDOWS: OnceLock<Mutex<HashMap<String, (u32, i64)>>> = OnceLock::new();
+    let map = WINDOWS.get_or_init(|| Mutex::new(HashMap::new()));
+    let now = chrono::Utc::now().timestamp();
+    let mut guard = map.lock().unwrap_or_else(|p| p.into_inner());
+    let entry = guard.entry(ip.to_string()).or_insert((0, now + 60));
+    if now > entry.1 {
+        *entry = (0, now + 60);
+    }
+    entry.0 += 1;
+    entry.0 <= 30
+}
+
+fn too_many_auth() -> Response {
+    err(StatusCode::TOO_MANY_REQUESTS, "too many auth attempts — try again in a minute")
+}
 
 #[derive(Deserialize)]
 pub struct RegisterBody {
@@ -58,7 +79,14 @@ fn valid_email(email: &str) -> bool {
     }
 }
 
-pub async fn register(State(pool): State<PgPool>, Json(body): Json<RegisterBody>) -> Response {
+pub async fn register(
+    State(pool): State<PgPool>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    Json(body): Json<RegisterBody>,
+) -> Response {
+    if !auth_rate_ok(&addr.ip().to_string()) {
+        return too_many_auth();
+    }
     let email = body.email.trim().to_lowercase();
     if !valid_email(&email) {
         return err(StatusCode::BAD_REQUEST, "valid email required");
@@ -121,7 +149,14 @@ pub async fn register(State(pool): State<PgPool>, Json(body): Json<RegisterBody>
     }
 }
 
-pub async fn login(State(pool): State<PgPool>, Json(body): Json<LoginBody>) -> Response {
+pub async fn login(
+    State(pool): State<PgPool>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    Json(body): Json<LoginBody>,
+) -> Response {
+    if !auth_rate_ok(&addr.ip().to_string()) {
+        return too_many_auth();
+    }
     let email = body.email.trim().to_lowercase();
     let row = match sqlx::query("SELECT * FROM users WHERE email = $1").bind(&email).fetch_optional(&pool).await {
         Ok(r) => r,
