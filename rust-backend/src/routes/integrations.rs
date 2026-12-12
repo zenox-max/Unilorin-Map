@@ -134,8 +134,6 @@ fn provider_cfg(provider: &str) -> Option<ProviderCfg> {
             extra_auth_params: &[("access_type", "offline"), ("prompt", "consent")],
             services: &[
                 ("identity", &["openid", "email", "profile"]),
-                ("drive", &["https://www.googleapis.com/auth/drive.file"]),
-                ("calendar", &["https://www.googleapis.com/auth/calendar.events.readonly"]),
                 ("photos", &["https://www.googleapis.com/auth/photoslibrary.readonly"]),
             ],
         }),
@@ -870,62 +868,6 @@ async fn list_provider_items(provider: &str, service: &str, access_token: &str) 
             .take(140)
             .collect()
     };
-    if provider == "google" && service == "drive" {
-        let (ok, status, data) = get_json("https://www.googleapis.com/drive/v3/files?pageSize=10&fields=files(id,name,mimeType,size,modifiedTime)".into()).await?;
-        if !ok {
-            return Err(format!("Drive list HTTP {status}: {}", err_detail(&data)));
-        }
-        let items = data
-            .get("files")
-            .and_then(|v| v.as_array())
-            .map(|arr| {
-                arr.iter()
-                    .map(|f| {
-                        let mime = f.get("mimeType").and_then(|v| v.as_str()).unwrap_or("");
-                        let size = f.get("size").and_then(|v| v.as_str()).unwrap_or("");
-                        let detail = if !mime.is_empty() {
-                            let mut d = mime.replace("application/vnd.google-apps.", "Google ");
-                            if !size.is_empty() {
-                                d.push_str(&format!(" · {size} B"));
-                            }
-                            d
-                        } else {
-                            String::new()
-                        };
-                        json!({ "name": f.get("name").and_then(|v| v.as_str()).unwrap_or(""), "detail": detail })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        return Ok(items);
-    }
-    if provider == "google" && service == "calendar" {
-        let time_min = url::form_urlencoded::byte_serialize(Utc::now().to_rfc3339().as_bytes()).collect::<String>();
-        let (ok, status, data) = get_json(
-            format!("https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=5&singleEvents=true&orderBy=startTime&timeMin={time_min}"),
-        )
-        .await?;
-        if !ok {
-            return Err(format!("Calendar list HTTP {status}: {}", err_detail(&data)));
-        }
-        let items = data
-            .get("items")
-            .and_then(|v| v.as_array())
-            .map(|arr| {
-                arr.iter()
-                    .map(|e| {
-                        let detail = e
-                            .get("start")
-                            .and_then(|s| s.get("dateTime").or_else(|| s.get("date")))
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("");
-                        json!({ "name": e.get("summary").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or("(untitled event)"), "detail": detail })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        return Ok(items);
-    }
     if provider == "microsoft" && service == "onedrive" {
         let (ok, status, data) = get_json(
             "https://graph.microsoft.com/v1.0/me/drive/root/children?$top=20&$select=name,size,lastModifiedDateTime,folder,file".into(),
