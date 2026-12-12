@@ -59,7 +59,7 @@ await page.waitForFunction((id) => {
 }, PATH_ID, { timeout: 30000 }).catch(() => {});
 const st1 = await geoState();
 const retryEnabled1 = await page.locator("#studioSyncRetryBtn").isEnabled().catch(() => false);
-log("1 disconnected line publishes but is Needs review (not routable)", st1?.rec?.status === "needs-review" && st1?.report?.routableFoot === false && st1?.summary?.byStatus["needs-review"] === 1 && retryEnabled1, `status=${st1?.rec?.status} routable=${st1?.report?.routableFoot} retryEnabled=${retryEnabled1} msg="${st1?.rec?.message}"`);
+log("1 disconnected line publishes but is Needs review (not routable)", st1?.rec?.status === "needs-review" && st1?.report?.routableFoot === false && st1?.summary?.byStatus["needs-review"] >= 1 /* registry auto-registers the whole dataset, so the count includes unrelated pre-existing needs-review records */ && retryEnabled1, `status=${st1?.rec?.status} routable=${st1?.report?.routableFoot} retryEnabled=${retryEnabled1} byStatus=${JSON.stringify(st1?.summary?.byStatus)} msg="${st1?.rec?.message}"`);
 
 // Fix the geometry in the draft (connect Library → Senate), reload, retry from the panel
 await page.locator("#studioExitBtn").click();
