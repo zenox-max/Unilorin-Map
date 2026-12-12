@@ -848,6 +848,9 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 .place-recenter .location-panel__about-title { margin-top: 0; }
 .place-recenter__status { font-size: var(--text-sm); color: var(--ink-secondary); line-height: 1.55; margin-bottom: var(--space-3); }
 .place-recenter__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.place-recenter__editor { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-elevated); }
+.place-recenter__editor[hidden] { display: none; }
+.place-recenter__hint { font-size: var(--text-xs); color: var(--muted); line-height: 1.5; }
 
 /* ========================================================================
    SURVEY DOCK (contribute / saved places — preserved functionality)

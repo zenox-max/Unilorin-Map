@@ -1973,8 +1973,37 @@ recenterPointBtn.type = "button";
 recenterPointBtn.className = "button button--primary button--small";
 recenterPointBtn.textContent = "Recenter point on its building";
 recenterPointBtn.addEventListener("click", () => void recenterSelectedPlacePoint());
-locationPointActions.append(centreMapOnPointBtn, recenterPointBtn);
-locationPointSection.append(locationPointTitle, locationPointStatus, locationPointActions);
+export const movePlaceBtn = document.createElement("button");
+movePlaceBtn.type = "button";
+movePlaceBtn.className = "button button--secondary button--small";
+movePlaceBtn.textContent = "✥ Reposition / rename place…";
+movePlaceBtn.addEventListener("click", () => startRepositionPlace());
+export const movePlaceEditor = document.createElement("div");
+movePlaceEditor.className = "place-recenter__editor";
+movePlaceEditor.hidden = true;
+export const movePlaceNameInput = document.createElement("input");
+movePlaceNameInput.type = "text";
+movePlaceNameInput.className = "form-field place-recenter__name";
+movePlaceNameInput.setAttribute("aria-label", "Place name");
+export const movePlaceHint = document.createElement("div");
+movePlaceHint.className = "place-recenter__hint";
+movePlaceHint.textContent = "Drag the pin, or click the map to drop the point at a new position. For polygon places this moves the label point (centroid); use Map Studio to reshape the footprint itself.";
+export const movePlaceActions = document.createElement("div");
+movePlaceActions.className = "place-recenter__actions";
+export const movePlaceSaveBtn = document.createElement("button");
+movePlaceSaveBtn.type = "button";
+movePlaceSaveBtn.className = "button button--primary button--small";
+movePlaceSaveBtn.textContent = "Save position & name";
+movePlaceSaveBtn.addEventListener("click", () => saveRepositionPlace());
+export const movePlaceCancelBtn = document.createElement("button");
+movePlaceCancelBtn.type = "button";
+movePlaceCancelBtn.className = "button button--secondary button--small";
+movePlaceCancelBtn.textContent = "Cancel";
+movePlaceCancelBtn.addEventListener("click", () => cancelRepositionPlace(true));
+movePlaceActions.append(movePlaceSaveBtn, movePlaceCancelBtn);
+movePlaceEditor.append(movePlaceNameInput, movePlaceHint, movePlaceActions);
+locationPointActions.append(centreMapOnPointBtn, recenterPointBtn, movePlaceBtn);
+locationPointSection.append(locationPointTitle, locationPointStatus, locationPointActions, movePlaceEditor);
 placeOverviewPanel.append(locationAboutTitle, locationAbout, locationOverviewInfo, locationNearbyHead, locationNearby);
 placeInformationPanel.append(locationMeta, locationPointSection, locationInfoExtra);
 locationBody.append(locationCategory, locationTitle, locationSubtitle, locationRatingSummary, locationActions, locationTabs, placeOverviewPanel, placePhotosPanel, placeVideosPanel, placeReviewsPanel, placeInformationPanel);
@@ -2227,6 +2256,117 @@ export async function recenterSelectedPlacePoint(): Promise<void> {
   const msg = movedM < 1
     ? `This point is already centred on ${sourceLabel}.`
     : `Point recentred ${fmtDistance(movedM)} to ${sourceLabel}.${persistedNote}`;
+  locationPointStatus.textContent = msg;
+  toast(msg);
+}
+/* --- Reposition + rename an existing place in place ------------------------
+ * Opens a small editor in the Information tab: type the new name, drag the
+ * pin (or click the map) to the correct spot, Save. No deleting/recreating
+ * needed. The name is also saved as a device-local building override; the
+ * move+name are written into the Studio draft so publishing it in Map
+ * Studio makes the change permanent for everyone. */
+let moveMarker: maplibregl.Marker | null = null;
+let moveTarget: [number, number] | null = null;
+let moveMapClickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
+let moveEditingPlaceId: string | null = null;
+let moveEditingPlace: Place | null = null;
+function currentPlacePoint(pl: Place): [number, number] {
+  return pl.geometry.type === "Point" && Array.isArray(pl.geometry.coordinates)
+    ? [...(pl.geometry.coordinates as [number, number])]
+    : [pl.properties.centroid_lng, pl.properties.centroid_lat];
+}
+function cleanupMoveEditor(): void {
+  moveMarker?.remove();
+  moveMarker = null;
+  moveEditingPlaceId = null;
+  moveEditingPlace = null;
+  if (moveMapClickHandler) { map.off("click", moveMapClickHandler); moveMapClickHandler = null; }
+  movePlaceEditor.hidden = true;
+}
+export function startRepositionPlace(): void {
+  const pl = selectedPlace;
+  if (!pl) return;
+  cleanupMoveEditor();
+  moveEditingPlaceId = pl.properties.id;
+  moveEditingPlace = pl;
+  const cur = currentPlacePoint(pl);
+  moveTarget = [...cur];
+  movePlaceNameInput.value = pl.properties.common_name;
+  movePlaceEditor.hidden = false;
+  placeMarker.remove();
+  const el = placePinEl.cloneNode(true) as HTMLElement;
+  moveMarker = new maplibregl.Marker({ element: el, anchor: "bottom", draggable: true }).setLngLat(cur).addTo(map);
+  moveMarker.on("dragend", () => {
+    const ll = moveMarker?.getLngLat();
+    if (!ll) return;
+    moveTarget = [ll.lng, ll.lat];
+    locationPointStatus.textContent = `New point: ${ll.lat.toFixed(5)}°, ${ll.lng.toFixed(5)}°. Press Save to apply.`;
+  });
+  moveMapClickHandler = (e) => {
+    moveTarget = [e.lngLat.lng, e.lngLat.lat];
+    moveMarker?.setLngLat(moveTarget);
+    const lat = e.lngLat.lat, lng = e.lngLat.lng;
+    // The app's own click handler runs after ours on the same click and
+    // closes/re-renders the panel; restore it on the next tick, after the
+    // app's handler has finished, keeping the editor open on Information.
+    window.setTimeout(() => {
+      locationPanel.hidden = false;
+      setPlaceTab("information");
+      placeMarker.remove();
+      locationPointStatus.textContent = `New point: ${lat.toFixed(5)}°, ${lng.toFixed(5)}°. Press Save to apply.`;
+    }, 0);
+  };
+  map.on("click", moveMapClickHandler);
+  map.flyTo({ center: cur, zoom: Math.max(map.getZoom(), 17), duration: 600 });
+  locationPointStatus.textContent = `Repositioning “${pl.properties.common_name}” — drag the pin or click the map, edit the name if needed, then Save.`;
+  movePlaceNameInput.focus();
+  movePlaceNameInput.select();
+}
+export function cancelRepositionPlace(restorePin: boolean): void {
+  cleanupMoveEditor();
+  if (restorePin && selectedPlace && selectedCoordinates) placeMarker.setLngLat(selectedCoordinates).addTo(map);
+}
+export function saveRepositionPlace(): void {
+  const pl = selectedPlace ?? moveEditingPlace;
+  if (!pl) return;
+  const newName = movePlaceNameInput.value.trim();
+  if (!newName) { toast("The place name can't be empty."); return; }
+  const before = currentPlacePoint(pl);
+  const target = moveTarget ? [...moveTarget] as [number, number] : before;
+  const movedM = haversineM(before, target);
+  const nameChanged = newName !== pl.properties.common_name;
+  const parts: string[] = [];
+  if (nameChanged) {
+    pl.properties.common_name = newName;
+    setBuildingOverride(pl.properties.id, { name: newName });
+    parts.push(`renamed to “${newName}”`);
+  }
+  if (movedM >= 0.5 || target[0] !== before[0] || target[1] !== before[1]) {
+    pl.properties.centroid_lng = target[0];
+    pl.properties.centroid_lat = target[1];
+    if (pl.geometry.type === "Point") pl.geometry = { type: "Point", coordinates: [...target] };
+    parts.push(`moved ${fmtDistance(movedM)}`);
+  }
+  let persistedNote = "";
+  try { loadStudioDraft(); } catch { /* best-effort */ }
+  const sf = studioFeatures.find((x) => x.id === pl.properties.id);
+  if (sf) {
+    sf.properties.name = newName;
+    if (sf.geometry.type === "Point") sf.geometry = { type: "Point", coordinates: [...target] };
+    sf.updated_at = new Date().toISOString();
+    commitStudioChange();
+    persistedNote = " Updated in your Studio draft — publish it there to save it for everyone.";
+  } else if (nameChanged) {
+    persistedNote = " The name is saved on this device; publish in Map Studio to save the move for everyone.";
+  }
+  cleanupMoveEditor();
+  refreshPlacesSource();
+  try { refreshPlaceDatalists(); } catch { /* optional */ }
+  showLocationDetails(pl);
+  setPlaceTab("information");
+  const msg = parts.length > 0
+    ? `Place ${parts.join(" and ")}.${persistedNote}`
+    : `No changes to save.${persistedNote}`;
   locationPointStatus.textContent = msg;
   toast(msg);
 }
@@ -2579,6 +2719,7 @@ export function placeFromBuildingFeature(
   };
 }
 export function showLocationDetails(pl: Place): void {
+  if (moveEditingPlaceId !== pl.properties.id) cleanupMoveEditor();
   const p = pl.properties;
   const ov = getBuildingOverride(p.id);
   if (ov?.name) p.common_name = ov.name;

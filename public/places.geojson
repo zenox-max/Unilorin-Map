@@ -5539,11 +5539,14 @@
   {
    "type": "Feature",
    "properties": {
-    "id": "uil-main-learning-gate",
-    "common_name": "Learning Gate",
+    "id": "uil-main-university-gate",
+    "common_name": "University Gate",
     "osm_name": "",
-    "official_name": "Learning Gate",
-    "aliases": [],
+    "official_name": "University Gate",
+    "aliases": [
+     "Learning Gate",
+     "Main Gate"
+    ],
     "category": "gate",
     "campus": "main",
     "levels": null,
@@ -5555,7 +5558,7 @@
     "centroid_lat": 8.480776233333334,
     "status": "PROVISIONAL",
     "needs_review": true,
-    "review_note": "Pin moved to the main gate from owner phone photos approaching the gate (Dec 2026). Drag in Map Studio to fine-tune.",
+    "review_note": "Renamed from Learning Gate to University Gate (single main-gate entry; the duplicate gate entries were removed). Pin at the main gate from owner phone photos approaching the gate (Dec 2026) — reposition with the Location point tools or drag in Map Studio to fine-tune.",
     "searchable": true,
     "osm_refs": [],
     "sources": [
