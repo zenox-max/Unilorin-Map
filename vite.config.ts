@@ -2,6 +2,10 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    // Allow the Cloudflare quick-tunnel hostname (phone secure-context access)
+    allowedHosts: ['.trycloudflare.com'],
+  },
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
