@@ -1,0 +1,16 @@
+# UNILORIN Maps — Cloudflare Pages deployment config (static frontend).
+# Free plan: unlimited bandwidth/visits for static sites at
+# https://<project>.pages.dev (pick the project name on first deploy).
+# To deploy: create a Pages project connected to this repo in the
+# Cloudflare dashboard, or run:  npx wrangler pages deploy dist
+# Set environment variables in the dashboard if needed:
+#   VITE_ARCGIS_KEY  (optional Esri key, referer-restrict to your domain)
+#   VITE_API_URL     (only if the backend is hosted somewhere public)
+# The backend (Rust API + PostgreSQL) is NOT deployed by Pages — it needs
+# its own host (see docs/development/setup.md#optional-backend-docker-compose).
+name = "unilorin-map"
+compatibility_date = "2026-12-12"
+
+[build]
+command = "npm run build"
+output_dir = "dist"

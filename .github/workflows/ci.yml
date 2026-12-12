@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Dataset manifest is up to date
+        run: node scripts/dataset-manifest.mjs --check
+
+  e2e-tour:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start dev server
+        run: |
+          nohup npm run dev -- --host 127.0.0.1 --port 5173 --bypass-lock > vite.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5173/ > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:5173/ > /dev/null
+      - name: Globe tour end-to-end check
+        run: node globe-tour-test.mjs
+      - name: Show dev server log on failure
+        if: failure()
+        run: cat vite.log
