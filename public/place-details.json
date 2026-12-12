@@ -16,13 +16,9 @@
   "uil-main-faculty-of-arts": {
     "photograph": "/photos-phone/uil-main-faculty-of-arts.jpg"
   },
-  "uil-main-main-auditorium": {
-    "photograph": "/photos-phone/uil-main-main-auditorium.jpg"
-  },
   "uil-main-nslt-i-new-science-lecture-theatre": {
     "photograph": [
-      "/photos-phone/uil-main-nslt-i-new-science-lecture-theatre.jpg",
-      "/photos-phone/uil-main-nslt-i-new-science-lecture-theatre-2208.jpg"
+      "/photos-phone/uil-main-nslt-i-new-science-lecture-theatre.jpg"
     ]
   },
   "uil-main-slt": {
@@ -48,13 +44,6 @@
   "uil-main-elt": {
     "photograph": "/photos-phone/uil-main-elt.jpg"
   },
-  "uil-main-nelt-2": {
-    "photograph": [
-      "/photos-phone/uil-main-nelt-2.jpg",
-      "/photos-phone/uil-main-nelt-2-1898.jpg",
-      "/photos-phone/uil-main-nelt-2-2046.jpg"
-    ]
-  },
   "uil-main-food-engineering": {
     "photograph": "/photos-phone/uil-main-food-engineering.jpg"
   },
@@ -66,5 +55,82 @@
   },
   "uil-main-lecture-rooms-lr": {
     "photograph": "/photos-phone/uil-main-lecture-rooms-lr.jpg"
+  },
+  "s-mxd5ills-vjtq": {
+    "photograph": [
+      "/photos-phone/s-mxd5ills-vjtq.jpg",
+      "/photos-phone/s-mxd5ills-vjtq-1898.jpg",
+      "/photos-phone/s-mxd5ills-vjtq-2046.jpg"
+    ]
+  },
+  "uil-main-seat-out": {
+    "photograph": [
+      "/photos-phone/uil-main-seat-out.jpg",
+      "/photos-phone/uil-main-seat-out-2720.jpg",
+      "/photos-phone/uil-main-seat-out-2721.jpg"
+    ]
+  },
+  "uil-main-environmental-sciences": {
+    "photograph": [
+      "/photos-phone/uil-main-environmental-sciences.jpg",
+      "/photos-phone/uil-main-environmental-sciences-2118.jpg",
+      "/photos-phone/uil-main-environmental-sciences-2123.jpg"
+    ]
+  },
+  "uil-main-comsit-road": {
+    "photograph": [
+      "/photos-phone/uil-main-comsit-road.jpg",
+      "/photos-phone/uil-main-comsit-road-2533.jpg",
+      "/photos-phone/uil-main-comsit-road-2162.jpg"
+    ]
+  },
+  "s-mxd5itk2-2chy": {
+    "photograph": [
+      "/photos-phone/s-mxd5itk2-2chy.jpg",
+      "/photos-phone/s-mxd5itk2-2chy-2506.jpg",
+      "/photos-phone/s-mxd5itk2-2chy-2509.jpg"
+    ]
+  },
+  "uil-main-learning-gate": {
+    "photograph": [
+      "/photos-phone/uil-main-learning-gate.jpg",
+      "/photos-phone/uil-main-learning-gate-2463.jpg",
+      "/photos-phone/uil-main-learning-gate-2460.jpg"
+    ]
+  },
+  "uil-main-basic-medical-sciences": {
+    "photograph": [
+      "/photos-phone/uil-main-basic-medical-sciences.jpg"
+    ]
+  },
+  "uil-main-criminology": {
+    "photograph": [
+      "/photos-phone/uil-main-criminology.jpg"
+    ]
+  },
+  "uil-main-university-chapel": {
+    "photograph": [
+      "/photos-phone/uil-main-university-chapel.jpg",
+      "/photos-phone/uil-main-university-chapel-2206.jpg",
+      "/photos-phone/uil-main-nslt-i-new-science-lecture-theatre-2208.jpg"
+    ]
+  },
+  "uil-main-pyramid-hostel": {
+    "photograph": "/photos-phone/uil-main-pyramid-hostel.jpg"
+  },
+  "uil-main-faculty-of-cis": {
+    "photograph": "/photos-phone/uil-main-faculty-of-cis.jpg"
+  },
+  "uil-main-block-10": {
+    "photograph": "/photos-phone/uil-main-block-10.jpg"
+  },
+  "s-mxhia6ug-urx4": {
+    "photograph": "/photos-phone/s-mxhia6ug-urx4.jpg"
+  },
+  "uil-main-university-stadium": {
+    "photograph": "/photos-phone/uil-main-university-stadium.jpg"
+  },
+  "uil-main-pavilion-1": {
+    "photograph": "/photos-phone/uil-main-pavilion-1.jpg"
   }
 }

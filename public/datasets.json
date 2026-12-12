@@ -1,0 +1,57 @@
+{
+  "manifestVersion": 1,
+  "version": "43f230e81900",
+  "generatedAt": "2026-12-12T18:07:43.632Z",
+  "files": [
+    {
+      "name": "campus_buildings.geojson",
+      "served": true,
+      "bytes": 652710,
+      "sha256": "7e10ac6308a7ff98ef06b425e9b9e51ac38f703c95bcb58b11b32857b6038b5a",
+      "features": 1531
+    },
+    {
+      "name": "context_buildings.geojson",
+      "served": true,
+      "bytes": 37565,
+      "sha256": "6c1af5ffe8ab8737c2da977509a83c7adfd0e0ca208391783403f3d125f503b4",
+      "features": 94
+    },
+    {
+      "name": "place-details.json",
+      "served": true,
+      "bytes": 4294,
+      "sha256": "d2bc3230917b175c779ceca18f0d011b361e8062483bc7445f7d123c8becb2d8",
+      "features": null
+    },
+    {
+      "name": "places.geojson",
+      "served": true,
+      "bytes": 108113,
+      "sha256": "da3e837be0abb923590c6d62a7901e582f388450adbbcf3133f86af59bd1bc21",
+      "features": 77
+    },
+    {
+      "name": "unilorin_survey_2026-12-09.geojson",
+      "served": true,
+      "bytes": 6043,
+      "sha256": "6c859f948a7b52b66b619c79767c7ad898a6facfb29190fd524ef67ebca8d840",
+      "features": 13
+    },
+    {
+      "name": "unilorin_survey_2026-12-10.geojson",
+      "served": true,
+      "bytes": 7422,
+      "sha256": "04a6b591a7c8744bd0baec73ecf62b402bfc8f57ad2f5caf41ba7a6462170e51",
+      "features": 16
+    },
+    {
+      "name": "overture_buildings.geojson",
+      "served": false,
+      "sourceOnly": "data/overture_buildings.geojson",
+      "bytes": 4707584,
+      "sha256": "593343044765bd7ba9a35306da3150dc18166afc2bfb43a64d3bfce6f6e9867b",
+      "features": 8728
+    }
+  ]
+}

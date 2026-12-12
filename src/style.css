@@ -843,6 +843,11 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 .location-panel__nearby-head { display: flex; align-items: center; margin: var(--space-5) 0 var(--space-1); }
 .location-panel__nearby-head .location-panel__about-title { margin: 0; }
 .location-panel__nearby-all { margin-left: auto; background: none; border: 0; color: var(--accent); font-size: var(--text-xs); font-weight: 700; cursor: pointer; }
+/* Location point tools (Information tab) */
+.place-recenter { margin-top: var(--space-4); }
+.place-recenter .location-panel__about-title { margin-top: 0; }
+.place-recenter__status { font-size: var(--text-sm); color: var(--ink-secondary); line-height: 1.55; margin-bottom: var(--space-3); }
+.place-recenter__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
 /* ========================================================================
    SURVEY DOCK (contribute / saved places — preserved functionality)
