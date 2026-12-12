@@ -321,8 +321,8 @@
     "height_method": null,
     "footprint_count": 0,
     "footprint_area_m2": null,
-    "centroid_lng": 4.669824,
-    "centroid_lat": 8.491924,
+    "centroid_lng": 4.6697195,
+    "centroid_lat": 8.4917716,
     "status": "PROVISIONAL",
     "needs_review": true,
     "review_note": "Private hostel, point only (no footprint). Confirm its location.",
@@ -337,8 +337,8 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     4.6698242,
-     8.4919241
+     4.6697195,
+     8.4917716
     ]
    }
   },
@@ -2165,8 +2165,8 @@
     "height_method": "assumed 3.0 m per level; not measured",
     "footprint_count": 5,
     "footprint_area_m2": 8201,
-    "centroid_lng": 4.670244,
-    "centroid_lat": 8.481489,
+    "centroid_lng": 4.6707982,
+    "centroid_lat": 8.4814391,
     "status": "PROVISIONAL",
     "needs_review": false,
     "review_note": null,
@@ -2327,8 +2327,8 @@
     "height_method": "assumed 3.0 m per level; not measured",
     "footprint_count": 6,
     "footprint_area_m2": 9528,
-    "centroid_lng": 4.671569,
-    "centroid_lat": 8.480268,
+    "centroid_lng": 4.6717225,
+    "centroid_lat": 8.4807508,
     "status": "PROVISIONAL",
     "needs_review": true,
     "review_note": "One footprint is tagged commercial (1 level); confirm what it is. Grouped as one hostel.",
@@ -4289,8 +4289,8 @@
     "height_method": null,
     "footprint_count": 1,
     "footprint_area_m2": 312231,
-    "centroid_lng": 4.66958,
-    "centroid_lat": 8.461482,
+    "centroid_lng": 4.6709229,
+    "centroid_lat": 8.4613364,
     "status": "PROVISIONAL",
     "needs_review": false,
     "review_note": null,
@@ -5517,8 +5517,8 @@
     "height_method": null,
     "footprint_count": 0,
     "footprint_area_m2": null,
-    "centroid_lng": 4.673899397222223,
-    "centroid_lat": 8.4820405,
+    "centroid_lng": 4.6738695,
+    "centroid_lat": 8.4820055,
     "status": "PROVISIONAL",
     "needs_review": true,
     "review_note": "Added from phone photo IMG_20261113_160832_880.jpg (chemistry practical session). Drag in Map Studio to fine-tune position.",
@@ -5531,8 +5531,8 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     4.673899397222223,
-     8.4820405
+     4.6738695,
+     8.4820055
     ]
    }
   },
@@ -5585,8 +5585,8 @@
     "height_method": null,
     "footprint_count": 0,
     "footprint_area_m2": null,
-    "centroid_lng": 4.675955597222223,
-    "centroid_lat": 8.484720399999999,
+    "centroid_lng": 4.6759934,
+    "centroid_lat": 8.4847534,
     "status": "PROVISIONAL",
     "needs_review": true,
     "review_note": "Added from phone photo IMG_20261208_092811_849.jpg (front of ELT, owner-identified). Drag in Map Studio to fine-tune.",
@@ -5599,8 +5599,8 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     4.675955597222223,
-     8.484720399999999
+     4.6759934,
+     8.4847534
     ]
    }
   },
@@ -5823,8 +5823,8 @@
     "height_method": null,
     "footprint_count": 0,
     "footprint_area_m2": null,
-    "centroid_lng": 4.6762553,
-    "centroid_lat": 8.487727499999998,
+    "centroid_lng": 4.676126,
+    "centroid_lat": 8.487666,
     "status": "PROVISIONAL",
     "needs_review": true,
     "review_note": "Added from phone photo of the Criminology Department sign. Drag in Map Studio to fine-tune.",
@@ -5837,8 +5837,8 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     4.6762553,
-     8.487727499999998
+     4.676126,
+     8.487666
     ]
    }
   },
