@@ -122,7 +122,7 @@ Campus extent ≈ lng 4.62–4.70, lat 8.44–8.51.
 | `public/places.geojson` | 66 | 61 Polygon, 2 MultiPolygon, 3 Point | surveyed places; stable `properties.id` (`uil-main-*`), unique; `levels`/`height_m` largely present |
 | `public/campus_buildings.geojson` | 1,531 | Polygon | `properties.id` unique; Overture-derived with confidence flags |
 | `public/context_buildings.geojson` | 94 | Polygon | OSM-sourced context footprints |
-| `public/overture_buildings.geojson` | 8,728 | Polygon | **4.7 MB**, top-level `id`s; dominates payload & `dist/` size |
+| `data/overture_buildings.geojson` (moved from `public/` 2026-12-12) | 8,728 | Polygon | **4.7 MB**, top-level `id`s; raw source for `campus_buildings.geojson`, never fetched by the app; retained in `data/` for provenance (see `data/README.md`) and no longer shipped in `dist/` |
 | `public/unilorin_survey_2026-12-09.geojson` | 13 | Point | provenance props: `method`, `accuracy_m`, `collected_at` |
 | `public/unilorin_survey_2026-12-10.geojson` | 16 | Point | identical copy of Desktop original (hash-verified) |
 

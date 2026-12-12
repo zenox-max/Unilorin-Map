@@ -35,10 +35,16 @@ npm run preview    # smoke-test the production build locally
 `dist/` is a fully static site, so it can be hosted anywhere static files
 are served:
 
-- **Netlify / Vercel / Cloudflare Pages:** build command `npm run build`,
-  publish directory `dist`; set `VITE_ARCGIS_KEY` (and `VITE_API_URL` if
-  you deploy the backend) in the host dashboard.
-- **GitHub Pages:** run the build, then publish the `dist/` folder.
+- **Cloudflare Pages (recommended free option):** `wrangler.toml` at the
+  repo root carries the build config; connect the repo (or run
+  `npx wrangler pages deploy dist`) and you get a free
+  `<project>.pages.dev` origin — served at the domain root, which this
+  app's absolute asset/data paths require. **Vercel** (`*.vercel.app`)
+  works the same way. Set `VITE_ARCGIS_KEY` (and `VITE_API_URL` if you
+  deploy the backend) in the host dashboard.
+- **GitHub Pages:** only clean with a custom domain mounted at the root —
+  project sites live under a `/Unilorin-Map/` subpath, which breaks this
+  app's absolute `/places.geojson`-style fetches without a base-path change.
 - **Any plain web server:** copy the contents of `dist/` to the web root.
   The GeoJSON files in `public/` are copied into `dist/` automatically.
 

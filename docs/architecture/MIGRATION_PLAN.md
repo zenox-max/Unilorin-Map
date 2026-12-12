@@ -15,13 +15,13 @@ Companions: [`AUDIT.md`](AUDIT.md) · [`TARGET_ARCHITECTURE.md`](TARGET_ARCHITEC
 | 1 | Rust foundation (isolated, independently startable) | ✅ Done — verified by Docker build + `cargo test` (6/6) + live smoke tests (see below) |
 | 2 | Database foundation (PostGIS geometry column + indexes) | ✅ Done 2026-12-11 (see Phase 2 outcome below) |
 | 3 | Places vertical slice (writes, auth, frontend switch) | ✅ Done via parallel Rust work (Studio writes + JWT auth, commits `9c706b2`, `74398d7`) |
-| 4 | Geometry engine consolidation | Partial — Rust validator shipped; shared-fixture parity corpus + PostGIS topology checks still pending |
+| 4 | Geometry engine consolidation | Corpus parity documented ([`GEOMETRY_PARITY.md`](GEOMETRY_PARITY.md)): Rust validator is a strict superset (fixes Node ring-closure bugs); `ST_IsValid` publish gate remains as the defined remainder |
 | 5 | Map Studio pipeline | ✅ Done (commit `7d856c3`); RBAC permission gating added later |
 | 6 | Roads & buildings workflows | ✅ Done (`74398d7` phases 6–7) |
 | 7 | Auth, reviews, ratings, media | ✅ Done incl. media upload/submissions/moderation parity (`fafc362`, `17799df`); RBAC hardening on top |
 | 8 | Routing helpers & integrations (OAuth vault, elevation proxy) | Partial — community/media reads+writes done (8a–8c); OAuth vault + elevation proxy still Node-only |
-| 9 | Benchmarks & optimisation | Baseline measured + Node compression live; Rust compression coded but deploy blocked on parallel integrations WIP compile errors (see Phase 9 outcome) |
-| 10 | Retire Node backend | Gated (criteria below) — not started |
+| 9 | Benchmarks & optimisation | Baseline measured; gzip compression live on **both** APIs (Node 44,198→9,293 B, Rust →9,412 B); remaining items are payload-scale recommendations in the Phase 9 outcome |
+| 10 | Retire Node backend | **Audit done — NOT YET** ([`PHASE10_AUDIT.md`](PHASE10_AUDIT.md)): 55–56 endpoint parity, rollback drilled, frontend-on-Rust verified; blockers = integrations compile, elevation port, OAuth decrypt parity, build hygiene |
 
 ## Phase 1 — delivered & verified
 
@@ -199,10 +199,12 @@ remaining front-door cost (gzip potential: 4.71 MB → 645 KB, −86%).
 Optimisation applied: **gzip compression** — public-features body
 44,198 B → 9,449 B potential (−79%). Node: `compression` middleware,
 verified live (9,293 B on the wire). Rust: `CompressionLayer`
-(feature `compression-gzip`) is in code but its deploy is currently
-blocked by compile errors in the parallel session's in-progress
-`routes/integrations.rs` (4 handler trait-bound errors + 1 unresolved
-import at time of writing); rebuild `rust-api` once that lands to activate.
+(feature `compression-gzip`) deployed after fixing a `!Send` root cause in
+the integrations helpers — `url::form_urlencoded::Serializer` held across
+`.await` made four handlers' futures non-`Send`; form bodies are now built
+synchronously via `byte_serialize`. Verified live: 44,198 B → 9,412 B on
+the wire, `cargo test` 18/18 (incl. Phase 4 corpus), RBAC suite green on
+both APIs.
 Remaining recommendations (not yet done): paginate/cap the unbounded
 public feed before feature counts grow into the thousands; serve/filter
 the Overture buildings payload server-side instead of shipping 4.7 MB

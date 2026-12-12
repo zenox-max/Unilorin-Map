@@ -9,7 +9,9 @@ pages below go deeper.
 | [Development setup & configuration](development/setup.md) | Prerequisites, running locally, production/static hosting, every environment variable, the Docker backend, self-hosted OSRM step-by-step, OAuth provider setup, development commands and checks. |
 | [Backend API reference](development/api.md) | Endpoint inventory for the Express API: auth, Map Studio store, community places/media/reviews/moderation, elevation proxy and OAuth integrations. |
 | [Guide: Map Studio, survey & community places](guides/community-and-studio.md) | How the editor, offline field survey, place profiles, contributions and moderation flows work from a user's point of view. |
+| [Design system & motion](guides/design-system.md) | Colour, typography, spacing/radius/elevation tokens, panel surfaces, focus and responsive rules behind `src/style.css`. |
 | [GitHub presentation recommendations](github/presentation.md) | Repository description, topics, social preview, license and hygiene steps to apply in GitHub settings (manual; nothing is changed remotely by these docs). |
+| [Free domain plan](github/free-domain-plan.md) | Prepared (not deployed) plan for a free `*.is-a.dev` name on Cloudflare Pages, with the draft application files under [`github/is-a.dev-application/`](github/is-a.dev-application/). |
 | [Screenshots](assets/screenshots/README.md) | Genuine app captures used in the README gallery, with refresh instructions. |
 
 ## Assets

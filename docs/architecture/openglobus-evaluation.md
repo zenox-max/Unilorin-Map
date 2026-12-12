@@ -51,7 +51,7 @@ part of the application bundle and adds no dependency to `package.json`.
 | Navigation (routing/HUD) | Not an OpenGlobus concern — would still need our OSRM HUD ported | Working, tested (navigation e2e) |
 | Map Studio editing | Would need a second editor surface or a sync bridge | Working, same datasets |
 | Mobile touch | Touch navigation controls exist in the API | Touch-supported MapLibre controls + responsive UI |
-| Memory / integrated GPUs | **1 fps in the SwiftShader harness at campus view** (20 frames in ~35 s incl. tile loading) vs 19–60 fps for the existing app in the same harness — software-rendering caveat applies to both, but the globe+terrain workload is far heavier | 48–61 MB JS heap after load in the same harness |
+| Memory / integrated GPUs | SwiftShader harness: ~1 fps at campus view (software artifact). **Real GPU (Intel UHD, D3D11): 44–56 fps**, heap ~104 MB — interactive on this hardware class | SwiftShader: 19–60 fps across runs; **Intel UHD: 60 fps 2D / 53 fps pitched-3D**, heap ~65 MB |
 | API stability | 1.0 still RC; 0.28→1.0 breaking changes | MapLibre GL JS v6 declared, stable usage patterns in-tree |
 
 ## Proof of concept (isolated, real campus data)
@@ -89,6 +89,27 @@ Findings, in order:
    from foreign origins — a PoC harness issue, solved in the benchmark
    server, not an app issue).
 
+### GPU re-benchmark (same machine, Intel UHD via ANGLE/D3D11)
+
+Re-running `poc/benchmark.mjs` with `BENCH_GPU=1` (real GPU) revises the
+performance picture materially:
+
+- Existing app: **60 fps 2D / 53 fps pitched-3D**, heap ~65 MB.
+- OpenGlobus PoC: **44 fps at campus view / 56 fps after the tour**,
+  heap ~104 MB (latest `poc/results/benchmark.json`). The earlier
+  ~1 fps was a SwiftShader (CPU) artifact, not an engine property —
+  the performance gate on this hardware is effectively passed.
+- Visually (`poc/results/openglobus-campus.png`): AWS-terrarium terrain
+  renders, all 1,531 building footprints and place polygons render and
+  drape correctly — but **no basemap imagery is visible at campus
+  extent** (terrain material only), so the XYZ/OSM layer-at-campus-zoom
+  issue above remains unresolved even on GPU.
+
+Decision unchanged for now (RC instability, default terrain servers
+404ing, imagery-at-campus unresolved, extrusion workflow unproven), but
+the revisit triggers narrow to those items — performance on integrated
+graphics is no longer a blocker on this hardware class.
+
 ## Decision
 
 **Option A — Retain the existing renderer (MapLibre GL + Three.js),**
@@ -108,10 +129,10 @@ with the signature transition implemented inside it (see below).
 
 **Revisit triggers** (re-run the PoC before reconsidering): OpenGlobus
 1.0 exits RC; a terrain provider with verified Nigeria coverage at
-campus zooms ≤15 is confirmed; **and** a GPU-hardware benchmark (not
-SwiftShader) shows the globe path holding interactive frame rates on
-integrated graphics; **and** an extrusion/building workflow is proven
-against `campus_buildings.geojson`.
+campus zooms ≤15 is confirmed; **and** an extrusion/building workflow is
+proven against `campus_buildings.geojson`. (The GPU-performance trigger
+was tested 2026-12-12 on Intel UHD/D3D11: PoC 44–56 fps — passed; see
+the GPU re-benchmark above. Imagery-at-campus-zoom remains open.)
 
 ## What was implemented instead (within the retained renderer)
 

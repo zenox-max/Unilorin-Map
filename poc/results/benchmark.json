@@ -1,39 +1,54 @@
 {
   "environment": {
-    "generatedAt": "2026-12-11T19:14:06.694Z",
-    "note": "Headless Chromium (SwiftShader CPU WebGL unless GPU present); treat FPS as a relative software-rendering baseline, not device performance."
+    "generatedAt": "2026-12-12T11:17:44.607Z",
+    "gpuMode": true,
+    "note": "Headless Chromium on real GPU via ANGLE/D3D11 (see renderer fields). Still headless: no display vsync/compositor behaviour of a headed browser."
   },
   "existingApp": {
     "timing": {
-      "domContentLoadedMs": 649,
-      "loadEventMs": 18389,
-      "resourceCount": 57,
-      "resourceBytesApprox": 20899717
+      "domContentLoadedMs": 93,
+      "loadEventMs": 694,
+      "resourceCount": 53,
+      "resourceBytesApprox": 20530245,
+      "footprintResources": [
+        {
+          "url": "campus_buildings.geojson",
+          "startMs": 3392,
+          "durationMs": 11,
+          "responseEndMs": 3403
+        },
+        {
+          "url": "context_buildings.geojson",
+          "startMs": 3419,
+          "durationMs": 5,
+          "responseEndMs": 3424
+        }
+      ]
     },
-    "wallMsToCanvasPlusSettle": 24590,
+    "wallMsToCanvasPlusSettle": 7141,
     "fps2d": 60,
-    "heapMb": 54,
-    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "heapMb": 65,
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "fps3dPitched": 60,
-    "heapMbAfter3d": 54
+    "heapMbAfter3d": 65
   },
   "openglobusPoc": {
     "stats": {
-      "fps": 1,
-      "frames": 8,
+      "fps": 14,
+      "frames": 9,
       "buildings": 1531,
-      "places": 66,
+      "places": 72,
       "ready": true,
       "error": null
     },
-    "fpsCampus": 1,
-    "heapMb": 43,
-    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "fpsAfterTour": 1
+    "fpsCampus": 36,
+    "heapMb": 111,
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "fpsAfterTour": 41
   },
   "errors": [
-    "PASS existing app measured — 2D 60fps · 3D 60fps · heap 54MB · renderer ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "PASS openglobus poc data loaded — places=66 buildings=1531 error=null",
-    "PASS openglobus poc measured — campus 1fps · after tour 1fps · heap 43MB"
+    "PASS existing app measured — 2D 60fps · 3D 60fps · heap 65MB · renderer ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "PASS openglobus poc data loaded — places=72 buildings=1531 error=null",
+    "PASS openglobus poc measured — campus 36fps · after tour 41fps · heap 111MB"
   ]
 }

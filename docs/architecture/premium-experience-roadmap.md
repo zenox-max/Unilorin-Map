@@ -28,11 +28,14 @@ dependency was added; the PoC remains as a re-runnable artifact.
 
 ## Phase 4 — Benchmark against the existing renderer · done (baseline)
 
-Same headless harness (SwiftShader caveat — see audit doc): existing app
-19–60 fps across runs, ~48–61 MB heap, DOMContentLoaded ~1 s warm;
-OpenGlobus PoC ~1 fps at campus view. Bundle: application JS ~1.54 MB,
-worker ~544 KB, GLTFLoader chunk ~642 KB (see audit). **No performance
-claim in this project is made without a measurement like this.**
+Same headless harness: existing app 19–60 fps across SwiftShader runs,
+~48–61 MB heap, DOMContentLoaded ~1 s warm; OpenGlobus PoC ~1 fps under
+SwiftShader. **GPU re-run (Intel UHD via ANGLE/D3D11, `BENCH_GPU=1`):**
+existing app 60/53 fps (2D/pitched-3D), heap ~65 MB; OpenGlobus PoC
+44–56 fps — the SwiftShader gap was a software-rendering artifact.
+Bundle: application JS ~1.54 MB, worker ~544 KB, GLTFLoader chunk
+~642 KB (see audit). **No performance claim in this project is made
+without a measurement like this.**
 
 ## Phase 5 — Renderer decision · done: retain MapLibre (+ Three.js)
 
@@ -45,13 +48,27 @@ proven extrusion workflow). See the evaluation doc §Decision.
 Done: stable feature IDs across 2D/3D/search/navigation/Studio/profiles;
 geo-sync registry propagates published features to dependent systems;
 backend `features` store + public feed; community domain tables keyed by
-the same IDs. Backlog:
+the same IDs. Also done since this roadmap was written:
 
-- PostGIS `geography` column + spatial indexes (geometries are JSONB today)
-- Dataset versioning for the static `public/*.geojson` snapshots
-  (content hash / generated-at stamp surfaced in diagnostics)
-- Duplicate detection as a shared service (currently: client-side in
-  survey/Studio/submissions, server-side on submissions)
+- **PostGIS spatial column + indexes** (migration 0002 in `server/`):
+  generated `geom geometry(Geometry,4326)` from the JSONB payload with a
+  GiST index, plus a published/kind index. The public feed now accepts
+  `?bbox=minLng,minLat,maxLng,maxLat` (GiST `ST_Intersects`; verified:
+  campus box returns all 83 published features, ocean box 0, invalid
+  input 400). A separate `geography` column is unnecessary duplication —
+  distance/area callers can cast `geom::geography` when needed.
+- **Dataset versioning:** `node scripts/dataset-manifest.mjs` writes
+  `public/datasets.json` (per-file SHA-256, bytes, feature counts,
+  aggregate version stamp; `--check` mode for CI-style staleness
+  detection). The app surfaces the stamp in diagnostics and Settings →
+  Data Management. Regenerate after every dataset change.
+
+Done since: **duplicate detection as a shared service**
+(`src/core/duplicate-detection.ts`, with `haversineM`/`normalizeText`/
+`levenshtein` extracted to `src/core/geo-utils.ts` as the single source):
+field-survey saves, the Add-a-Place wizard, live OSM merge dedupe and
+Studio validation all delegate to it with their original thresholds
+preserved. Server-side submission checks remain server-side by design.
 
 ## Phase 7 — 2D/3D experience improvements · in progress
 
@@ -63,15 +80,29 @@ levels/heights (windows, roofs, floors) without fabricated detail.
 
 Backlog (ordered):
 
-1. Decide the dormant raw `overture_buildings.geojson` (8,728 features,
-   4.6 MB, never fetched by the app — verified): wire it progressively as
-   a context footprint layer, or drop it from `public/` to stop shipping
-   ~4.6 MB of unused data in `dist/`. Independently, defer/chunk the
-   actually-loaded `campus_buildings.geojson` (637 KB) fetch until after
-   first paint.
-2. Label-collision audit at campus zooms; landmark label budget per zoom.
-3. Camera presets per place type (building framing that respects the
-   current pitch instead of forcing a top-down reset).
+1. ~~Defer the actually-loaded `campus_buildings.geojson` (637 KB) fetch
+   until after first paint~~ **Done:** footprints load via idle callback
+   (3 s cap) with layers inserted below `places-fill`; benchmark shows
+   the fetch starting at ~3.4 s, after the ~0.69 s warm load event.
+   Dormant-dataset decision **done (maintainer-approved):** the raw
+   `overture_buildings.geojson` (8,728 features, 4.6 MB, never fetched —
+   verified) moved from `public/` to `data/` — retained for
+   provenance/reprocessing (see `data/README.md`), no longer shipped
+   unused in `dist/`.
+2. ~~Label-collision audit at campus zooms~~ **Done:** `places-labels`
+   gained `text-variable-anchor` (top/bottom/left/right) so dense-cluster
+   labels place sideways instead of being collision-hidden; verified by
+   screenshot at zoom 16.5 in the Faculty of Law/LT cluster. A landmark
+   label budget per zoom remains a refinement, not a defect.
+3. ~~Camera presets per place type~~ **Done:** selection framing fits
+   polygon footprints (panel-aware padding, maxZoom 17.5) and preserves
+   the user's pitch/bearing; point places fly to zoom 17 at the current
+   orientation; very large areas cap the zoom-out. Verified in-browser
+   (pitch 50°/bearing 20° preserved, footprint fills the view). Named
+   **viewpoint bookmarks** also ship in the 3D Explorer bar (Overview /
+   Library / Senate / Stadium / Mosque), resolved against the live
+   places dataset with per-preset pitch/bearing (verified: Stadium
+   preset lands exactly on the stadium centroid at pitch 48°).
 4. Roof/wall material polish pass on procedural models using only
    documented attributes (no invented architectural detail).
 
@@ -81,48 +112,83 @@ Done: token-based surfaces/typography already in `src/style.css`
 (spacing, radii, text scale, ease tokens); new `:focus-visible` outlines
 and tabular numerals; tour motion uses MapLibre easing with a
 reduced-motion path; existing `prefers-reduced-motion` stylesheet guard.
+Screenshot audit pass (home/search/place tabs/directions/settings/mobile,
+1440px + 390px) fixed two concrete defects: place-profile tabs now all
+fit the panel width at both sizes (measured scrollWidth == clientWidth,
+previously the active tab scrolled a neighbour out of view), and the
+strong focus outline is scoped to buttons/links/tabs/checkbox/range/select
+(inputs keep their border-focus treatment instead of a square red box
+around pill fields).
 
-Backlog: formal typography audit (display/heading/body/metadata/labels
-scale table), panel-motion tokenisation for search/results/selection,
-loading/empty/error state consistency sweep (community tabs already have
-all four states — replicate the pattern in Studio/directions).
+Backlog: loading/empty/error state consistency sweep (community tabs
+already have all four states — replicate the pattern in
+Studio/directions). Motion tokenisation **done**: remaining ad-hoc
+transition durations (splash fade, nav progress fill) moved to a new
+`--ease-slow` token; loop animations (spinner/shimmer/compass) are
+documented exceptions in the design-system guide.
+The token reference itself is now documented in
+[../guides/design-system.md](../guides/design-system.md).
 
 ## Phase 9 — Map Studio & navigation integration · in progress
 
 Done: Studio publish → live map/search/3D/routing-graph via geo-sync;
 router rebuild pack; navigation HUD + rerouting unaffected by renderer
-work. Backlog: automatic procedural-model regeneration on publish (so
-edited footprints/heights refresh 3D models without manual steps);
-conflict surfacing when server and local drafts diverge.
+work. **Automatic model regeneration on publish done:**
+`mergeStudioIntoMain` now force-syncs building models whenever places
+change, so backend publishes from other sessions refresh derived/authored
+3D models immediately (previously only on the next Studio interaction).
+**Draft-conflict surfacing implemented:** `pullStudioFromServer` now
+detects same-ID divergences between the local draft and the server set
+and asks (Keep mine / Merge-newer-wins / Take server; dismissal defaults
+to merge, so local work is never silently overwritten). Live e2e
+verification is pending the concurrent Rust-auth cutover settling
+(the seeded Node admin credentials now return 401 from the Rust API and
+Studio entry is RBAC-gated), so re-run a divergence drill once auth
+stabilises.
 
 ## Phase 10 — Performance optimisation & regression · planned
 
-- Re-run `poc/benchmark.mjs` on real GPU hardware (integrated graphics
-  target: ≥30 fps pitched 3D at campus zoom) before any renderer or
-  bundle claim; keep the harness as the regression gate.
+- ~~Re-run `poc/benchmark.mjs` on real GPU hardware~~ **Done
+  (2026-12-12, Intel UHD/D3D11):** existing app 60/53 fps pitched-3D,
+  OpenGlobus PoC 44–56 fps — both above the ≥30 fps integrated-graphics
+  target on this hardware. Keep the harness (with `BENCH_GPU=1`) as the
+  regression gate for renderer/bundle claims.
 - ~~Lazy-load the Three.js building-model editor/layer behind first use~~
   **Done:** map-layer/procedural/editor are now dynamic-import chunks
   (main application chunk 1,540 → 1,517 KB; editor 47 KB loads only when
-  the 3D editor opens). Three.js core still loads when the model layer
-  first syncs during Studio use — deferring that first sync to idle is
-  the remaining step.
-- Adaptive quality: reduced-detail mode already exists — tie it to
-  `deviceMemory`/`hardwareConcurrency` heuristics with a manual override.
+  the 3D editor opens), and the **first model sync is deferred to idle
+  time** (requestIdleCallback, 3 s cap) so the Three.js core never blocks
+  Studio opening or first paint.
+- ~~CI workflow~~ **Done:** `.github/workflows/ci.yml` runs the build,
+  the dataset-manifest check, and the globe-tour e2e on push/PR.
+- ~~Adaptive quality via device heuristics~~ **Done (first-visit
+  default):** low-end devices (data-saver, ≤2 GB `deviceMemory`, or ≤4
+  cores) start with reduced-detail on; the diagnostics line reports the
+  detection. Explicit user settings always win after first save.
+  Runtime re-detection mid-session is not implemented.
 - Regression suite on every renderer-adjacent change: `npm run build`,
   `navigation-test.mjs`, `geo-sync-test.mjs`, `globe-tour-test.mjs`,
   `place-community-test.mjs`, `open-geo-test.mjs`.
 
 ## Next implementation phase (recommended order)
 
-1. **GPU benchmark session** (maintainer hardware): re-run
-   `poc/benchmark.mjs`, record integrated-GPU numbers in
-   `poc/results/`. This is the gate for any future OpenGlobus revisit
-   and for bundle-splitting claims.
-2. **Dormant-dataset decision + deferred campus footprints** (Phase 7.1)
-   — the 4.6 MB raw Overture file is never fetched today; either wire it
-   progressively or stop shipping it, and defer the 637 KB campus
-   footprint fetch until after first paint.
-3. **Dataset versioning + PostGIS geography** (Phase 6) before any
-   server-side spatial query features.
-4. **Design-system audit pass** (Phase 8 backlog) with screenshot
-   comparisons per panel state.
+1. ~~**GPU benchmark session**~~ **Done (2026-12-12, Intel UHD):**
+   existing app 60/60 fps, OpenGlobus PoC 36–56 fps — recorded in
+   `poc/results/` via `BENCH_GPU=1 node poc/benchmark.mjs`.
+2. ~~**Dormant-dataset decision** (Phase 7.1)~~ **Done:** raw Overture
+   file moved to `data/` (not shipped); deferred campus footprints done.
+3. ~~**Dataset versioning + PostGIS geography** (Phase 6)~~ **Done:**
+   spatial `geom` column + GiST index, bbox-filtered public feed, and
+   the SHA-256 dataset manifest (regenerate with
+   `node scripts/dataset-manifest.mjs` after dataset changes).
+4. ~~**Design-system audit pass**~~ **Done:** screenshot audit at desktop
+   + mobile widths; place tabs fit without scrolling, focus outlines
+   scoped correctly (see Phase 8). Remaining Phase 8 backlog:
+   typography scale table, panel-motion tokenisation, and replicating
+   loading/empty/error states in Studio/directions panels.
+5. ~~**Camera presets per place type + automatic model regeneration on
+   publish**~~ **Done:** pitch-preserving footprint framing on selection,
+   named viewpoint bookmarks in the 3D Explorer bar, and
+   `mergeStudioIntoMain` force-syncing 3D models on every publish merge.
+   Next user-visible items: loading/empty/error consistency in
+   Studio/directions panels and draft-conflict surfacing (Phase 9).

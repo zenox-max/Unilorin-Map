@@ -59,16 +59,14 @@ an image**. It is composed from the README hero artwork in
 
 ## License visibility
 
-There is currently **no `LICENSE` file**, so GitHub shows no license and
-default copyright (all rights reserved) applies. To make the project
-open source as intended:
-
-1. Choose a license with the project owner (MIT and Apache-2.0 are the
-   usual choices for this stack; Apache-2.0 adds an express patent grant).
-2. Add the `LICENSE` file at the repo root (GitHub's *Add file →
-   Create new file → LICENSE* flow offers templates).
-3. The README **License** section and the
-   `github/license` badge update automatically once the file exists.
+A `LICENSE` file exists at the repo root with **owner-chosen
+all-rights-reserved terms** (© 2026 zenox-max (UNILORIN Maps
+contributors); third-party data/services keep their own terms). Note
+GitHub's license detection may still show “none” for custom ARR text,
+which is expected. If open-source terms are ever preferred, replace the
+file with MIT (simplest permissive default) or Apache-2.0 (adds a patent
+grant) and update the README License section to match — the shield badge
+then resolves automatically.
 
 Note: the University of Ilorin name and crest belong to the University;
 they identify the campus in this independent project and do not imply

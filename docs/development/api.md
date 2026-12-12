@@ -13,7 +13,7 @@ truth.
 | Method & path | Auth | Purpose |
 |---|---|---|
 | `GET /api/health` | — | Service + database liveness |
-| `GET /api/public/features` | — | Published GeoJSON feed (mirrors the static places shape) |
+| `GET /api/public/features` | — | Published GeoJSON feed (mirrors the static places shape); optional `?bbox=minLng,minLat,maxLng,maxLat` filters spatially via the GiST `geom` index |
 | `GET /api/geo/elevation?lat=&lng=` | — (rate-limited, cached) | Point elevation via the configured OpenTopoData-compatible upstream |
 
 ## Accounts

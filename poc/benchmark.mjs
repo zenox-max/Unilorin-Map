@@ -36,7 +36,9 @@ const POC = "http://127.0.0.1:8099/poc/openglobus/index.html";
 const results = { environment: {}, existingApp: {}, openglobusPoc: {}, errors: [] };
 const log = (name, ok, detail = "") => { results.errors.push(`${ok ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? " — " + detail : ""}`); };
 
-const browser = await chromium.launch();
+// BENCH_GPU=1 uses the real GPU via ANGLE/D3D11 (Windows); default is SwiftShader.
+const GPU_MODE = process.env.BENCH_GPU === "1";
+const browser = await chromium.launch(GPU_MODE ? { args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] } : {});
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 
 async function rendererInfo(page) {
@@ -73,11 +75,14 @@ async function heapMb(page) {
   const timing = await page.evaluate(() => {
     const nav = performance.getEntriesByType("navigation")[0];
     const resources = performance.getEntriesByType("resource");
+    const footprints = resources.filter((r) => r.name.includes("campus_buildings") || r.name.includes("context_buildings"))
+      .map((r) => ({ url: r.name.split("/").pop(), startMs: Math.round(r.startTime), durationMs: Math.round(r.duration), responseEndMs: Math.round(r.responseEnd) }));
     return {
       domContentLoadedMs: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
       loadEventMs: nav ? Math.round(nav.loadEventEnd) : null,
       resourceCount: resources.length,
       resourceBytesApprox: resources.reduce((s, r) => s + (r.decodedBodySize || 0), 0),
+      footprintResources: footprints,
     };
   }).catch(() => ({}));
   results.existingApp.timing = timing;
@@ -124,7 +129,7 @@ async function heapMb(page) {
   await page.close();
 }
 
-results.environment = { generatedAt: new Date().toISOString(), note: "Headless Chromium (SwiftShader CPU WebGL unless GPU present); treat FPS as a relative software-rendering baseline, not device performance." };
+results.environment = { generatedAt: new Date().toISOString(), gpuMode: GPU_MODE, note: GPU_MODE ? "Headless Chromium on real GPU via ANGLE/D3D11 (see renderer fields). Still headless: no display vsync/compositor behaviour of a headed browser." : "Headless Chromium (SwiftShader CPU WebGL); treat FPS as a relative software-rendering baseline, not device performance. Re-run with BENCH_GPU=1 for GPU numbers." };
 fs.writeFileSync(path.join(OUT, "benchmark.json"), JSON.stringify(results, null, 2));
 await browser.close();
 staticServer.close();
