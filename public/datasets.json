@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
-  "version": "5b77791413d7",
-  "generatedAt": "2026-12-12T19:31:27.934Z",
+  "version": "29c85380b0ff",
+  "generatedAt": "2026-12-12T20:33:38.816Z",
   "files": [
     {
       "name": "campus_buildings.geojson",
@@ -27,9 +27,9 @@
     {
       "name": "places.geojson",
       "served": true,
-      "bytes": 108316,
-      "sha256": "d2ee18a961c1813d99e5d881139d49839138e129da9f2a16f25349428a27a6ea",
-      "features": 77
+      "bytes": 111277,
+      "sha256": "e069a95a7963b2fabf88676704a45fe7b2f58e98c306657afbd0beb5ed162581",
+      "features": 79
     },
     {
       "name": "unilorin_survey_2026-12-09.geojson",

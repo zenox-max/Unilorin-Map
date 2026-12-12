@@ -5883,6 +5883,155 @@
      8.4774327
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-nelt-1",
+    "common_name": "NELT 1 (New Engineering Lecture Theatre)",
+    "osm_name": "NELT 1( New Engineering Lecture theatre 1)",
+    "official_name": null,
+    "aliases": [
+     "NELT 1",
+     "NELT I",
+     "New Engineering Lecture Theatre 1"
+    ],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 903,
+    "centroid_lng": 4.679145,
+    "centroid_lat": 8.4841379,
+    "status": "OSM",
+    "needs_review": false,
+    "review_note": "Added from OpenStreetMap way/1589925851 footprint; cross-checked against Google satellite survey (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589925851"
+    ],
+    "sources": [
+     "OpenStreetMap"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6789283,
+       8.4841088
+      ],
+      [
+       4.679032,
+       8.4841284
+      ],
+      [
+       4.6790005,
+       8.4841895
+      ],
+      [
+       4.6791407,
+       8.4842603
+      ],
+      [
+       4.6792494,
+       8.4842799
+      ],
+      [
+       4.6793444,
+       8.4841324
+      ],
+      [
+       4.6790376,
+       8.4839391
+      ],
+      [
+       4.6789283,
+       8.4841088
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-nelt-2",
+    "common_name": "NELT 2 (New Engineering Lecture Theatre)",
+    "osm_name": "NELT2 ( New Engineering Lecture theatre 2)",
+    "official_name": null,
+    "aliases": [
+     "NELT 2",
+     "NELT II",
+     "New Science Lecture Theatre (NSLT)2",
+     "NSLT 2"
+    ],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": null,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 1116,
+    "centroid_lng": 4.6791892,
+    "centroid_lat": 8.4846102,
+    "status": "OSM",
+    "needs_review": false,
+    "review_note": "Added from OpenStreetMap way/1589925850 footprint; cross-checked against Google satellite survey (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [
+     "way/1589925850"
+    ],
+    "sources": [
+     "OpenStreetMap"
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.6789943,
+       8.4846508
+      ],
+      [
+       4.679092,
+       8.4845344
+      ],
+      [
+       4.679032,
+       8.4844852
+      ],
+      [
+       4.679205,
+       8.4843679
+      ],
+      [
+       4.6793841,
+       8.4845108
+      ],
+      [
+       4.6793136,
+       8.4845972
+      ],
+      [
+       4.6793631,
+       8.4846367
+      ],
+      [
+       4.6791556,
+       8.4847833
+      ],
+      [
+       4.6789943,
+       8.4846508
+      ]
+     ]
+    ]
+   }
   }
  ]
 }
