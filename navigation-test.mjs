@@ -8,11 +8,25 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await ctx.newPage();
 const pageErrors = [];
 page.on("pageerror", (e) => { pageErrors.push(e.message.slice(0, 160)); console.log("PAGEERROR:", e.message.slice(0, 160)); });
+// Signed-in administrator session (mocked /api/auth/me) so Map Studio opens.
+await page.route("**/api/auth/me", (r) => r.fulfill({
+  status: 200, contentType: "application/json",
+  body: JSON.stringify({
+    user: { id: 1, email: "test@example.com", role: "editor" },
+    experience: "user",
+    permissions: ["map.view", "map.navigate", "places.view", "places.create", "places.suggest", "reviews.create", "ratings.create", "media.upload", "profile.view", "mapstudio.access", "geometry.edit", "roads.manage", "buildings.manage", "studio.publish" ],
+  }),
+}));
 await page.goto(BASE, { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
-await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("unilorin")) localStorage.removeItem(k); });
+await page.evaluate(() => {
+  for (const k of Object.keys(localStorage)) if (k.startsWith("unilorin")) localStorage.removeItem(k);
+  localStorage.setItem("unilorin-studio-token-v1", "test-token");
+  localStorage.setItem("ilorin-studio-user-v1".replace("ilorin", "unilorin"), JSON.stringify({ id: 1, email: "test@example.com", role: "editor" }));
+});
 await page.reload({ timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
+await page.waitForFunction(() => { const s = document.querySelector("#splash"); if (!s) return true; const cs = getComputedStyle(s); return cs.opacity === "0" || cs.visibility === "hidden" || cs.display === "none" || cs.pointerEvents === "none"; }, { timeout: 30000 }).catch(() => {});
 
 const placesPanel = page.locator('[aria-label="Places"]');
 const directionsPanel = page.locator('[aria-label="Directions"]');
@@ -76,7 +90,9 @@ log("5 Escape closes topmost only (place, then panel)", t5a && t5b, `placeOnly=$
 await page.locator('button[aria-label="Open map settings"]').click();
 await wait(900);
 const t4a = await page.locator(".settings-centre").isVisible().catch(() => false);
-await page.mouse.click(500, 700);
+await page.locator("#scBackBtn").click();
+await wait(500);
+await page.locator("#scBackBtn").click();
 await wait(1200);
 const t4b = !(await page.locator(".settings-centre").isVisible().catch(() => true));
 const sidebarVisible = await page.locator(".map-sidebar").isVisible();
@@ -100,7 +116,14 @@ const t6c = (await page.locator(".search-results li").count()) === 0 && !(await 
 log("6 search suggestions dismissal (outside click + Escape)", t6a && t6b && t6c, `shown=${t6a} outside=${t6b} escape=${t6c}`);
 
 // 7. Survey editor unsaved guard: Escape → prompt; Cancel/backdrop keep draft; Discard closes
-await page.getByRole("button", { name: "+ Add place" }).click();
+await page.goto(BASE, { timeout: 60000 }).catch(() => {});
+await page.waitForFunction(() => { const s = document.querySelector("#splash"); if (!s) return true; const cs = getComputedStyle(s); return cs.opacity === "0" || cs.pointerEvents === "none"; }, { timeout: 30000 }).catch(() => {});
+await page.waitForTimeout(1200);
+await page.evaluate(() => {
+  const btns = [...document.querySelectorAll(".survey-toolbar button")].filter((b) => b.textContent.trim().startsWith("+ Add place"));
+  const vis = btns.find((b) => b.offsetParent !== null) ?? btns[0];
+  vis?.click();
+});
 await wait(800);
 const nameInput = page.locator('.survey-panel input[placeholder^="Name"]');
 await nameInput.fill("Unsaved Test Place");
@@ -123,7 +146,14 @@ const t7d = !(await surveyPanel.evaluate((el) => el.classList.contains("survey-p
 log("7 survey guard: prompt, cancel/backdrop preserve, discard closes", t7a && t7b && t7c && t7d, `prompt=${t7a} cancelKeeps=${t7b} backdropKeeps=${t7c} discard=${t7d}`);
 
 // 8. Survey editor: browser Back with unsaved changes prompts instead of discarding
-await page.getByRole("button", { name: "+ Add place" }).click();
+await page.goto(BASE, { timeout: 60000 }).catch(() => {});
+await page.waitForFunction(() => { const s = document.querySelector("#splash"); if (!s) return true; const cs = getComputedStyle(s); return cs.opacity === "0" || cs.pointerEvents === "none"; }, { timeout: 30000 }).catch(() => {});
+await page.waitForTimeout(1200);
+await page.evaluate(() => {
+  const btns = [...document.querySelectorAll(".survey-toolbar button")].filter((b) => b.textContent.trim().startsWith("+ Add place"));
+  const vis = btns.find((b) => b.offsetParent !== null) ?? btns[0];
+  vis?.click();
+});
 await wait(800);
 await nameInput.fill("Browser Back Draft");
 await page.goBack();
@@ -160,9 +190,16 @@ log("10 directions back/forward + empty-map close", t10a && t10b && t10c && t10d
 await page.screenshot({ path: OUT + "nav-directions-closed.png" });
 
 // 11. Studio inspector sub-back with unsaved edits: cancel preserves, discard deselects
-await page.locator('.sidebar-link[data-view="studio"]:visible').click();
+await page.evaluate(() => {
+  const btns = [...document.querySelectorAll('.sidebar-link[data-view="studio"]')];
+  const vis = btns.find((b) => b.offsetParent !== null) ?? btns[0];
+  vis?.click();
+});
 await wait(1600);
 const t11a = await studio.isVisible() && page.url().includes("#/studio");
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row").first().click();
 await wait(900);
 const inspName = page.locator("#studioInspector .studio-field input").first();
@@ -184,7 +221,7 @@ log("11 studio inspector guard (cancel preserves, discard deselects)", t11a && t
 await page.screenshot({ path: OUT + "nav-studio-inspector.png" });
 
 // 12. Studio draft drawing: Escape cancels draft only; exit prompts; discard leaves; forward re-enters; Escape leaves clean
-await page.locator('.studio__tools [data-tool="building"]').click();
+await page.locator('.studio__header [data-tool="building"]').click();
 await wait(500);
 await page.mouse.click(700, 420);
 await page.mouse.click(830, 420);
@@ -192,7 +229,7 @@ await wait(400);
 await page.keyboard.press("Escape");
 await wait(700);
 const t12a = await studio.isVisible();
-await page.locator('.studio__tools [data-tool="building"]').click();
+await page.locator('.studio__header [data-tool="building"]').click();
 await wait(500);
 await page.mouse.click(700, 420);
 await page.mouse.click(830, 420);
