@@ -940,8 +940,10 @@
     "id": "uil-main-block-7",
     "common_name": "Block 7",
     "osm_name": "Block 7",
-    "official_name": null,
-    "aliases": [],
+    "official_name": "Chemical Engineering Laboratory",
+    "aliases": [
+     "Chemical Engineering Laboratory"
+    ],
     "category": "academic_block",
     "campus": "main",
     "levels": 2,
@@ -953,14 +955,15 @@
     "centroid_lat": 8.483279,
     "status": "PROVISIONAL",
     "needs_review": true,
-    "review_note": "Generic name. Confirm which faculty or department uses this block, and any name students use.",
+    "review_note": "Department/lab use confirmed by owner: Chemical Engineering Laboratory.",
     "searchable": true,
     "osm_refs": [
      "way/1078532851"
     ],
     "sources": [
      "OSM"
-    ]
+    ],
+    "description": "Block 7 — Chemical Engineering Laboratory."
    },
    "geometry": {
     "type": "Polygon",
