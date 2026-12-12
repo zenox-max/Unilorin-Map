@@ -2678,8 +2678,8 @@
     "height_method": null,
     "footprint_count": 0,
     "footprint_area_m2": null,
-    "centroid_lng": 4.671492,
-    "centroid_lat": 8.479847,
+    "centroid_lng": 4.6715848,
+    "centroid_lat": 8.479911,
     "status": "PROVISIONAL",
     "needs_review": true,
     "review_note": "Point only. Private business; confirm it is still there.",
@@ -2694,8 +2694,8 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     4.6714918,
-     8.4798468
+     4.6715848,
+     8.479911
     ]
    }
   },
@@ -5653,8 +5653,8 @@
     "height_method": null,
     "footprint_count": 0,
     "footprint_area_m2": null,
-    "centroid_lng": 4.674004380555556,
-    "centroid_lat": 8.485553266666665,
+    "centroid_lng": 4.6744405,
+    "centroid_lat": 8.4856035,
     "status": "PROVISIONAL",
     "needs_review": true,
     "review_note": "Added from phone photo IMG_20261117_000605_564.jpg (owner-identified as Law area). Drag in Map Studio to fine-tune.",
@@ -5667,8 +5667,8 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     4.674004380555556,
-     8.485553266666665
+     4.6744405,
+     8.4856035
     ]
    }
   },
@@ -5687,8 +5687,8 @@
     "height_method": null,
     "footprint_count": 0,
     "footprint_area_m2": null,
-    "centroid_lng": 4.675102305555556,
-    "centroid_lat": 8.483770463888888,
+    "centroid_lng": 4.6756805,
+    "centroid_lat": 8.483317,
     "status": "PROVISIONAL",
     "needs_review": true,
     "review_note": "Added from phone photo of concrete tables under pergola at Civil/Mechanical frontage (owner-identified), GPS from original camera file IMG_20261202_084136_620.jpg. Drag in Map Studio to fine-tune.",
@@ -5701,8 +5701,8 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     4.675102305555556,
-     8.483770463888888
+     4.6756805,
+     8.483317
     ]
    }
   },

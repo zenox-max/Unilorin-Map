@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
-  "version": "61405b318b51",
-  "generatedAt": "2026-12-12T18:12:31.116Z",
+  "version": "ed44f4a08288",
+  "generatedAt": "2026-12-12T18:24:11.253Z",
   "files": [
     {
       "name": "campus_buildings.geojson",
@@ -27,8 +27,8 @@
     {
       "name": "places.geojson",
       "served": true,
-      "bytes": 108042,
-      "sha256": "7956320973fe77163b2e56ed7e47eb464bf22101b9f2ea24aed13c5bdbd3bc9f",
+      "bytes": 107967,
+      "sha256": "9d6a513e0257ccd99fab8b0a68d1c019882049a088950983debb505e9e94f9d4",
       "features": 77
     },
     {
