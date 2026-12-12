@@ -4956,7 +4956,7 @@ function dismissForEmptyMapClick(): void {
 
 /* --- Modal / dialogs ---------------------------------------------------- */
 type ModalAction = { label: string; kind?: "primary" | "secondary" | "danger"; onClick?: () => void };
-function showModal(opts: { title: string; body: string; icon?: "info" | "warn"; actions: ModalAction[] }): void {
+function showModal(opts: { title: string; body: string; bodyEl?: HTMLElement; icon?: "info" | "warn"; actions: ModalAction[] }): void {
   document.querySelector(".modal-backdrop")?.remove();
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop";
@@ -4983,7 +4983,7 @@ function showModal(opts: { title: string; body: string; icon?: "info" | "warn"; 
   head.append(iconSpan, title, closeBtn);
   const body = document.createElement("div");
   body.className = "modal-card__body";
-  body.textContent = opts.body;
+  if (opts.bodyEl) body.appendChild(opts.bodyEl); else body.textContent = opts.body;
   const actionsEl = document.createElement("div");
   actionsEl.className = "modal-card__actions";
   const cancel = document.createElement("button");
@@ -6214,7 +6214,17 @@ studioEl.setAttribute("aria-label", "UNILORIN Map Studio");
 studioEl.innerHTML = `
   <header class="studio__header">
     <button type="button" class="button button--secondary button--small" id="studioExitBtn" aria-label="Back to app"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>Back to app</span></button>
+    <button type="button" class="studio-topbtn studio-topbtn--icon" id="studioSidebarToggle" aria-expanded="true" title="Show or hide the side panel" aria-label="Toggle side panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
     <div class="studio__title-wrap"><img class="studio__logo" src="/logo.png" alt=""><div><div class="studio__title">UNILORIN <em>Map Studio</em></div><div class="studio__draft-status" id="studioDraftStatus">Draft not loaded</div></div></div>
+    <div class="studio-toptools" role="toolbar" aria-label="Drawing tools">
+      <button type="button" class="studio-topbtn" data-tool="select" title="Browse / select features (V or 0)" aria-pressed="true"><span class="studio-topbtn__icon" aria-hidden="true">➤</span><span class="studio-topbtn__label">Browse</span></button>
+      <button type="button" class="studio-topbtn" data-tool="place" title="Add a point — pick a preset on the left, then click the map (N or 1)" aria-pressed="false"><span class="studio-topbtn__icon" aria-hidden="true">●</span><span class="studio-topbtn__label">Point</span></button>
+      <button type="button" class="studio-topbtn" data-tool="road" title="Add a line — road or footpath, via the presets on the left (L or 2)" aria-pressed="false"><span class="studio-topbtn__icon" aria-hidden="true">╱</span><span class="studio-topbtn__label">Line</span></button>
+      <button type="button" class="studio-topbtn" data-tool="building" title="Add an area — building footprint or grounds (G or 3)" aria-pressed="false"><span class="studio-topbtn__icon" aria-hidden="true">▭</span><span class="studio-topbtn__label">Area</span></button>
+    </div>
+    <span class="studio-topspacer"></span>
+    <button type="button" class="studio-topbtn studio-topbtn--icon" id="studioUndoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+    <button type="button" class="studio-topbtn studio-topbtn--icon" id="studioRedoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
     <label class="studio__role-label">Role
       <select id="studioRoleSelect" class="studio__role-select" aria-label="Studio role">
         <option value="viewer">Viewer</option>
@@ -6224,52 +6234,33 @@ studioEl.innerHTML = `
       </select>
     </label>
     <span id="studioAuthArea" class="studio__auth"></span>
-    <button type="button" class="button button--secondary button--small" id="studioExportBtn" title="Download the draft as a GeoJSON file">Export GeoJSON</button>
-    <button type="button" class="button button--secondary button--small" id="studioImportBtn" title="Load a GeoJSON file into the draft">Import</button>
-    <input type="file" id="studioImportInput" accept=".geojson,.json,application/geo+json" hidden>
-    <button type="button" class="button button--primary button--small" id="studioPublishBtn" title="Review your changes + validation, then publish. Your draft autosaves as you edit — publishing only affects the live map.">Review &amp; publish</button>
+    <button type="button" class="button button--primary button--small studio-save-top" id="studioPublishBtn" title="Save your changes to UNILORIN Maps. Your draft autosaves as you edit; this checks validation and publishes.">Save changes<span id="studioChangeCount" class="studio-save-badge" hidden>0</span></button>
   </header>
-  <div class="studio__mapbar" role="toolbar" aria-label="Map editing controls">
-    <button type="button" class="studio-mapbtn" id="studioSidebarToggle" aria-expanded="true" title="Show or hide the editing sidebar">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
-      <span class="studio-mapbtn__label">Inspect</span>
-    </button>
-    <div class="studio-addfeature">
-      <div class="studio-segmented">
-        <button type="button" class="tool-btn studio-seg" data-tool="place" title="Add a point of interest (N)"><span class="studio-seg__icon">●</span> Point</button>
-        <button type="button" class="tool-btn studio-seg" data-tool="road" title="Draw a line — a road; pick the Footpath preset for paths (L)"><span class="studio-seg__icon">╱</span> Line</button>
-        <button type="button" class="tool-btn studio-seg" data-tool="building" title="Draw an area — a building footprint (G)"><span class="studio-seg__icon">▭</span> Area</button>
-      </div>
-      <div class="studio-addfeature__caption">Add Feature</div>
-    </div>
-    <div class="studio-mapcluster">
-      <button type="button" class="tool-btn" id="studioUndoBtn" title="Undo (Ctrl+Z)">↶</button>
-      <button type="button" class="tool-btn" id="studioRedoBtn" title="Redo (Ctrl+Shift+Z)">↷</button>
-      <button type="button" class="button button--primary button--small" id="studioSaveBtn" title="Your draft autosaves as you edit. This reviews changes + validation, then publishes to the live map.">Review &amp; publish<span id="studioChangeCount" class="studio-mapbadge" hidden>0</span></button>
-    </div>
-  </div>
   <aside class="studio__left" id="studioSidePanel" aria-label="Editing sidebar">
-    <div class="studio__section-title">Tools</div>
-    <div class="studio__tools">
-      <button type="button" class="tool-btn" data-tool="select" title="Select / inspect (V)">Select</button>
-      <button type="button" class="tool-btn" data-tool="place" title="Add a point of interest (N)">＋ Place</button>
-      <button type="button" class="tool-btn" data-tool="building" title="Draw a building footprint — double-click or Enter to finish (G)">▭ Building</button>
-      <button type="button" class="tool-btn" data-tool="road" title="Draw a road — double-click to finish; click an existing endpoint to continue it (L)">╱ Road</button>
-      <button type="button" class="tool-btn" data-tool="path" title="Draw a footpath — double-click to finish; click an existing endpoint to continue it (F)">┄ Footpath</button>
-      <button type="button" class="tool-btn" data-tool="edit" title="Drag vertices to reshape; click a segment midpoint to add a vertex (E)">✎ Edit vertices</button>
-      <button type="button" class="tool-btn" data-tool="delete" title="Delete a feature (Del with a selection)">✕ Delete</button>
+    <div id="studioBrowsePane">
+      <div class="studio__section-title">Add feature</div>
+      <div class="studio-search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="studioPresetSearch" placeholder="Search presets… (Library, Footpath)" aria-label="Search feature presets">
+      </div>
+      <div id="studioPresetPanel" class="studio-presetpanel" aria-label="Feature presets"></div>
+      <div class="studio__hint" id="studioToolHint">Pick a preset, then click the map. Drawing snaps to nearby vertices.</div>
+      <div class="studio__section-title">Features</div>
+      <div class="studio-search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="studioSearchInput" placeholder="Search features…" aria-label="Search features">
+      </div>
+      <div id="studioFeatureList" class="studio__feature-list"></div>
+    </div>
+    <div id="studioInspectorPane" hidden>
+      <div id="studioInspector" class="studio__inspector"><div class="studio__hint">Select a feature on the map or in the list to edit its properties.</div></div>
+    </div>
+    <div class="studio-side-foot">
       <button type="button" class="tool-btn studio-freehand-btn" id="studioFreehandBtn" title="Freehand tracing: hold the mouse and trace a road or footpath; off = click-to-place" aria-pressed="false">✋ Freehand</button>
+      <button type="button" class="button button--secondary button--small" id="studioExportBtn" title="Download the draft as a GeoJSON file">Export</button>
+      <button type="button" class="button button--secondary button--small" id="studioImportBtn" title="Load a GeoJSON file into the draft">Import</button>
+      <input type="file" id="studioImportInput" accept=".geojson,.json,application/geo+json" hidden>
     </div>
-    <div class="studio__hint" id="studioToolHint">Select a tool, then click the map. Drawing snaps to nearby vertices.</div>
-    <div class="studio__section-title">Search features</div>
-    <div class="studio-search">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="search" id="studioSearchInput" placeholder="Search features…" aria-label="Search features">
-    </div>
-    <div id="studioFeatureList" class="studio__feature-list"></div>
-    <div class="studio__section-title">Edit feature</div>
-    <div id="studioInspector" class="studio__inspector"><div class="studio__hint">Select a feature on the map or in the list to edit its properties.</div></div>
-    <div id="studioTypeBrowser" class="studio-typebrowser" hidden></div>
   </aside>
   <div class="studio__rail" role="toolbar" aria-label="Studio panels">
     <button type="button" class="studio-rail__btn" id="studioZoomInBtn" title="Zoom in" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-3.6-3.6"/></svg></button>
@@ -6278,10 +6269,7 @@ studioEl.innerHTML = `
     <div class="studio-rail__sep"></div>
     <button type="button" class="studio-rail__btn" data-panel="background" title="Background imagery" aria-label="Background imagery panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 4 3 3-2 3 3"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="mapdata" title="Map data & layers" aria-label="Map data panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
-    <button type="button" class="studio-rail__btn" data-panel="validation" title="Validation issues" aria-label="Validation panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M17.5 17.5h.01"/></svg><span class="studio-rail__badge" id="studioIssueBadge" hidden>0</span></button>
-    <button type="button" class="studio-rail__btn" data-panel="history" title="Editing history, versions & audit" aria-label="History panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 8v4.5l3 1.8"/></svg></button>
-    <button type="button" class="studio-rail__btn" data-panel="sync" title="Synchronization status" aria-label="Synchronization panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.3 6.4"/><path d="M3 12A9 9 0 0 1 18.3 5.6"/><path d="M3 17v-5h5M21 7v5h-5"/></svg><span class="studio-rail__badge" id="studioSyncBadge" hidden>0</span></button>
-    <button type="button" class="studio-rail__btn" id="studioModel3dBtn" title="3D Building Modelling workspace (select a building first)" aria-label="3D building modelling workspace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></button>
+    <button type="button" class="studio-rail__btn" data-panel="history" title="History, versions & sync status" aria-label="History panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 8v4.5l3 1.8"/></svg><span class="studio-rail__badge" id="studioSyncBadge" hidden>0</span></button>
     <button type="button" class="studio-rail__btn" data-panel="help" title="Help & shortcuts" aria-label="Help panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.4c-.8.3-1.3 1-1.3 1.9v.4"/><path d="M11.6 17.4h.01"/></svg></button>
   </div>
   <div class="studio__panel" id="studioPanel" hidden>
@@ -6325,6 +6313,8 @@ studioEl.innerHTML = `
         <div id="studioVersions" class="studio__versions"></div>
         <div class="studio__section-title">Audit log</div>
         <div id="studioAudit" class="studio__audit"></div>
+        <div class="studio__section-title">Synchronisation</div>
+        <button type="button" class="button button--secondary button--small button--block" id="studioOpenSyncBtn">Synchronisation status</button>
       </section>
       <section data-panel-body="sync" hidden>
         <div class="studio__section-title">Synchronization</div>
@@ -6342,7 +6332,7 @@ studioEl.innerHTML = `
         <div class="studio-help">
           <div class="studio-help__row"><kbd>1</kbd> Point · <kbd>2</kbd> Line · <kbd>3</kbd> Area · <kbd>V</kbd> Select (or Reverse a selected line) · <kbd>N</kbd> Place · <kbd>G</kbd> Building · <kbd>L</kbd> Road · <kbd>F</kbd> Footpath · <kbd>E</kbd> Edit vertices</div>
           <div class="studio-help__row"><kbd>S</kbd> Straighten line · <kbd>Q</kbd> Square area · <kbd>O</kbd> Circularize · <kbd>A</kbd> Continue road · <kbd>X</kbd> Split at vertex · <kbd>R</kbd> Rotate +15° (preview)</div>
-          <div class="studio-help__row"><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> Review &amp; publish (your draft autosaves as you edit — there is no separate Save step) · <kbd>Del</kbd> Remove vertex/feature · <kbd>?</kbd> This help</div>
+          <div class="studio-help__row"><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> Save changes (your draft autosaves as you edit) · <kbd>Del</kbd> Remove vertex/feature · <kbd>?</kbd> This help</div>
           <div class="studio-help__row"><kbd>Enter</kbd> Finish drawing / apply preview · <kbd>Esc</kbd> Cancel preview or drawing · <kbd>,</kbd>/<kbd>.</kbd> Previous/next vertex · <kbd>Home</kbd>/<kbd>End</kbd> First/last vertex · Arrows nudge vertex (<kbd>Shift</kbd> = 10 m)</div>
           <div class="studio-help__row"><kbd>Shift</kbd>+click Add/remove features from the selection · right-click for the context menu · turn Freehand on and hold to trace roads/paths</div>
         </div>
@@ -6366,6 +6356,7 @@ studioEl.innerHTML = `
     <span class="studio__statusbar-sep">·</span>
     <span class="studio-scalebar" title="Ground distance at the map centre"><span class="studio-scalebar__bar" id="studioScaleBar"></span><span id="studioScaleLabel">—</span></span>
     <span class="studio__statusbar-sep">·</span>
+    <button type="button" class="studio-issuesbtn" id="studioIssuesBtn" hidden>⚠ <span id="studioIssueBadge">0</span></button>
     <span id="studioStatusCounts"></span>
   </div>`;
 document.body.appendChild(studioEl);
@@ -6450,9 +6441,14 @@ studioEl.querySelector<HTMLInputElement>("#studioSearchInput")?.addEventListener
   renderFeatureList();
 });
 void studioListQuery; // read by renderFeatureList filtering (in-progress)
-/* Save opens the changeset review — the same publish pipeline as the
- * header button; the badge counts edits not yet in the published dataset. */
-studioEl.querySelector<HTMLButtonElement>("#studioSaveBtn")?.addEventListener("click", publishStudio);
+/* One Save action lives in the top toolbar (#studioPublishBtn, wired at
+ * publishStudio below); its badge counts edits not yet in the published dataset. */
+studioEl.querySelector<HTMLInputElement>("#studioPresetSearch")?.addEventListener("input", (e) => {
+  studioPresetQuery = (e.target as HTMLInputElement).value;
+  renderStudioPresetPanel();
+});
+studioEl.querySelector<HTMLButtonElement>("#studioIssuesBtn")?.addEventListener("click", () => { renderValidation(); setStudioPanel("validation"); });
+studioEl.querySelector<HTMLButtonElement>("#studioOpenSyncBtn")?.addEventListener("click", () => setStudioPanel("sync"));
 /** Pending edits vs the published dataset (added + updated + removed). */
 function computeChangesetDiff(): { addedNames: string[]; updatedNames: string[]; removedNames: string[] } {
   const svc = getGeoSyncService();
@@ -6475,15 +6471,17 @@ function computeChangesetDiff(): { addedNames: string[]; updatedNames: string[];
  *  disagree (badge showing a number while the panel says "never run"). */
 let cachedStudioValidation: StudioValidationMsg[] | null = null;
 function syncStudioIssueBadge(list: StudioValidationMsg[]): void {
+  /* The issue count lives in the bottom status bar (iD-style), not the rail. */
   const issueBadge = studioEl.querySelector<HTMLElement>("#studioIssueBadge");
-  const btn = studioEl.querySelector<HTMLButtonElement>('.studio-rail__btn[data-panel="validation"]');
+  const btn = studioEl.querySelector<HTMLButtonElement>("#studioIssuesBtn");
   const errs = list.filter((m) => m.level === "error").length;
   const warns = list.length - errs;
-  if (issueBadge) { issueBadge.hidden = list.length === 0; issueBadge.textContent = String(list.length); }
+  if (issueBadge) issueBadge.textContent = String(list.length);
   if (btn) {
+    btn.hidden = list.length === 0;
     const label = list.length === 0
-      ? "Validation issues: none — open panel to re-check"
-      : `Validation issues: ${list.length} (${errs} error${errs === 1 ? "" : "s"}, ${warns} warning${warns === 1 ? "" : "s"}) — open panel`;
+      ? "Validation: no issues"
+      : `Validation: ${list.length} issue${list.length === 1 ? "" : "s"} (${errs} error${errs === 1 ? "" : "s"}, ${warns} warning${warns === 1 ? "" : "s"}) — click to see them`;
     btn.title = label;
     btn.setAttribute("aria-label", label);
   }
@@ -6497,21 +6495,7 @@ function updateStudioChangeCounts(reuseIssues?: StudioValidationMsg[]): void {
   cachedStudioValidation = issues;
   syncStudioIssueBadge(issues);
   const counts = studioEl.querySelector<HTMLElement>("#studioStatusCounts");
-  if (counts) {
-    counts.replaceChildren();
-    counts.append(document.createTextNode(n === 0 ? "no changes" : `${n} change${n === 1 ? "" : "s"}`));
-    if (issues.length > 0) {
-      counts.append(document.createTextNode(" · "));
-      const issueBtn = document.createElement("button");
-      issueBtn.type = "button";
-      issueBtn.className = "studio-status-issues";
-      issueBtn.textContent = `${issues.length} issue${issues.length === 1 ? "" : "s"}`;
-      issueBtn.title = "Show validation issues";
-      issueBtn.setAttribute("aria-label", issueBtn.title);
-      issueBtn.addEventListener("click", () => { renderValidation(issues); setStudioPanel("validation"); });
-      counts.append(issueBtn);
-    }
-  }
+  if (counts) counts.textContent = n === 0 ? "no changes" : `${n} change${n === 1 ? "" : "s"}`;
   if (studioActivePanel === "validation") renderValidation(issues);
 }
 /* Scale bar (iD shows ground distance bottom-left). */
@@ -6958,8 +6942,7 @@ function applyStudioRole(): void {
     btn.disabled = studioRole === "viewer" && btn.dataset.tool !== "select";
   }
   if (studioPublishBtn) studioPublishBtn.disabled = studioRole === "viewer";
-  const saveBtn = studioEl.querySelector<HTMLButtonElement>("#studioSaveBtn");
-  if (saveBtn) saveBtn.disabled = studioRole === "viewer";
+  renderStudioPresetPanel();
   renderStudioVersions();
 }
 studioRoleSelect?.addEventListener("change", () => {
@@ -7660,6 +7643,7 @@ function finishDraft(): void {
       properties: { name: "", category: "academic_block", verification: "provisional" },
       source: "studio", updated_at: new Date().toISOString(),
     };
+    applyPendingStudioPreset(f);
     studioFeatures.push(f);
     draftPoints = []; clearDraftVisuals();
     setStudioTool("select");
@@ -7704,6 +7688,7 @@ function finishDraft(): void {
       properties: { name: "", road_type: kind === "path" ? "footway" : "residential", pedestrian: "yes", vehicle: kind === "road" ? "yes" : "no", verification: "provisional" },
       source: "studio", updated_at: new Date().toISOString(),
     };
+    applyPendingStudioPreset(f);
     studioFeatures.push(f);
     draftPoints = []; clearDraftVisuals();
     setStudioTool("select");
@@ -7735,16 +7720,13 @@ function setStudioTool(tool: typeof studioTool): void {
   snapGuideMarker = null;
   clearDraftVisuals();
   for (const btn of studioEl.querySelectorAll<HTMLButtonElement>("[data-tool]")) {
-    btn.classList.toggle("tool-btn--active", btn.dataset.tool === tool);
+    const active = btn.dataset.tool === tool
+      || (btn.dataset.tool === "road" && tool === "path")
+      || (btn.dataset.tool === "building" && tool === "hole");
+    btn.classList.toggle("tool-btn--active", active);
+    btn.setAttribute("aria-pressed", String(active));
   }
-  /* Floating segmented control: Line also lights for footpaths, Area for holes. */
-  for (const seg of studioEl.querySelectorAll<HTMLButtonElement>(".studio-seg")) {
-    const t = seg.dataset.tool;
-    seg.classList.toggle("tool-btn--active",
-      (t === "place" && tool === "place") ||
-      (t === "road" && (tool === "road" || tool === "path")) ||
-      (t === "building" && (tool === "building" || tool === "hole")));
-  }
+  renderStudioPresetPanel();
   const hints: Record<string, string> = {
     select: "Click a feature to select it. Use Edit vertices to drag its points.",
     place: "Click the map to drop a new place, then name it in the inspector.",
@@ -8629,7 +8611,7 @@ function navigateVertex(move: number | "first" | "last"): boolean {
   return true;
 }
 function buildGeometryOpsSection(host: HTMLElement, f: StudioFeature, ro: boolean): void {
-  const sec = studioSection("geometry", "Geometry operations", true);
+  const sec = studioSection("geometry", "Geometry operations", false);
   const isLine = f.geometry.type === "LineString";
   const isArea = f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon";
   const isPoint = f.geometry.type === "Point";
@@ -8886,20 +8868,8 @@ function closeBuildingEditor(): void {
   if (workspace) workspace.hidden = true;
   syncBuildingModels(true);
 }
-studioEl.querySelector<HTMLButtonElement>("#studioModel3dBtn")?.addEventListener("click", () => {
-  const current = primaryStudioFeature();
-  if (!current || current.kind !== "building" || footprintPolygonsOf(current).length === 0) {
-    const fallback = studioFeatures.find((x) => x.kind === "building" && footprintPolygonsOf(x).length > 0);
-    if (!fallback) {
-      toast("No building footprint to model yet — drawing one with the Building tool first.");
-      setStudioTool("building");
-      return;
-    }
-    selectStudioFeature(fallback.id, true);
-    toast(`Selected "${fallback.properties.name || fallback.id}" — opening the 3D editor.`);
-  }
-  void openBuildingEditor();
-});
+/* No rail 3D button any more: the 3D editor opens from a selected building's
+ * inspector (Edit vertices / 3D model actions at the top of the panel). */
 function buildBuildingModelSection(host: HTMLElement, f: StudioFeature, ro: boolean): void {
   const sec = studioSection("model3d", "3D Building Model", false);
   const model = buildingModelStore.get(f.id);
@@ -8974,6 +8944,7 @@ map.on("click", (e) => {
       properties: { name: "", category: "other", verification: "provisional" },
       source: "studio", updated_at: new Date().toISOString(),
     };
+    applyPendingStudioPreset(f);
     studioFeatures.push(f);
     setStudioTool("select");
     commitStudioChange();
@@ -9070,7 +9041,7 @@ document.addEventListener("keydown", (e) => {
   const ctrl = e.ctrlKey || e.metaKey;
   if (ctrl && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); undoStudio(); return; }
   if (ctrl && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) { e.preventDefault(); redoStudio(); return; }
-  if (ctrl && e.key.toLowerCase() === "s") { e.preventDefault(); persistStudioDraft(); publishStudio(); return; } // draft already autosaves; Ctrl+S = Review & publish
+  if (ctrl && e.key.toLowerCase() === "s") { e.preventDefault(); persistStudioDraft(); publishStudio(); return; } // draft already autosaves; Ctrl+S = Save changes
   if (e.key === "Enter") {
     if (studioPreview) { e.preventDefault(); applyStudioPreview(); return; }
     if (studioTool === "building" || studioTool === "road" || studioTool === "path" || studioTool === "hole") { finishDraft(); return; }
@@ -9193,6 +9164,59 @@ function applyPresetToFeature(f: StudioFeature, preset: StudioPreset): void {
   Object.assign(f.properties, preset.defaults);
   f.properties.category = preset.category;
 }
+/* --- Sidebar preset panel (iD-style): presets for the active tool, grouped
+ * by category; picking one arms its tool + preset for the next feature drawn. */
+let pendingStudioPreset: StudioPreset | null = null;
+let studioPresetQuery = "";
+function applyPendingStudioPreset(f: StudioFeature): void {
+  const preset = pendingStudioPreset;
+  pendingStudioPreset = null;
+  if (!preset) return;
+  const geom = f.geometry.type === "LineString" ? "line" : f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon" ? "area" : "point";
+  if (preset.geom === geom || (geom === "line" && (preset.kind === "road" || preset.kind === "path"))) applyPresetToFeature(f, preset);
+}
+function renderStudioPresetPanel(): void {
+  const host = studioEl.querySelector<HTMLElement>("#studioPresetPanel");
+  if (!host) return;
+  host.replaceChildren();
+  const geom: StudioPreset["geom"] | null = studioTool === "place" ? "point"
+    : (studioTool === "road" || studioTool === "path") ? "line"
+    : (studioTool === "building" || studioTool === "hole") ? "area" : null;
+  const q = studioPresetQuery.trim().toLowerCase();
+  const ro = studioRole === "viewer";
+  const presets = STUDIO_PRESETS.filter((p) => (!geom || p.geom === geom) && (!q || p.label.toLowerCase().includes(q) || p.category.includes(q)));
+  if (presets.length === 0) {
+    host.appendChild(mk("div", "studio__hint", "No presets match — clear the search or pick Browse (➤) to see all."));
+    return;
+  }
+  const groups = new Map<string, StudioPreset[]>();
+  for (const p of presets) {
+    const arr = groups.get(p.category) ?? [];
+    arr.push(p);
+    groups.set(p.category, arr);
+  }
+  for (const [cat, items] of groups) {
+    host.appendChild(mk("div", "studio-presetpanel__grouptitle", categoryLabel(cat)));
+    for (const p of items) {
+      const b = mk("button", `studio-presetpanel__item${pendingStudioPreset?.id === p.id ? " studio-presetpanel__item--active" : ""}`);
+      b.type = "button";
+      b.disabled = ro;
+      b.setAttribute("aria-pressed", String(pendingStudioPreset?.id === p.id));
+      b.title = ro ? "Viewer role is read-only" : `Draw a ${p.label.toLowerCase()}`;
+      b.append(
+        mk("span", "studio-presetpanel__icon", p.geom === "point" ? "●" : p.geom === "line" ? "╱" : "▭"),
+        mk("span", "", p.label),
+      );
+      b.addEventListener("click", () => {
+        pendingStudioPreset = p;
+        const toolName = p.geom === "point" ? "place" : p.geom === "line" ? p.kind : "building";
+        setStudioTool(toolName as typeof studioTool);
+        renderStudioPresetPanel();
+      });
+      host.appendChild(b);
+    }
+  }
+}
 function applyStudioPreset(f: StudioFeature, preset: StudioPreset): void {
   const doApply = (): void => {
     pushUndoSnapshot(`Apply preset ${preset.label}`);
@@ -9297,78 +9321,6 @@ function closeTypeBrowser(): void {
   const tb = studioEl.querySelector<HTMLElement>("#studioTypeBrowser");
   if (tb) { tb.hidden = true; tb.replaceChildren(); }
 }
-function describePreset(p: StudioPreset): string {
-  const bits = [`Geometry: ${p.geom}`, `Category: ${categoryLabel(p.category)}`];
-  const defs = Object.entries(p.defaults);
-  if (defs.length > 0) bits.push(`Defaults: ${defs.map(([k, v]) => `${k}=${v}`).join(", ")}`);
-  bits.push("Applies this kind, category and default tags to the selected feature.");
-  return bits.join(" · ");
-}
-function openTypeBrowser(f: StudioFeature): void {
-  const tb = studioEl.querySelector<HTMLElement>("#studioTypeBrowser");
-  if (!tb) return;
-  tb.replaceChildren();
-  tb.hidden = false;
-  const head = mk("div", "studio-typebrowser__head");
-  head.appendChild(mk("div", "studio-typebrowser__title", "Select feature type"));
-  const closeBtn = mk("button", "studio-typebrowser__close", "✕");
-  closeBtn.type = "button";
-  closeBtn.setAttribute("aria-label", "Close feature type browser");
-  closeBtn.addEventListener("click", closeTypeBrowser);
-  head.appendChild(closeBtn);
-  const search = mk("input", "form-field studio-typebrowser__search");
-  search.type = "search";
-  search.placeholder = "Search feature type…";
-  search.setAttribute("aria-label", "Search feature type");
-  const list = mk("div", "studio-typebrowser__list");
-  const render = (q: string): void => {
-    list.replaceChildren();
-    const query = q.trim().toLowerCase();
-    const groups = new Map<string, StudioPreset[]>();
-    for (const p of STUDIO_PRESETS) {
-      if (query && !(p.label.toLowerCase().includes(query) || p.category.toLowerCase().includes(query))) continue;
-      const arr = groups.get(p.category) ?? [];
-      arr.push(p);
-      groups.set(p.category, arr);
-    }
-    if (groups.size === 0) {
-      list.appendChild(mk("div", "studio__hint", "No feature types match."));
-      return;
-    }
-    for (const [cat, presets] of groups) {
-      const group = mk("div", "studio-typebrowser__group");
-      group.appendChild(mk("div", "studio-typebrowser__grouptitle", categoryLabel(cat)));
-      for (const p of presets) {
-        const row = mk("div", "studio-typebrowser__row");
-        const pick = mk("button", "studio-typebrowser__item");
-        pick.type = "button";
-        pick.append(
-          mk("span", "studio-typebrowser__icon", p.geom === "point" ? "●" : p.geom === "line" ? "╱" : "▭"),
-          mk("span", "", p.label),
-        );
-        pick.addEventListener("click", () => {
-          applyStudioPreset(f, p);
-          closeTypeBrowser();
-        });
-        const info = mk("button", "studio-typebrowser__info", "i");
-        info.type = "button";
-        info.title = "About this feature type";
-        info.setAttribute("aria-label", `About ${p.label}`);
-        const detail = mk("div", "studio-typebrowser__detail");
-        detail.hidden = true;
-        detail.textContent = describePreset(p);
-        info.addEventListener("click", () => { detail.hidden = !detail.hidden; });
-        row.append(pick, info, detail);
-        group.appendChild(row);
-      }
-      list.appendChild(group);
-    }
-  };
-  search.addEventListener("input", () => render(search.value));
-  render("");
-  tb.append(head, search, list);
-  search.focus();
-}
 /** iD-style collapsible section used by the inspector (Feature Type /
  *  Issues / Fields / Tags). The header toggles the body and carries a
  *  data-studio-section key so tests and keyboard flows can target it. */
@@ -9404,7 +9356,12 @@ function renderInspector(): void {
   studioInspectorDirty = false; // the form is rebuilt from the saved feature
   host.replaceChildren();
   closeTypeBrowser();
+  /* iD-style pane swap: nothing selected → preset/feature browser; selected → inspector. */
   const f = studioFeatures.find((x) => x.id === selectedStudioId);
+  const browsePane = studioEl.querySelector<HTMLElement>("#studioBrowsePane");
+  const inspectorPane = studioEl.querySelector<HTMLElement>("#studioInspectorPane");
+  if (browsePane) browsePane.hidden = !!f;
+  if (inspectorPane) inspectorPane.hidden = !f;
   if (!f) {
     host.innerHTML = `<div class="studio__hint">Select a feature on the map or in the list to edit its properties. Shift+click to select several.</div>`;
     return;
@@ -9422,6 +9379,24 @@ function renderInspector(): void {
   host.appendChild(inspectorBackBtn);
   const title = mk("div", "studio-inspector__title", `${KIND_LABELS[f.kind].replace(/s$/, "")} · ${f.source}`);
   host.appendChild(title);
+  /* Primary actions up front (iD-style): reshape geometry or open the 3D
+   * editor. Delete stays with the feature actions below (with confirmation). */
+  if (!ro && f.geometry.type !== "Point") {
+    const actionsRow = mk("div", "studio-inspector__actions");
+    const editGeomBtn = mk("button", `button button--small ${studioTool === "edit" ? "button--primary" : "button--secondary"}`, studioTool === "edit" ? "Editing vertices — click to finish" : "Edit vertices");
+    editGeomBtn.type = "button";
+    editGeomBtn.title = "Drag vertices to reshape; click a midpoint to add one (E)";
+    editGeomBtn.addEventListener("click", () => setStudioTool(studioTool === "edit" ? "select" : "edit"));
+    actionsRow.appendChild(editGeomBtn);
+    if (f.kind === "building" && footprintPolygonsOf(f).length > 0) {
+      const modelBtn = mk("button", "button button--secondary button--small", "3D model");
+      modelBtn.type = "button";
+      modelBtn.title = "Open the 3D building modelling workspace for this building";
+      modelBtn.addEventListener("click", () => { void openBuildingEditor(); });
+      actionsRow.appendChild(modelBtn);
+    }
+    host.appendChild(actionsRow);
+  }
   /* --- Feature Type (iD: type summary + searchable preset chooser) --- */
   const typeSec = studioSection("type", "Feature Type", true);
   const typeSummary = mk("div", "studio-type-summary");
@@ -9432,10 +9407,6 @@ function renderInspector(): void {
   typeSec.body.appendChild(typeSummary);
   if (!ro) {
     typeSec.body.appendChild(buildPresetPicker(f));
-    const browseBtn = mk("button", "button button--secondary button--small button--block", "Browse all feature types…");
-    browseBtn.type = "button";
-    browseBtn.addEventListener("click", () => openTypeBrowser(f));
-    typeSec.body.appendChild(browseBtn);
   }
   host.appendChild(typeSec.wrap);
   /* --- Issues (live validation for THIS feature) --- */
@@ -10133,7 +10104,7 @@ function runStudioValidationChecks(): StudioValidationMsg[] {
 }
 /* Validation has no separate header button any more: it runs automatically
  * when the ⚠ rail panel opens, after every edit (badge/panel stay in sync),
- * inside Review & publish, and on demand via this panel button. */
+ * inside Save changes, and on demand via this panel button. */
 studioEl.querySelector<HTMLButtonElement>("#studioValidationRerunBtn")?.addEventListener("click", () => {
   const msgs = runStudioValidationChecks();
   const errs = msgs.filter((m) => m.level === "error").length;
@@ -10470,7 +10441,7 @@ async function runStudioPublishPipeline(): Promise<void> {
     renderFeatureList();
     renderValidation(msgs);
     setStudioPanel("validation");
-    toast(`${errors.length + schemaErrors.size} validation problem(s) — nothing was published. Fix them in the Validation panel and try Review & publish again.`);
+    toast(`${errors.length + schemaErrors.size} validation problem(s) — nothing was published. Fix them in the Validation panel and try Save changes again.`);
     return;
   }
   pushStudioVersion("Before publish");
@@ -10500,8 +10471,10 @@ async function runStudioPublishPipeline(): Promise<void> {
   refreshPlacesSource();
   refreshSearchSurfaces();
   refreshPathsSurfaces();
-  pushStudioVersion("Published");
-  studioAudit("publish", `${synced} synchronized, ${needsReview} needs review, ${failed} failed, ${removed.length} removed, ${studioFeatures.length - changed.length} unchanged`);
+  const saveMeta = pendingSaveMeta;
+  pendingSaveMeta = { comment: "", source: "" };
+  pushStudioVersion(saveMeta.comment ? `Published: ${saveMeta.comment}` : "Published");
+  studioAudit("publish", `${synced} synchronized, ${needsReview} needs review, ${failed} failed, ${removed.length} removed, ${studioFeatures.length - changed.length} unchanged${saveMeta.comment ? ` · comment: ${saveMeta.comment}` : ""}${saveMeta.source ? ` · source: ${saveMeta.source}` : ""}`);
   document.dispatchEvent(new CustomEvent("unilorin:studio-published", {
     detail: { placesChanged: changed.filter((f) => f.kind === "place" || f.kind === "building").length, pathsChanged: changed.filter((f) => f.kind === "road" || f.kind === "path").length },
   }));
@@ -10586,51 +10559,82 @@ studioEl.querySelector<HTMLButtonElement>("#studioSyncPackBtn")?.addEventListene
 });
 ensureGeoSyncSystems();
 
-/* The one publish path: edit (draft autosaves itself) → Review & publish
- * (this single check of changes + validation) → Publish. No separate
- * Validate step, no Save-vs-Publish choice, no stacked modals. */
+/* The one save path, iD-style: edit (draft autosaves itself) → Save changes
+ * (one compact dialog: change counts, optional comment/source, validation
+ * problems only if fixable) → saved to UNILORIN Maps. No separate Validate
+ * step, no Save-vs-Publish choice, no stacked modals. Backend validation in
+ * the pipeline still runs; the dialog only surfaces what needs fixing. */
+let pendingSaveMeta: { comment: string; source: string } = { comment: "", source: "" };
 function publishStudio(): void {
-  if (studioRole === "viewer") { toast("Viewer role cannot publish. Switch to Editor/Reviewer/Administrator."); return; }
+  if (studioRole === "viewer") { toast("Viewer role cannot save. Switch to Editor/Reviewer/Administrator."); return; }
   const msgs = runStudioValidationChecks();
   const errors = msgs.filter((m) => m.level === "error");
   const warnings = msgs.filter((m) => m.level === "warning");
   const diff = computeChangesetDiff();
   const changeCount = diff.addedNames.length + diff.updatedNames.length + diff.removedNames.length;
   if (!appSettings.studioPublishConfirm) {
-    if (errors.length > 0) { setStudioPanel("validation"); toast(`${errors.length} validation error(s) — fix them first; nothing was published.`); return; }
+    if (errors.length > 0) { setStudioPanel("validation"); toast(`${errors.length} error(s) — fix them first; nothing was saved.`); return; }
     void runStudioPublishPipeline();
     return;
   }
   const fmtNames = (names: string[]): string => (names.length ? `: ${names.slice(0, 4).join(", ")}${names.length > 4 ? ` and ${names.length - 4} more` : ""}` : "");
-  const changesText = changeCount === 0
+  const body = document.createElement("div");
+  body.className = "save-dialog";
+  const summary = document.createElement("div");
+  summary.appendChild(mk("div", "save-dialog__summary", changeCount === 0
     ? "No unpublished changes — your draft already matches the live map."
-    : `Changes vs the published dataset: +${diff.addedNames.length} new${fmtNames(diff.addedNames)}, ~${diff.updatedNames.length} updated${fmtNames(diff.updatedNames)}, −${diff.removedNames.length} removed${fmtNames(diff.removedNames)}.`;
-  const validationText = errors.length > 0
-    ? `Validation: ${errors.length} error(s) must be fixed before publishing:\n\n${errors.slice(0, 5).map((m) => "• " + m.text).join("\n")}${errors.length > 5 ? `\n• …and ${errors.length - 5} more in the Validation panel` : ""}`
-    : warnings.length > 0
-      ? `Validation: ✓ no errors · ${warnings.length} warning(s). Disconnected segments publish to the map but stay out of routing until connected (full list in the Validation panel — ⚠ button on the right).`
-      : "Validation: ✓ no issues.";
+    : `${diff.addedNames.length} added · ${diff.updatedNames.length} modified · ${diff.removedNames.length} deleted`));
+  summary.appendChild(mk("div", "save-dialog__detail", `Changes vs the published dataset: +${diff.addedNames.length} new${fmtNames(diff.addedNames)}, ~${diff.updatedNames.length} updated${fmtNames(diff.updatedNames)}, −${diff.removedNames.length} removed${fmtNames(diff.removedNames)}.`));
+  body.appendChild(summary);
+  if (errors.length > 0) {
+    const errBox = mk("div", "save-dialog__errors");
+    errBox.appendChild(mk("div", "save-dialog__errors-title", `${errors.length} error(s) must be fixed before saving:`));
+    for (const m of errors.slice(0, 5)) errBox.appendChild(mk("div", "save-dialog__error", `• ${m.text}`));
+    if (errors.length > 5) errBox.appendChild(mk("div", "save-dialog__error", `• …and ${errors.length - 5} more in the Validation panel`));
+    body.appendChild(errBox);
+  } else if (warnings.length > 0) {
+    body.appendChild(mk("div", "save-dialog__warnings", `✓ No errors · ${warnings.length} warning(s) — disconnected segments save to the map but stay out of routing until connected (⚠ in the status bar lists them).`));
+  }
+  const commentIn = mk("input", "form-field") as HTMLInputElement;
+  commentIn.type = "text";
+  commentIn.placeholder = "What did you change? (optional — stored with this version)";
+  commentIn.setAttribute("aria-label", "Save comment");
+  const sourceIn = mk("input", "form-field") as HTMLInputElement;
+  sourceIn.type = "text";
+  sourceIn.placeholder = "e.g. Campus survey, physical visit (optional)";
+  sourceIn.setAttribute("aria-label", "Save source");
+  body.append(
+    inspectorField("Comment", commentIn),
+    inspectorField("Source", sourceIn),
+    mk("div", "studio__hint", "Saving updates the live map, search and routing for the changed features only. A rollback snapshot is saved first (History panel). Your draft is autosaved either way."),
+  );
   if (errors.length > 0) {
     showModal({
-      title: "Review & publish",
+      title: "Save changes",
       icon: "warn",
-      body: `${changesText}\n\n${validationText}\n\nNothing will be published until the errors are fixed.`,
-      actions: [{ label: "Fix validation errors", kind: "primary", onClick: () => setStudioPanel("validation") }],
+      body: "",
+      bodyEl: body,
+      actions: [{ label: "Fix errors", kind: "primary", onClick: () => setStudioPanel("validation") }],
     });
     return;
   }
   if (changeCount === 0) {
     showModal({
-      title: "Review & publish",
-      body: `${changesText}\n\n${validationText}`,
+      title: "Save changes",
+      body: "",
+      bodyEl: body,
       actions: [{ label: "Done", kind: "primary" }],
     });
     return;
   }
   showModal({
-    title: "Review & publish",
-    body: `${changesText}\n\n${validationText}\n\nPublishing updates the live map, search and routing for the changed features only; unchanged features are skipped and deleted features are removed everywhere. A rollback snapshot is saved first (History panel). Your edits are already autosaved as a draft either way.`,
-    actions: [{ label: "Publish", kind: "primary", onClick: () => { void runStudioPublishPipeline(); } }],
+    title: "Save changes",
+    body: "",
+    bodyEl: body,
+    actions: [{ label: "Save changes", kind: "primary", onClick: () => {
+      pendingSaveMeta = { comment: commentIn.value.trim(), source: sourceIn.value.trim() };
+      void runStudioPublishPipeline();
+    } }],
   });
 }
 studioPublishBtn?.addEventListener("click", publishStudio);
@@ -10989,7 +10993,7 @@ function enterStudio(): void {
   updateStudioSelInfo();
   studioEl.classList.remove("studio--side-hidden");
   studioSidebarToggle?.setAttribute("aria-expanded", "true");
-  setStudioPanel("background");
+  setStudioPanel(null); // start clean, like iD: no panel open, map is the focus
   updateStudioScalebar();
   updateStudioChangeCounts();
   updateStudioMeasure();
@@ -11633,7 +11637,7 @@ function renderScStudio(host: HTMLElement): void {
   host.appendChild(scSelectRow("Coordinate precision", "Decimal places for coordinates in the status bar.", [
     { value: "4", label: "4 (~11 m)" }, { value: "5", label: "5 (~1 m)" }, { value: "6", label: "6 (~0.1 m)" }, { value: "7", label: "7 (~0.01 m)" },
   ], () => String(Math.max(4, Math.min(7, appSettings.studioCoordPrecision))), (v) => updateSetting("studioCoordPrecision", Number(v))));
-  host.appendChild(scToggleRow("Review before publishing", "Show the Review & publish check (changes + validation) before publishing Studio changes to the app. Off = publish immediately, validation errors still block.", () => appSettings.studioPublishConfirm, (v) => updateSetting("studioPublishConfirm", v)));
+  host.appendChild(scToggleRow("Review before publishing", "Show the Save changes dialog (changes + any errors) before saving Studio changes to the app. Off = publish immediately, validation errors still block.", () => appSettings.studioPublishConfirm, (v) => updateSetting("studioPublishConfirm", v)));
   host.appendChild(scSelectRow("Editor density", "Spacing of Studio panels.", [
     { value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" },
   ], () => appSettings.studioDensity, (v) => updateSetting("studioDensity", v)));
