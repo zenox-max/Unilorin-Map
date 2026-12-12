@@ -2886,7 +2886,7 @@
     "centroid_lat": 8.479466,
     "status": "PROVISIONAL",
     "needs_review": false,
-    "review_note": null,
+    "review_note": "id/common_name/osm_name were missing (blanked) in the dataset; restored from OSM way/1079418827 (name=Main Auditorium).",
     "searchable": true,
     "osm_refs": [
      "way/1079418827"
@@ -5551,11 +5551,11 @@
     "height_method": null,
     "footprint_count": 0,
     "footprint_area_m2": null,
-    "centroid_lng": 4.6734613,
-    "centroid_lat": 8.4815825,
+    "centroid_lng": 4.638183766666666,
+    "centroid_lat": 8.480776233333334,
     "status": "PROVISIONAL",
     "needs_review": true,
-    "review_note": "Added at LT1 frontage per owner instruction (Dec 2026). Drag in Map Studio to fine-tune; add a front photo from Map Studio.",
+    "review_note": "Pin moved to the main gate from owner phone photos approaching the gate (Dec 2026). Drag in Map Studio to fine-tune.",
     "searchable": true,
     "osm_refs": [],
     "sources": [
@@ -5565,8 +5565,8 @@
    "geometry": {
     "type": "Point",
     "coordinates": [
-     4.6734613,
-     8.4815825
+     4.638183766666666,
+     8.480776233333334
     ]
    }
   },
@@ -5601,40 +5601,6 @@
     "coordinates": [
      4.675955597222223,
      8.484720399999999
-    ]
-   }
-  },
-  {
-   "type": "Feature",
-   "properties": {
-    "id": "uil-main-nelt-2",
-    "common_name": "NELT 2",
-    "osm_name": "",
-    "official_name": "New Engineering Lecture Theatre 2",
-    "aliases": [],
-    "category": "lecture_hall",
-    "campus": "main",
-    "levels": 1,
-    "height_est_m": null,
-    "height_method": null,
-    "footprint_count": 0,
-    "footprint_area_m2": null,
-    "centroid_lng": 4.677456463888889,
-    "centroid_lat": 8.4843304,
-    "status": "PROVISIONAL",
-    "needs_review": true,
-    "review_note": "Added from phone road photos toward NELT (Dec 2026, owner-identified); interior photo is a blue-seat lecture theatre. Drag in Map Studio to fine-tune.",
-    "searchable": true,
-    "osm_refs": [],
-    "sources": [
-     "Phone photo survey (Dec 2026)"
-    ]
-   },
-   "geometry": {
-    "type": "Point",
-    "coordinates": [
-     4.677456463888889,
-     8.4843304
     ]
    }
   },
@@ -5737,6 +5703,178 @@
     "coordinates": [
      4.675102305555556,
      8.483770463888888
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-environmental-sciences",
+    "common_name": "Environmental Sciences",
+    "osm_name": "",
+    "official_name": "Faculty of Environmental Sciences",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6768052,
+    "centroid_lat": 8.490489799999999,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photos of the circular courtyard building with trees planted inside (owner-identified). Confirm faculty name in Map Studio.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6768052,
+     8.490489799999999
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-comsit-road",
+    "common_name": "Comsit Road",
+    "osm_name": "",
+    "official_name": "Comsit Road",
+    "aliases": [],
+    "category": "transport",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.664856,
+    "centroid_lat": 8.4791941,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photos of the red dirt/clay road toward Comsit (owner-identified; point marks the photographed stretch).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.664856,
+     8.4791941
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-basic-medical-sciences",
+    "common_name": "Basic Medical Sciences",
+    "osm_name": "",
+    "official_name": "Basic Medical Sciences (Dean's Office)",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6487047638888885,
+    "centroid_lat": 8.510446697222223,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photo of the Dean's Office sign (GPS from photo). Drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6487047638888885,
+     8.510446697222223
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-criminology",
+    "common_name": "Criminology",
+    "osm_name": "",
+    "official_name": "Department of Criminology",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6762553,
+    "centroid_lat": 8.487727499999998,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photo of the Criminology Department sign. Drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6762553,
+     8.487727499999998
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-university-chapel",
+    "common_name": "Saint Thomas Aquinas Catholic Chaplaincy",
+    "osm_name": "",
+    "official_name": "University Chapel",
+    "aliases": [
+     "University Chapel"
+    ],
+    "category": "worship",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 1,
+    "footprint_area_m2": 1394,
+    "centroid_lng": 4.6738341,
+    "centroid_lat": 8.4774327,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from phone photos of the cross-windowed chapel facade. Point centred on its building footprint (uil-main-ovt-0039, 1394 m2) so the marker and label sit on the chapel building; drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Phone photo survey (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6738341,
+     8.4774327
     ]
    }
   }
