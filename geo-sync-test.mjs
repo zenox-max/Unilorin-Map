@@ -97,6 +97,12 @@ log("1 studio opens seeded draft features", /Sync Test Hall/.test(listText1) && 
 await page.screenshot({ path: OUT + "geosync-studio-draft.png" });
 
 // 2. Automatic category detection: renaming to “…Hospital” suggests Health; editor applies it
+// Places/features list lives in its own rail panel now (not the left sidebar).
+await page.locator('.studio-rail__btn[data-panel="features"]').click();
+await wait(500);
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Sync Test Hall" }).click();
 await wait(900);
 await page.locator("#studioInspector .studio-field input").first().fill("Sync Test Hospital");
@@ -114,7 +120,7 @@ log("2 category suggestion applied (Hospital → health)", t2a && t2b, `suggesti
 // 3. Publish → automatic pipeline registers both features with every dependent system
 await page.locator("#studioPublishBtn").click();
 await wait(900);
-await page.locator(".modal-card").getByRole("button", { name: "Publish", exact: true }).click();
+await page.locator(".modal-card").getByRole("button", { name: "Save changes", exact: true }).click();
 await waitForSync("synchronized");
 const st3 = await geoState();
 const bSys = (st3?.building?.systems ?? []).map((s) => s.system);
@@ -177,7 +183,7 @@ await openStudio();
 await wait(1500);
 await page.locator("#studioPublishBtn").click();
 await wait(900);
-await page.locator(".modal-card").getByRole("button", { name: "Publish", exact: true }).click();
+await page.locator(".modal-card").getByRole("button", { name: "Save changes", exact: true }).click();
 await page.waitForFunction(({ bId, pId }) => {
   const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
   return svc && !svc.getRecord(bId) && svc.routingGraph.reportFor(pId)?.routableFoot === true;

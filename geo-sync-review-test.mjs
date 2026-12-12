@@ -52,7 +52,7 @@ await openStudio();
 await wait(1800);
 await page.locator("#studioPublishBtn").click();
 await wait(900);
-await page.locator(".modal-card").getByRole("button", { name: "Publish", exact: true }).click();
+await page.locator(".modal-card").getByRole("button", { name: "Save changes", exact: true }).click();
 await page.waitForFunction((id) => {
   const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
   return svc?.getRecord(id)?.status === "needs-review";
@@ -77,7 +77,9 @@ await page.reload({ timeout: 60000 }).catch(() => {});
 await wait(6500);
 await openStudio();
 await wait(1800);
-await page.locator('.studio-rail__btn[data-panel="sync"]').click();
+await page.locator('.studio-rail__btn[data-panel="history"]').click();
+await wait(500);
+await page.locator("#studioOpenSyncBtn").click();
 await wait(500);
 await page.locator("#studioSyncRetryBtn").click();
 await page.waitForFunction((id) => {

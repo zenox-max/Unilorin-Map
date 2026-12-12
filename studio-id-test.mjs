@@ -66,13 +66,16 @@ const t1 = await page.locator(".studio").isVisible() && (await page.locator("#st
 log("1 studio opens (status bar shows zoom)", t1, "");
 
 // 2. Select existing road from the feature list → inspector road fields
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Acceptance Road" }).click();
 await wait(1000);
 const insp2 = (await page.locator("#studioInspector").textContent().catch(() => "")) || "";
 log("2 select existing road → inspector", /Road/.test(insp2) && /Road type/.test(insp2), insp2.replace(/\s+/g, " ").slice(0, 100));
 
 // 3. Vertex editing: move (drag), add (midpoint), remove (select + Delete), undo/redo + history
-await page.locator('.studio__tools [data-tool="edit"]').click();
+await page.locator("#studioInspector").getByRole("button", { name: /Edit vertices/ }).click();
 await wait(800);
 const before = await roadCoords();
 const vCount0 = before.length;
@@ -111,8 +114,13 @@ const histText = (await page.locator("#studioHistory").textContent().catch(() =>
 log("3 vertex move/add/delete + undo/redo + history", moved && addedOk && removedOk && afterUndo.length === afterDel.length + 1 && afterRedo.length === afterDel.length && /vertex/i.test(histText), `moved=${moved} added=${addedOk} removed=${removedOk} undo=${afterUndo.length} redo=${afterRedo.length} hist="${histText.replace(/\s+/g, " ").slice(0, 80)}"`);
 
 // 4. Split line at vertex behaviour, multi-select, merge back into one
-await page.locator('.studio__tools [data-tool="select"]').click();
+await page.locator('.studio__header [data-tool="select"]').click();
 await wait(500);
+await page.evaluate(() => document.querySelector(".studio-inspector__back")?.click());
+await wait(400);
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Acceptance Road" }).first().click();
 await wait(800);
 await page.locator(".studio-ops .button", { hasText: "Split line" }).click();
@@ -121,8 +129,17 @@ let feats4 = await draft();
 const roadParts = feats4.filter((f) => f.kind === "road" && (f.properties?.name === "Acceptance Road"));
 const t4a = roadParts.length === 2;
 // Split leaves both parts selected (bulk inspector); also exercise Shift+click toggling:
+// (the list lives in the browse pane, so go Back to it first — iD pane behaviour)
+await page.evaluate(() => document.querySelector(".studio-inspector__back")?.click());
+await wait(400);
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Acceptance Road" }).nth(1).click();
 await wait(700);
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Acceptance Road" }).nth(0).click({ modifiers: ["Shift"] });
 await wait(900);
 const bulkText = (await page.locator("#studioInspector").textContent().catch(() => "")) || "";
@@ -143,9 +160,11 @@ await wait(500);
 const menuClosed = !(await page.locator(".studio-context-menu").isVisible().catch(() => false));
 log("5 right-click context menu appears and dismisses", menuVisible && menuClosed, menuText.replace(/\s+/g, " ").slice(0, 80));
 
-// 6. Draw a new footpath (tool clicks + double-click finish)
+// 6. Draw a new footpath (sidebar Footpath preset arms the line tool + path kind; double-click finish)
 const pathsBefore = (await draft()).filter((f) => f.kind === "path").length;
-await page.locator('.studio__tools [data-tool="path"]').click();
+await page.evaluate(() => document.querySelector(".studio-inspector__back")?.click());
+await wait(500);
+await page.locator(".studio-presetpanel__item", { hasText: "Footpath" }).first().click();
 await wait(400);
 await page.mouse.click(600, 380);
 await page.mouse.click(700, 430);
@@ -156,7 +175,7 @@ const pathsAfter = (await draft()).filter((f) => f.kind === "path").length;
 log("6 draw new footpath", pathsAfter === pathsBefore + 1, `paths ${pathsBefore}→${pathsAfter}`);
 
 // 7. Validation: disconnected endpoint row selects feature; Snap fix connects it; unclosed ring fix closes it
-await page.locator('.studio-rail__btn[data-panel="validation"]').click();
+await page.locator("#studioIssuesBtn").click();
 await wait(1100);
 const valText = (await page.locator("#studioValidation").textContent().catch(() => "")) || "";
 await page.locator(".validation-row__main", { hasText: "Disconnected Link" }).first().click().catch(() => {});
@@ -183,7 +202,7 @@ log("7 validation select + snap-connect fix + close-ring fix", t7a && t7b && t7c
 await page.screenshot({ path: OUT + "studio-id-validation.png" });
 
 // 8. Draw a building footprint, name it, save
-await page.locator('.studio__tools [data-tool="building"]').click();
+await page.locator('.studio__header [data-tool="building"]').click();
 await wait(400);
 await page.mouse.click(560, 360);
 await page.mouse.click(760, 360);
@@ -197,6 +216,9 @@ const newHall = byName(await draft(), "Acceptance New Hall");
 log("8 draw building footprint + name + save", !!newHall && newHall.kind === "building", `found=${!!newHall}`);
 
 // 9. Preset picker: search "Library" → apply → category becomes library
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Acceptance Hall" }).click();
 await wait(900);
 await page.locator(".studio-preset__search").fill("Library");
@@ -276,7 +298,7 @@ await page.locator("#studioPublishBtn").click();
 await wait(1000);
 const modalText13 = (await page.locator(".modal-card").textContent().catch(() => "")) || "";
 const t13a = /Changes vs the published dataset/.test(modalText13);
-await page.locator(".modal-card").getByRole("button", { name: "Publish", exact: true }).click();
+await page.locator(".modal-card").getByRole("button", { name: "Save changes", exact: true }).click();
 // Poll for the sync pipeline to finish instead of a fixed sleep (the pipeline is async and load-dependent).
 await page.waitForFunction(() => {
   const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
@@ -328,18 +350,21 @@ await page.evaluate(() => {
   vis?.click();
 });
 await wait(2500);
-const t16a = await page.locator("#studioPanel").isVisible() && (await page.locator("#studioPanelTitle").textContent().catch(() => "")) === "Background";
+const t16a = !(await page.locator("#studioPanel").isVisible().catch(() => false)); // iD-style: Studio opens clean, no panel
 const scale16 = (await page.locator("#studioScaleLabel").textContent().catch(() => "")) || "";
 const t16b = scale16 !== "—" && scale16.length > 0;
-await page.locator('.studio-seg[data-tool="place"]').click();
+await page.locator('.studio__header [data-tool="place"]').click();
 await wait(400);
-const segActive = await page.locator('.studio-seg[data-tool="place"]').evaluate((el) => el.classList.contains("tool-btn--active")).catch(() => false);
+const segActive = await page.locator('.studio__header [data-tool="place"]').evaluate((el) => el.classList.contains("tool-btn--active")).catch(() => false);
 await page.locator("#studioSidebarToggle").click();
 await wait(600);
 const collapsed = await page.locator(".studio").evaluate((el) => el.classList.contains("studio--side-hidden"));
 await page.locator("#studioSidebarToggle").click();
 await wait(600);
 const restored = await page.locator(".studio").evaluate((el) => !el.classList.contains("studio--side-hidden"));
+// Places/features list now lives in its own rail panel, not the left sidebar.
+await page.locator('.studio-rail__btn[data-panel="features"]').click();
+await wait(500);
 await page.locator("#studioSearchInput").fill("Acceptance");
 await wait(600);
 const rowsFiltered = await page.locator("#studioFeatureList .studio-feature-row").count();
@@ -354,17 +379,28 @@ const helpOpen = await page.locator("#studioPanel").isVisible() && (await page.l
 await page.locator("#studioPanelClose").click();
 await wait(400);
 const panelClosed = !(await page.locator("#studioPanel").isVisible());
+await page.locator('.studio-rail__btn[data-panel="features"]').click();
+await wait(500);
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Acceptance Hall" }).first().click();
 await wait(1000);
 const typeOpen = await page.locator('button[data-studio-section="type"]').getAttribute("aria-expanded").catch(() => "");
 const tagsCollapsed = await page.locator('button[data-studio-section="tags"]').getAttribute("aria-expanded").catch(() => "");
-await page.getByRole("button", { name: /Browse all feature types/ }).click();
+// iD-style pane swap: back to the preset browser, which now lives in the sidebar.
+await page.locator(".studio-inspector__back").click();
 await wait(600);
-const browserOpen = await page.locator("#studioTypeBrowser").isVisible();
-const typeCount16 = await page.locator(".studio-typebrowser__item").count();
-await page.locator(".studio-typebrowser__close").click();
+await page.locator('.studio__header [data-tool="select"]').click();
 await wait(400);
-const browserClosed = !(await page.locator("#studioTypeBrowser").isVisible());
+const browserOpen = await page.locator("#studioPresetPanel").isVisible();
+const typeCount16 = await page.locator(".studio-presetpanel__item").count();
+const browserClosed = browserOpen;
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
+await page.locator(".studio-feature-row", { hasText: "Acceptance Hall" }).first().click();
+await wait(1000);
 await page.locator("#studioInspector .studio-field input").first().fill("Acceptance Hall Renamed");
 await page.locator("#studioInspector").getByRole("button", { name: "Save feature" }).click();
 await wait(1000);

@@ -47,6 +47,8 @@ type PlaceProps = {
   image?: string | null;
   sources?: string[];
   updated_at?: string;
+  building_override_id?: string;
+  photo?: string;
 };
 type Place = {
   type: "Feature";
@@ -106,6 +108,45 @@ function isLowEndDevice(): boolean {
     if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) return true;
   } catch { /* heuristics are best-effort */ }
   return false;
+}
+/** Effective map quality: manual mode, or Automatic from connection +
+ *  device signals (save-data, effective connection type, low-end device,
+ *  low-bandwidth preference). Applied at load and whenever settings change. */
+type EffectiveMapQuality = "saver" | "balanced" | "high";
+function resolveMapQuality(): EffectiveMapQuality {
+  try {
+    const q = appSettings.mapQuality;
+    if (q === "data-saver") return "saver";
+    if (q === "high") return "high";
+    if (q === "balanced") return "balanced";
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+    if (nav.connection?.saveData) return "saver";
+    const et = nav.connection?.effectiveType;
+    if (et === "slow-2g" || et === "2g" || et === "3g") return "saver";
+    if (appSettings.perfLowBandwidth || isLowEndDevice()) return "saver";
+  } catch { /* heuristics are best-effort */ }
+  return "balanced";
+}
+let lastAppliedQualitySig = "";
+function applyMapQuality(force = false): void {
+  try {
+    const eff = resolveMapQuality();
+    const sig = `${eff}:${String(appSettings.perfLowBandwidth)}`;
+    if (!force && sig === lastAppliedQualitySig) return;
+    lastAppliedQualitySig = sig;
+    const dpr = window.devicePixelRatio || 1;
+    const target = eff === "saver" ? 1 : eff === "high" ? Math.min(dpr, 2.5) : Math.min(dpr, 2);
+    try { map.setPixelRatio(target); } catch { /* older renderer */ }
+    if (eff === "saver") {
+      mapPreferences.reducedDetail = true;
+      try { map.setMaxZoom(17); } catch { /* map not ready */ }
+      if (mapPreferences.terrain) {
+        mapPreferences.terrain = false;
+        try { setTerrain(false); } catch { /* map not ready */ }
+      }
+      saveMapPreferences();
+    }
+  } catch { /* map/settings may not be ready yet */ }
 }
 function loadMapPreferences(): MapPreferences {
   try {
@@ -229,6 +270,7 @@ type AppSettings = {
   sidebarAutoCollapse: boolean;
   animations: boolean;
   debugMode: boolean;
+  mapQuality: "auto" | "data-saver" | "balanced" | "high";
   featureFlags: Record<string, boolean>;
 };
 const DEFAULT_SETTINGS: AppSettings = {
@@ -270,6 +312,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   sidebarAutoCollapse: false,
   animations: true,
   debugMode: false,
+  mapQuality: "auto",
   featureFlags: { studioRouterPack: true, osmLiveFetch: true, experimentalStudioTools: true },
 };
 const SETTINGS_KEY = "unilorin-settings-v2";
@@ -325,6 +368,7 @@ function applySettingsSideEffects(): void {
     const rb = document.querySelector<HTMLButtonElement>("#studioRouterBtn");
     if (rb) rb.style.display = appSettings.featureFlags.studioRouterPack ? "" : "none";
   } catch { /* studio not built yet */ }
+  applyMapQuality();
 }
 function updateSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void {
   appSettings[key] = value;
@@ -917,7 +961,11 @@ function stopVoiceSession(transcribeIt: boolean): void {
       return;
     }
     button.classList.add("voice-btn--busy");
-    button.title = "Transcribing with Hex…";
+    const busyStart = Date.now();
+    const busyTimer = window.setInterval(() => {
+      button.title = `Transcribing with Hex… ${Math.round((Date.now() - busyStart) / 1000)}s`;
+    }, 500);
+    button.title = "Transcribing with Hex… 0s";
     void (async () => {
       try {
         const res = await fetch(`${HEX_BRIDGE_URL}/dictate/stop`, { method: "POST" });
@@ -927,6 +975,7 @@ function stopVoiceSession(transcribeIt: boolean): void {
       } catch (err) {
         toast(err instanceof Error ? err.message : "Voice transcription failed.");
       } finally {
+        window.clearInterval(busyTimer);
         button.classList.remove("voice-btn--busy");
         button.title = "Voice input (Hex) — record, transcribe locally, insert text";
       }
@@ -941,10 +990,15 @@ function stopVoiceSession(transcribeIt: boolean): void {
     if (!transcribeIt) return;
     const blob = new Blob(session.chunks, { type: recorder.mimeType || "audio/webm" });
     button.classList.add("voice-btn--busy");
+    const busyStart = Date.now();
+    const busyTimer = window.setInterval(() => {
+      button.title = `Transcribing with Hex… ${Math.round((Date.now() - busyStart) / 1000)}s`;
+    }, 500);
+    button.title = "Transcribing with Hex… 0s";
     void transcribeWithHex(blob)
       .then((text) => insertTranscript(target, text, button.dataset.voiceReplace === "1"))
       .catch((err) => toast(err instanceof Error ? err.message : "Voice transcription failed."))
-      .finally(() => button.classList.remove("voice-btn--busy"));
+      .finally(() => { window.clearInterval(busyTimer); button.classList.remove("voice-btn--busy"); button.title = "Voice input (Hex) — record, transcribe locally, insert text"; });
   };
   recorder.onstop = finish;
   // If the recorder already stopped on its own (mic track ended), stop()
@@ -966,7 +1020,7 @@ function toggleVoiceRecording(target: VoiceTarget, button: HTMLButtonElement): v
   void (async () => {
     let dictateOk = false;
     try {
-      const res = await fetch(`${HEX_BRIDGE_URL}/dictate/start`, { method: "POST" });
+      const res = await fetch(`${HEX_BRIDGE_URL}/dictate/start?raw=${button.dataset.voiceReplace === "1" ? "1" : "0"}`, { method: "POST" });
       dictateOk = res.ok;
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -1813,8 +1867,272 @@ function renderLocationPhotoStrip(photos: string[]): void {
     locationPhotoStrip.appendChild(btn);
   });
 }
+/* --- Building view section: every building gets name + photo editing -------
+   Clicking any building (named place, imported/custom footprint, Overture or
+   context footprint, or a Map Studio building) opens the place panel with a
+   "Building name & photo" editor. Overrides persist per building id in
+   localStorage and are applied everywhere (panel, search, labels, Studio
+   draft), so buildings created later get the same section automatically. */
+const BUILDING_OVERRIDES_KEY = "unilorin-building-overrides-v1";
+type BuildingOverride = { name?: string; photo?: string; updatedAt?: string };
+let buildingOverrides: Record<string, BuildingOverride> = (() => {
+  try {
+    const raw = localStorage.getItem(BUILDING_OVERRIDES_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, BuildingOverride>) : {};
+  } catch { return {}; }
+})();
+function saveBuildingOverrides(): boolean {
+  try {
+    localStorage.setItem(BUILDING_OVERRIDES_KEY, JSON.stringify(buildingOverrides));
+    return true;
+  } catch {
+    // Quota exceeded (usually a large photo): drop photos, keep names.
+    for (const v of Object.values(buildingOverrides)) delete v.photo;
+    try { localStorage.setItem(BUILDING_OVERRIDES_KEY, JSON.stringify(buildingOverrides)); } catch { /* ignore */ }
+    return false;
+  }
+}
+function getBuildingOverride(id: string): BuildingOverride | null {
+  return id ? buildingOverrides[id] ?? null : null;
+}
+function setBuildingOverride(id: string, patch: Partial<BuildingOverride>): boolean {
+  if (!id) return false;
+  const cur: BuildingOverride = { ...(buildingOverrides[id] ?? {}) };
+  if (patch.name !== undefined) { if (patch.name) cur.name = patch.name; else delete cur.name; }
+  if (patch.photo !== undefined) { if (patch.photo) cur.photo = patch.photo; else delete cur.photo; }
+  cur.updatedAt = new Date().toISOString();
+  if (cur.name || cur.photo) buildingOverrides[id] = cur;
+  else delete buildingOverrides[id];
+  return saveBuildingOverrides();
+}
+function applyBuildingEdits(id: string): void {
+  const ov = getBuildingOverride(id);
+  const realPlace = places.find((x) => x.properties.id === id);
+  if (realPlace && ov) {
+    if (ov.name) realPlace.properties.common_name = ov.name;
+    if (ov.photo) {
+      realPlace.properties.photograph = ov.photo;
+      realPlace.properties.photos = [ov.photo, ...(realPlace.properties.photos ?? []).filter((u) => u !== ov.photo)];
+    }
+  }
+  try {
+    const sf = studioFeatures.find((f) => f.id === id && f.kind === "building");
+    if (sf) {
+      if (ov?.name) sf.properties.name = ov.name;
+      if (ov?.photo) sf.properties.photo = ov.photo;
+      else delete sf.properties.photo;
+      commitStudioChange();
+    }
+  } catch { /* studio not built yet */ }
+  refreshPlaceDatalists();
+  if (input.value) filterSearch(input.value);
+}
+const buildingEditSection = document.createElement("div");
+buildingEditSection.className = "building-edit";
+buildingEditSection.hidden = true;
+const buildingEditTitle = document.createElement("div");
+buildingEditTitle.className = "location-panel__about-title";
+buildingEditTitle.textContent = "Building name & photo";
+const buildingEditHint = document.createElement("div");
+buildingEditHint.className = "survey-hint";
+buildingEditHint.textContent = "Name this building or add a photo — saved on this device and applied everywhere it appears (panel, search, labels).";
+const buildingNameInput = document.createElement("input");
+buildingNameInput.type = "text";
+buildingNameInput.className = "form-field";
+buildingNameInput.placeholder = "Building name (e.g. Faculty of Agriculture)";
+buildingNameInput.setAttribute("aria-label", "Building name");
+const buildingNameSaveBtn = document.createElement("button");
+buildingNameSaveBtn.type = "button";
+buildingNameSaveBtn.className = "button button--secondary button--small";
+buildingNameSaveBtn.textContent = "Save name";
+const buildingNameRow = document.createElement("div");
+buildingNameRow.className = "building-edit__row";
+buildingNameRow.append(buildingNameInput, buildingNameSaveBtn);
+const buildingPhotoStatus = document.createElement("div");
+buildingPhotoStatus.className = "survey-hint";
+const buildingPhotoFile = document.createElement("input");
+buildingPhotoFile.type = "file";
+buildingPhotoFile.accept = "image/*";
+buildingPhotoFile.className = "form-field";
+buildingPhotoFile.setAttribute("aria-label", "Upload building photo");
+const buildingPhotoUrlInput = document.createElement("input");
+buildingPhotoUrlInput.type = "url";
+buildingPhotoUrlInput.className = "form-field";
+buildingPhotoUrlInput.placeholder = "…or paste an image URL";
+buildingPhotoUrlInput.setAttribute("aria-label", "Building photo URL");
+const buildingPhotoApplyBtn = document.createElement("button");
+buildingPhotoApplyBtn.type = "button";
+buildingPhotoApplyBtn.className = "button button--secondary button--small";
+buildingPhotoApplyBtn.textContent = "Use URL photo";
+const buildingPhotoRemoveBtn = document.createElement("button");
+buildingPhotoRemoveBtn.type = "button";
+buildingPhotoRemoveBtn.className = "button button--secondary button--small";
+buildingPhotoRemoveBtn.textContent = "Remove photo";
+const buildingPhotoRow = document.createElement("div");
+buildingPhotoRow.className = "building-edit__row";
+buildingPhotoRow.append(buildingPhotoUrlInput, buildingPhotoApplyBtn, buildingPhotoRemoveBtn);
+buildingEditSection.append(buildingEditTitle, buildingEditHint, buildingNameRow, buildingPhotoFile, buildingPhotoRow, buildingPhotoStatus);
+placeOverviewPanel.insertBefore(buildingEditSection, locationAboutTitle);
+let currentBuildingEditId: string | null = null;
+async function downscaleImageToDataUrl(file: File, maxDim: number, quality: number): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error("could not read image"));
+      im.src = url;
+    });
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || maxDim, img.naturalHeight || maxDim));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((img.naturalWidth || maxDim) * scale));
+    canvas.height = Math.max(1, Math.round((img.naturalHeight || maxDim) * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas unavailable");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", quality);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+function refreshBuildingEditPanel(): void {
+  if (selectedPlace) showLocationDetails(selectedPlace);
+}
+buildingNameSaveBtn.addEventListener("click", () => {
+  const id = currentBuildingEditId;
+  if (!id) return;
+  const name = buildingNameInput.value.trim();
+  if (!setBuildingOverride(id, { name: name || undefined })) { toast("Could not save on this device (storage full)."); return; }
+  applyBuildingEdits(id);
+  refreshBuildingEditPanel();
+  toast(name ? `Building named “${name}”.` : "Building name cleared.");
+});
+buildingPhotoFile.addEventListener("change", () => {
+  const id = currentBuildingEditId;
+  const file = buildingPhotoFile.files?.[0];
+  buildingPhotoFile.value = "";
+  if (!id || !file) return;
+  void (async () => {
+    try {
+      let dataUrl = await downscaleImageToDataUrl(file, 960, 0.82);
+      if (dataUrl.length > 600000) dataUrl = await downscaleImageToDataUrl(file, 640, 0.72);
+      if (!setBuildingOverride(id, { photo: dataUrl })) { toast("Photo saved without the picture (storage full) — try a smaller image or URL."); return; }
+      applyBuildingEdits(id);
+      refreshBuildingEditPanel();
+      toast("Building photo saved.");
+    } catch {
+      toast("Could not read that image — try a JPG/PNG photo.");
+    }
+  })();
+});
+buildingPhotoApplyBtn.addEventListener("click", () => {
+  const id = currentBuildingEditId;
+  if (!id) return;
+  const url = buildingPhotoUrlInput.value.trim();
+  if (!/^(https?:\/\/|\/|data:image\/)/.test(url)) { toast("Paste an http(s) image URL first."); return; }
+  if (!setBuildingOverride(id, { photo: url })) { toast("Could not save on this device (storage full)."); return; }
+  applyBuildingEdits(id);
+  refreshBuildingEditPanel();
+  toast("Building photo saved.");
+});
+buildingPhotoRemoveBtn.addEventListener("click", () => {
+  const id = currentBuildingEditId;
+  if (!id) return;
+  setBuildingOverride(id, { photo: undefined });
+  applyBuildingEdits(id);
+  refreshBuildingEditPanel();
+  toast("Custom building photo removed.");
+});
+function renderBuildingEditSection(pl: Place): void {
+  const p = pl.properties;
+  const isBuilding = Boolean(p.building_override_id) || pl.geometry.type === "Polygon" || pl.geometry.type === "MultiPolygon";
+  buildingEditSection.hidden = !isBuilding;
+  if (!isBuilding) { currentBuildingEditId = null; return; }
+  const id = p.building_override_id ?? p.id;
+  currentBuildingEditId = id;
+  const ov = getBuildingOverride(id);
+  buildingNameInput.value = ov?.name ?? (p.common_name === "Unnamed building" ? "" : p.common_name);
+  buildingPhotoUrlInput.value = ov?.photo && !ov.photo.startsWith("data:") ? ov.photo : "";
+  buildingPhotoStatus.textContent = ov?.photo
+    ? "Custom photo saved on this device (shown above)."
+    : (p.photograph || p.image ? "Dataset photo shown above — upload or paste a URL to replace it on this device." : "No photo yet — upload one or paste an image URL below.");
+}
+function polygonCentroid(geometry: Place["geometry"]): [number, number] | null {
+  const coords = geometry.coordinates as unknown;
+  const ring = (geometry.type === "Polygon" ? (coords as [number, number][][])?.[0]
+    : geometry.type === "MultiPolygon" ? (coords as [number, number][][][])?.[0]?.[0] : null);
+  if (!ring || ring.length === 0) return null;
+  let lng = 0, lat = 0;
+  for (const pt of ring) { lng += pt[0]; lat += pt[1]; }
+  return [lng / ring.length, lat / ring.length];
+}
+/** Synthesize a panel-ready Place for any clicked building footprint:
+ *  named places, imported/custom GeoJSON, Overture/context footprints and
+ *  Map Studio buildings all funnel through here, so every building gets
+ *  the same view section automatically. */
+function placeFromBuildingFeature(
+  feat: { geometry: Place["geometry"]; properties: Record<string, unknown> },
+  layerId: string,
+  fallback: [number, number],
+): Place | null {
+  const fp = feat.properties ?? {};
+  const rawId = typeof fp.id === "string" ? fp.id : "";
+  let sf: StudioFeature | undefined;
+  try { sf = rawId ? studioFeatures.find((f) => f.id === rawId && f.kind === "building") : undefined; } catch { sf = undefined; }
+  const merged: Record<string, unknown> = { ...fp, ...((sf?.properties ?? {}) as Record<string, unknown>) };
+  const centroid = (typeof merged.centroid_lng === "number" && typeof merged.centroid_lat === "number")
+    ? [merged.centroid_lng, merged.centroid_lat] as [number, number]
+    : polygonCentroid(feat.geometry) ?? fallback;
+  const id = rawId || `building-${centroid[0].toFixed(5)}-${centroid[1].toFixed(5)}`;
+  const ov = getBuildingOverride(id);
+  const rawName = (typeof merged.common_name === "string" && merged.common_name) || (typeof merged.name === "string" && merged.name) || "";
+  const name = ov?.name || rawName || "Unnamed building";
+  const num = (v: unknown): number | null => typeof v === "number" && Number.isFinite(v) ? v : (typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
+  const levels = num(merged.levels);
+  const height = num(merged.height_est_m) ?? num(merged.height) ?? (levels ? Math.round(levels * 3.2 * 10) / 10 : null);
+  const area = num(merged.footprint_area_m2);
+  const photo = ov?.photo
+    || (typeof merged.photograph === "string" ? merged.photograph : "")
+    || (typeof merged.photo === "string" ? merged.photo : "")
+    || (typeof merged.image === "string" ? merged.image : "");
+  const sourceLabel = sf ? "Map Studio building"
+    : layerId.startsWith("context") ? "OpenStreetMap context footprints"
+    : layerId.startsWith("overture") ? `Overture Maps footprints${typeof merged.dataset === "string" && merged.dataset ? ` · ${merged.dataset}` : ""}`
+    : layerId.startsWith("custom") ? "Imported GeoJSON buildings"
+    : "Campus dataset";
+  return {
+    type: "Feature",
+    geometry: feat.geometry,
+    properties: {
+      id,
+      common_name: name,
+      osm_name: typeof merged.osm_name === "string" ? merged.osm_name : "",
+      aliases: [],
+      category: typeof merged.category === "string" && merged.category ? merged.category : "building",
+      levels,
+      status: typeof merged.status === "string" && merged.status ? merged.status : "PROVISIONAL",
+      needs_review: !rawName && !ov?.name,
+      review_note: sourceLabel,
+      description: `${sourceLabel}${area ? ` · footprint ${Math.round(area).toLocaleString()} m²` : ""}${height ? ` · ~${height} m tall` : ""}`,
+      searchable: true,
+      centroid_lng: centroid[0],
+      centroid_lat: centroid[1],
+      height_est_m: height,
+      footprint_area_m2: area,
+      sources: [sourceLabel],
+      photograph: photo || null,
+      photos: photo ? [photo] : undefined,
+      photo: photo || undefined,
+      building_override_id: id,
+    },
+  };
+}
 function showLocationDetails(pl: Place): void {
   const p = pl.properties;
+  const ov = getBuildingOverride(p.id);
+  if (ov?.name) p.common_name = ov.name;
+  if (ov?.photo) { p.photograph = ov.photo; p.photo = ov.photo; }
   const coords = pl.geometry.type === "Point" && Array.isArray(pl.geometry.coordinates)
     ? pl.geometry.coordinates as [number, number]
     : [p.centroid_lng, p.centroid_lat] as [number, number];
@@ -1826,9 +2144,9 @@ function showLocationDetails(pl: Place): void {
   locationSubtitle.textContent = `${categoryLabel(p.category)} · University of Ilorin`;
   locationHeroInitials.textContent = initialsOf(p.common_name);
   locationHeroCategory.textContent = categoryLabel(p.category);
-  const photoList = [...new Set((Array.isArray(p.photos) ? p.photos : []).filter((u) => typeof u === "string" && /^(https?:\/\/|\/)/.test(u)))];
+  const photoList = [...new Set((Array.isArray(p.photos) ? p.photos : []).filter((u) => typeof u === "string" && /^(https?:\/\/|\/|data:image\/)/.test(u)))];
   for (const u of [p.photograph, p.image]) {
-    if (typeof u === "string" && /^(https?:\/\/|\/)/.test(u) && !photoList.includes(u)) photoList.push(u);
+    if (typeof u === "string" && /^(https?:\/\/|\/|data:image\/)/.test(u) && !photoList.includes(u)) photoList.push(u);
   }
   const detPhotosRaw = placeDetailsData?.[p.id];
   if (detPhotosRaw) {
@@ -1838,7 +2156,7 @@ function showLocationDetails(pl: Place): void {
     else if (Array.isArray(detPhotosRaw.photograph)) detList.push(...detPhotosRaw.photograph.filter((u): u is string => typeof u === "string"));
     if (typeof detPhotosRaw.image === "string") detList.push(detPhotosRaw.image);
     for (const u of detList) {
-      if (/^(https?:\/\/|\/)/.test(u) && !photoList.includes(u)) photoList.push(u);
+      if (/^(https?:\/\/|\/|data:image\/)/.test(u) && !photoList.includes(u)) photoList.push(u);
     }
   }
   const photoUrl = photoList[0];
@@ -1915,6 +2233,7 @@ function showLocationDetails(pl: Place): void {
     row.addEventListener("click", () => selectPlace(np));
     locationNearby.appendChild(row);
   }
+  renderBuildingEditSection(pl);
   placeMarker.setLngLat(coords).addTo(map);
   setSelectionHighlight(pl.geometry);
   locationPanel.hidden = false;
@@ -2265,7 +2584,7 @@ async function loadPlaceCommunity(featureId: string, props: PlaceProps): Promise
   communityState.reviewsTotal = 0;
   communityState.reviewsSort = "recent";
   communityState.mediaSort = "recent";
-  communityState.staticPhoto = [props.photograph, props.image].find((u) => typeof u === "string" && /^(https?:\/\/|\/)/.test(u)) ?? null;
+  communityState.staticPhoto = [props.photograph, props.image].find((u) => typeof u === "string" && /^(https?:\/\/|\/|data:image\/)/.test(u)) ?? null;
   renderRatingSummary();
   renderOverviewInfo();
   renderInformationExtra();
@@ -6245,12 +6564,7 @@ studioEl.innerHTML = `
       </div>
       <div id="studioPresetPanel" class="studio-presetpanel" aria-label="Feature presets"></div>
       <div class="studio__hint" id="studioToolHint">Pick a preset, then click the map. Drawing snaps to nearby vertices.</div>
-      <div class="studio__section-title">Features</div>
-      <div class="studio-search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="search" id="studioSearchInput" placeholder="Search features…" aria-label="Search features">
-      </div>
-      <div id="studioFeatureList" class="studio__feature-list"></div>
+      <button type="button" class="button button--secondary button--small button--block studio-open-features" id="studioOpenFeaturesBtn" title="Open the places &amp; features list in its own panel">☰ Places &amp; features</button>
     </div>
     <div id="studioInspectorPane" hidden>
       <div id="studioInspector" class="studio__inspector"><div class="studio__hint">Select a feature on the map or in the list to edit its properties.</div></div>
@@ -6267,6 +6581,7 @@ studioEl.innerHTML = `
     <button type="button" class="studio-rail__btn" id="studioZoomOutBtn" title="Zoom out" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-3.6-3.6"/></svg></button>
     <button type="button" class="studio-rail__btn" id="studioLocateBtn" title="Centre on my location (falls back to campus centre)" aria-label="Centre on my location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     <div class="studio-rail__sep"></div>
+    <button type="button" class="studio-rail__btn" data-panel="features" title="Places &amp; features list" aria-label="Places and features panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="background" title="Background imagery" aria-label="Background imagery panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 4 3 3-2 3 3"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="mapdata" title="Map data & layers" aria-label="Map data panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="history" title="History, versions & sync status" aria-label="History panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 8v4.5l3 1.8"/></svg><span class="studio-rail__badge" id="studioSyncBadge" hidden>0</span></button>
@@ -6278,6 +6593,15 @@ studioEl.innerHTML = `
       <button type="button" class="studio__panel-close" id="studioPanelClose" aria-label="Close panel">✕</button>
     </div>
     <div class="studio__panel-body">
+      <section data-panel-body="features" hidden>
+        <div class="studio__section-title">Places &amp; features</div>
+        <div class="studio-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="studioSearchInput" placeholder="Search features…" aria-label="Search features">
+        </div>
+        <div id="studioFeatureList" class="studio__feature-list"></div>
+        <div class="studio__hint">Select a place to edit it — the inspector opens in the left sidebar and this panel closes so the map stays clear.</div>
+      </section>
       <section data-panel-body="background" hidden>
         <div class="studio__section-title">Backgrounds</div>
         <div id="studioBackground" class="studio-background">
@@ -6341,6 +6665,7 @@ studioEl.innerHTML = `
       </section>
     </div>
   </div>
+  <div class="studio-draw-hud" id="studioDrawHud" hidden></div>
   <div class="studio-preview-bar" id="studioPreviewBar" role="status" hidden>
     <span id="studioPreviewText"></span>
     <button type="button" class="button button--primary button--small" id="studioPreviewApply">Apply</button>
@@ -6381,9 +6706,10 @@ window.addEventListener("resize", () => { if (studioOpenFlag) syncStudioHeaderHe
 /* --- iD-style chrome: right rail + slide-over panels, sidebar collapse,
  *  segmented Add Feature bar, live search, Save badge, scale bar and
  *  live measurements ---------------------------------------------- */
-type StudioPanelName = "background" | "mapdata" | "validation" | "history" | "sync" | "help";
+type StudioPanelName = "features" | "background" | "mapdata" | "validation" | "history" | "sync" | "help";
 let studioActivePanel: StudioPanelName | null = null;
 const STUDIO_PANEL_TITLES: Record<StudioPanelName, string> = {
+  features: "Places & Features",
   background: "Background",
   mapdata: "Map Data",
   validation: "Validation",
@@ -6406,7 +6732,8 @@ function setStudioPanel(name: StudioPanelName | null): void {
   /* Every panel re-renders from live state when opened, so what the rail
    * button promises (badge counts, layer list, versions, sync log…) is
    * what the panel shows — never a stale placeholder from Studio entry. */
-  if (name === "validation") renderValidation();
+  if (name === "features") renderFeatureList();
+  else if (name === "validation") renderValidation();
   else if (name === "history") { renderStudioHistory(); renderStudioVersions(); renderStudioAudit(); }
   else if (name === "sync") renderStudioSyncPanel();
   else if (name === "mapdata") renderStudioLayersPanel();
@@ -6440,6 +6767,10 @@ studioEl.querySelector<HTMLInputElement>("#studioSearchInput")?.addEventListener
   studioListQuery = (e.target as HTMLInputElement).value;
   renderFeatureList();
 });
+/* The places/features list lives in its own rail panel (moved out of the left
+ * sidebar so it no longer covers features at the map's left edge); this
+ * button in the sidebar is just a shortcut to open that panel. */
+studioEl.querySelector<HTMLButtonElement>("#studioOpenFeaturesBtn")?.addEventListener("click", () => setStudioPanel("features"));
 void studioListQuery; // read by renderFeatureList filtering (in-progress)
 /* One Save action lives in the top toolbar (#studioPublishBtn, wired at
  * publishStudio below); its badge counts edits not yet in the published dataset. */
@@ -6762,7 +7093,7 @@ async function pushStudioToServer(): Promise<boolean> {
     const res = await studioApiFetch("/api/studio/features/bulk", {
       method: "POST",
       body: JSON.stringify({
-        features: studioFeatures.filter((f) => (f.kind !== "place" && f.kind !== "building") || f.properties.name.trim()).map((f) => ({ id: f.id, kind: f.kind, geometry: f.geometry, properties: f.properties, source: f.source, osmWayId: f.osmWayId })),
+        features: studioFeatures.filter((f) => (f.kind !== "place" && f.kind !== "building") || (f.properties.name ?? "").trim()).map((f) => ({ id: f.id, kind: f.kind, geometry: f.geometry, properties: f.properties, source: f.source, osmWayId: f.osmWayId })),
       }),
     });
     return res.ok;
@@ -7015,15 +7346,15 @@ function geometryCentroid(geom: { type: string; coordinates: unknown }): [number
 }
 function seedStudioFeatures(): StudioFeature[] {
   const out: StudioFeature[] = [];
-  for (const pl of places) {
+  for (const [placeIdx, pl] of places.entries()) {
     const p = pl.properties;
     const isBuilding = pl.geometry.type === "Polygon" || pl.geometry.type === "MultiPolygon";
     out.push({
-      id: p.id,
+      id: p.id ?? `place-${placeIdx}`,
       kind: isBuilding ? "building" : "place",
       geometry: pl.geometry as StudioFeature["geometry"],
       properties: {
-        name: p.common_name,
+        name: p.common_name ?? p.official_name ?? "Unnamed place",
         category: p.category,
         description: p.description ?? p.review_note ?? undefined,
         photograph: p.photograph ?? undefined,
@@ -7032,7 +7363,7 @@ function seedStudioFeatures(): StudioFeature[] {
         height_m: typeof p.height_est_m === "number" ? p.height_est_m : null,
         verification: p.needs_review ? "provisional" : "submitted",
       },
-      source: p.id.startsWith("osm-") ? "OpenStreetMap" : "places.geojson",
+      source: (p.id ?? "").startsWith("osm-") ? "OpenStreetMap" : "places.geojson",
       updated_at: p.updated_at ?? new Date().toISOString(),
     });
   }
@@ -7091,6 +7422,7 @@ function ensureStudioLayers(): void {
   map.addSource("studio-features", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   map.addSource("studio-selected", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   map.addSource("studio-draft", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addSource("studio-draft-guide", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   map.addSource("studio-preview", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   const beforeId = map.getStyle().layers?.find((l) => l.type === "symbol")?.id;
   map.addLayer({ id: "studio-poly-fill", type: "fill", source: "studio-features", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": ["case", ["==", ["get", "kind"], "building"], "#4f8ff7", "#22c55e"], "fill-opacity": 0.35 } }, beforeId);
@@ -7106,6 +7438,7 @@ function ensureStudioLayers(): void {
   map.addLayer({ id: "studio-draft-fill", type: "fill", source: "studio-draft", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#22d3ee", "fill-opacity": 0.25 } }, beforeId);
   map.addLayer({ id: "studio-draft-line", type: "line", source: "studio-draft", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": "#22d3ee", "line-width": 3, "line-dasharray": [2, 1.5] } }, beforeId);
   map.addLayer({ id: "studio-draft-points", type: "circle", source: "studio-draft", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 5, "circle-color": "#22d3ee", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } }, beforeId);
+  map.addLayer({ id: "studio-draft-guide-line", type: "line", source: "studio-draft-guide", filter: ["!=", ["geometry-type"], "Point"], layout: { "line-cap": "round" }, paint: { "line-color": "#22d3ee", "line-width": 2, "line-dasharray": [2, 1.5], "line-opacity": 0.9 } }, beforeId);
   map.addLayer({ id: "studio-preview-fill", type: "fill", source: "studio-preview", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#e879f9", "fill-opacity": 0.18 } }, beforeId);
   map.addLayer({ id: "studio-preview-line", type: "line", source: "studio-preview", filter: ["!=", ["geometry-type"], "Point"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#e879f9", "line-width": 3.5, "line-dasharray": [2, 1.2] } }, beforeId);
   map.addLayer({ id: "studio-preview-point", type: "circle", source: "studio-preview", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": "#e879f9", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } }, beforeId);
@@ -7460,6 +7793,8 @@ function renderFeatureList(): void {
       b.append(nm, chipsWrap);
       b.addEventListener("click", (e) => {
         selectStudioFeature(f.id, true, { additive: e.shiftKey });
+        /* Clear the slide-over panel so it doesn't cover the selected feature. */
+        if (!e.shiftKey) setStudioPanel(null);
       });
       host.appendChild(b);
     }
@@ -7539,7 +7874,7 @@ function collectCoords(geom: { coordinates: unknown }): [number, number][] {
   walk(geom.coordinates);
   return pts;
 }
-function snapPoint(pt: [number, number]): [number, number] {
+function snapPoint(pt: [number, number], excludeVertex?: [number, number]): [number, number] {
   if (!appSettings.studioSnap) return pt;
   const target = map.project(pt as unknown as maplibregl.LngLatLike);
   let bestVertex: [number, number] | null = null;
@@ -7547,6 +7882,7 @@ function snapPoint(pt: [number, number]): [number, number] {
   let bestSeg: [number, number] | null = null;
   let bestSegPx = Math.max(4, appSettings.studioSnapTolerancePx - 4);
   const considerVertex = (c: [number, number]) => {
+    if (excludeVertex && c[0] === excludeVertex[0] && c[1] === excludeVertex[1]) return;
     const px = map.project(c as unknown as maplibregl.LngLatLike);
     const d = Math.hypot(px.x - target.x, px.y - target.y);
     if (d < bestVertexPx) { bestVertexPx = d; bestVertex = c; }
@@ -7580,11 +7916,75 @@ function clearDraftVisuals(): void {
   draftMarkers = [];
   const src = map.getSource("studio-draft") as maplibregl.GeoJSONSource | undefined;
   src?.setData({ type: "FeatureCollection", features: [] });
+  const guide = map.getSource("studio-draft-guide") as maplibregl.GeoJSONSource | undefined;
+  guide?.setData({ type: "FeatureCollection", features: [] });
+  const hud = studioEl.querySelector<HTMLElement>("#studioDrawHud");
+  if (hud) hud.hidden = true;
 }
-function renderDraftVisuals(): void {
+function snapTargetLabel(snapped: [number, number], raw: [number, number]): string | null {
+  for (const f of studioFeatures) {
+    for (const ring of featureRings(f)) {
+      for (const v of ring.pts) {
+        if (haversineM(snapped, v) < 0.5) {
+          if (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon") return "building corner";
+          const ends = [ring.pts[0], ring.pts[ring.pts.length - 1]];
+          return ends.some((en) => haversineM(snapped, en) < 0.5) ? "line endpoint" : "vertex";
+        }
+      }
+    }
+    if (f.geometry.type === "Point" && haversineM(snapped, collectCoords(f.geometry)[0] ?? snapped) < 0.5) return "place point";
+  }
+  return haversineM(snapped, raw) > 0.01 ? "segment" : null;
+}
+function angleLockedPoint(last: [number, number], pointPx: { x: number; y: number }): [number, number] {
+  const a = map.project(last as unknown as maplibregl.LngLatLike);
+  const dx = pointPx.x - a.x, dy = pointPx.y - a.y;
+  const len = Math.hypot(dx, dy);
+  const snappedRad = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+  const ll = map.unproject([a.x + len * Math.cos(snappedRad), a.y + len * Math.sin(snappedRad)]);
+  return [ll.lng, ll.lat];
+}
+function updateDraftHud(cursorPt?: [number, number], meta?: { angleLocked?: boolean; snapLabel?: string | null; px?: { x: number; y: number } }): void {
+  const hud = studioEl.querySelector<HTMLElement>("#studioDrawHud");
+  if (!hud) return;
+  if (draftPoints.length === 0 && !meta?.snapLabel) { hud.hidden = true; return; }
+  let total = 0;
+  for (let i = 1; i < draftPoints.length; i++) total += haversineM(draftPoints[i - 1], draftPoints[i]);
+  let lastSeg = total;
+  if (cursorPt && draftPoints.length > 0) {
+    lastSeg = haversineM(draftPoints[draftPoints.length - 1], cursorPt);
+    total += lastSeg;
+  }
+  const parts = draftPoints.length > 0 ? [
+    `segment ${formatStudioLength(lastSeg)}`,
+    `total ${formatStudioLength(total)}`,
+    `${draftPoints.length} vertex${draftPoints.length === 1 ? "" : "es"}`,
+  ] : [];
+  const isArea = studioTool === "building" || studioTool === "hole";
+  if (isArea && cursorPt && draftPoints.length >= 2) {
+    const a = map.project(draftPoints[0] as unknown as maplibregl.LngLatLike);
+    const b = map.project(cursorPt as unknown as maplibregl.LngLatLike);
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 20) parts.push("click the first vertex to close");
+  }
+  if (meta?.snapLabel) parts.push(`Snap: ${meta.snapLabel}`);
+  if (meta?.angleLocked) parts.push("angle locked 45°");
+  hud.textContent = parts.join(" · ");
+  hud.hidden = false;
+  if (meta?.px) {
+    hud.style.left = `${meta.px.x + 14}px`;
+    hud.style.top = `${meta.px.y + 10}px`;
+    hud.classList.toggle("studio-draw-hud--flip", meta.px.x > window.innerWidth - 280);
+  }
+}
+function renderDraftVisuals(cursorPt?: [number, number], meta?: { angleLocked?: boolean; snapLabel?: string | null; px?: { x: number; y: number } }): void {
   ensureStudioLayers();
   for (const m of draftMarkers) m.remove();
-  draftMarkers = draftPoints.map((c) => new maplibregl.Marker({ color: "#22d3ee" }).setLngLat(c).addTo(map));
+  const isArea = studioTool === "building" || studioTool === "hole";
+  draftMarkers = draftPoints.map((c, i) => {
+    const el = document.createElement("div");
+    el.className = `studio-vertex studio-vertex--draft${i === 0 ? " studio-vertex--first" : ""}${i === draftPoints.length - 1 && draftPoints.length > 1 ? " studio-vertex--last" : ""}${isArea && i === 0 && draftPoints.length >= 2 ? " studio-vertex--close" : ""}`;
+    return new maplibregl.Marker({ element: el }).setLngLat(c).addTo(map);
+  });
   const kind = studioTool;
   const features: unknown[] = [];
   if (draftPoints.length >= 2 && kind !== "building") {
@@ -7595,6 +7995,16 @@ function renderDraftVisuals(): void {
   }
   for (const c of draftPoints) features.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } });
   (map.getSource("studio-draft") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features } as never);
+  /* Live guide: dashed preview to the cursor + closing segment for areas. */
+  const guide: unknown[] = [];
+  if (cursorPt && draftPoints.length >= 1) {
+    guide.push({ type: "Feature", properties: { role: "preview" }, geometry: { type: "LineString", coordinates: [...draftPoints, cursorPt] } });
+  }
+  if (isArea && draftPoints.length >= 2) {
+    guide.push({ type: "Feature", properties: { role: "close" }, geometry: { type: "LineString", coordinates: [cursorPt ?? draftPoints[draftPoints.length - 1], draftPoints[0]] } });
+  }
+  (map.getSource("studio-draft-guide") as maplibregl.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: guide } as never);
+  updateDraftHud(cursorPt ?? draftPoints[draftPoints.length - 1], meta);
 }
 function newStudioId(kind: StudioKind): string {
   return `studio-${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -7977,10 +8387,11 @@ function renderVertexMarkers(): void {
         renderVertexMarkers();
         renderInspector();
       });
-      marker.on("dragstart", () => { pushUndoSnapshot("Move vertex"); vertexDragActive = true; suppressStudioMapClickUntil = Date.now() + 800; });
+      let dragOrig: [number, number] | null = null;
+      marker.on("dragstart", () => { pushUndoSnapshot("Move vertex"); vertexDragActive = true; suppressStudioMapClickUntil = Date.now() + 800; dragOrig = [...(ring.pts[idx] ?? [])] as [number, number]; });
       marker.on("drag", () => {
         const ll = marker.getLngLat();
-        const snappedPt: [number, number] = [ll.lng, ll.lat];
+        const snappedPt: [number, number] = snapPoint([ll.lng, ll.lat], dragOrig ?? undefined);
         // Attempt auto-fix: if the dragged position would make the ring self-intersecting,
         // try to resolve it before committing the new position.
         const fixedPt = autoFixIntersection(f, ring.path, idx, snappedPt);
@@ -7992,7 +8403,7 @@ function renderVertexMarkers(): void {
       marker.on("dragend", () => {
         vertexDragActive = false;
         const ll = marker.getLngLat();
-        setVertexPoint(f, { featureId: f.id, ringPath: ring.path, index: idx }, [ll.lng, ll.lat]);
+        setVertexPoint(f, { featureId: f.id, ringPath: ring.path, index: idx }, snapPoint([ll.lng, ll.lat], dragOrig ?? undefined));
         selectedVertex = { featureId: f.id, ringPath: ring.path, index: idx };
         f.updated_at = new Date().toISOString();
         commitStudioChange();
@@ -8804,6 +9215,19 @@ async function syncBuildingModels(force = false): Promise<void> {
     entries.sort((a, b) => (Number(b.modelled) - Number(a.modelled)) || (distOf(a) - distOf(b)));
     entries = entries.slice(0, MAX_RENDERED);
   }
+  /* The Three.js layer now renders every entry below from its real footprint —
+   * flag those places has_model so the MapLibre places-3d extrusion (which
+   * follows the same footprint) does not draw a second, overlapping solid
+   * under/over it (the source of the stray square slabs). Places not in the
+   * Three.js set (too large, non-building categories, beyond the render cap)
+   * keep the extrusion. */
+  const threeIds = new Set(entries.map((e) => e.featureId));
+  let hasModelChanged = false;
+  for (const pl of places) {
+    const shouldHideExtrusion = threeIds.has(pl.properties.id);
+    if (pl.properties.has_model !== shouldHideExtrusion) { pl.properties.has_model = shouldHideExtrusion; hasModelChanged = true; }
+  }
+  if (hasModelChanged) refreshPlacesSource();
   layer.sync(entries);
   if (force) layer.forceRebuild();
 }
@@ -8930,6 +9354,11 @@ map.on("click", (e) => {
     if (denyIfViewer()) return;
     const snapped = snapPoint(pt);
     const last = draftPoints[draftPoints.length - 1];
+    if (draftPoints.length >= 3 && draftPoints[0]) {
+      const a = map.project(draftPoints[0] as unknown as maplibregl.LngLatLike);
+      const b = map.project(snapped as unknown as maplibregl.LngLatLike);
+      if (Math.hypot(a.x - b.x, a.y - b.y) < 14) { finishDraft(); return; }
+    }
     if (last && haversineM(last, snapped) < 2) return;
     draftPoints.push(snapped);
     renderDraftVisuals();
@@ -8967,6 +9396,14 @@ map.on("click", (e) => {
       }
     }
     const last = draftPoints[draftPoints.length - 1];
+    /* Click the first vertex to close an area; click the last vertex to finish a line. */
+    const nearPx = (target: [number, number]): boolean => {
+      const a = map.project(target as unknown as maplibregl.LngLatLike);
+      const b = map.project(snapped as unknown as maplibregl.LngLatLike);
+      return Math.hypot(a.x - b.x, a.y - b.y) < 14;
+    };
+    if ((studioTool === "road" || studioTool === "path") && draftPoints.length >= 2 && last && nearPx(last)) { finishDraft(); return; }
+    if (studioTool === "building" && draftPoints.length >= 3 && draftPoints[0] && nearPx(draftPoints[0])) { finishDraft(); return; }
     if (last && haversineM(last, snapped) < 2) return;
     draftPoints.push(snapped);
     renderDraftVisuals();
@@ -9012,17 +9449,30 @@ map.on("mousemove", (e) => {
   const coordsEl = studioEl.querySelector<HTMLElement>("#studioCoords");
   if (coordsEl) coordsEl.textContent = `${e.lngLat.lat.toFixed(5)}, ${e.lngLat.lng.toFixed(5)}`;
   const drawing = studioTool === "place" || studioTool === "building" || studioTool === "road" || studioTool === "path" || studioTool === "hole";
+  if (!drawing && !vertexDragActive) {
+    /* Contextual cursors: pointer over a feature in Browse, move over one in Edit vertices. */
+    const overFeature = map.queryRenderedFeatures(e.point, { layers: STUDIO_HIT_LAYERS.filter((id) => Boolean(map.getLayer(id))) }).length > 0;
+    map.getCanvas().style.cursor = overFeature ? (studioTool === "edit" ? "move" : "pointer") : "";
+  }
   if (!drawing) {
     snapGuideMarker?.remove();
     snapGuideMarker = null;
     return;
   }
-  const snapped = snapPoint([e.lngLat.lng, e.lngLat.lat]);
+  const raw: [number, number] = [e.lngLat.lng, e.lngLat.lat];
+  const snapped = snapPoint(raw);
+  const snapLabel = snapTargetLabel(snapped, raw);
+  const shiftHeld = (e.originalEvent as MouseEvent | undefined)?.shiftKey === true;
+  const angleLocked = shiftHeld && draftPoints.length > 0;
+  const displayPt = angleLocked ? angleLockedPoint(draftPoints[draftPoints.length - 1], e.point) : snapped;
+  renderDraftVisuals(displayPt, { angleLocked, snapLabel, px: e.point });
   if (!snapGuideMarker) {
     const el = document.createElement("div");
     el.className = "studio-snap-guide";
     snapGuideMarker = new maplibregl.Marker({ element: el }).setLngLat(snapped).addTo(map);
   }
+  const guideEl = snapGuideMarker.getElement();
+  guideEl.className = `studio-snap-guide${snapLabel ? (snapLabel === "segment" ? " studio-snap-guide--segment" : " studio-snap-guide--vertex") : ""}`;
   snapGuideMarker.setLngLat(snapped);
 });
 map.on("zoom", () => {
@@ -9362,6 +9812,7 @@ function renderInspector(): void {
   const inspectorPane = studioEl.querySelector<HTMLElement>("#studioInspectorPane");
   if (browsePane) browsePane.hidden = !!f;
   if (inspectorPane) inspectorPane.hidden = !f;
+  if (f && inspectorPane) inspectorPane.scrollIntoView({ block: "start" });
   if (!f) {
     host.innerHTML = `<div class="studio__hint">Select a feature on the map or in the list to edit its properties. Shift+click to select several.</div>`;
     return;
@@ -9839,7 +10290,7 @@ function validateStudioFeatures(): StudioValidationMsg[] {
     const pts = collectCoords(f.geometry);
     if (pts.length === 0) { msgs.push({ level: "error", text: `"${f.properties.name || f.id}": empty/invalid geometry`, featureId: f.id }); continue; }
     if (pts.some(([lng, lat]) => lng < -180 || lng > 180 || lat < -90 || lat > 90)) msgs.push({ level: "error", text: `"${f.properties.name || f.id}": coordinate out of range`, featureId: f.id });
-    if ((f.kind === "place" || f.kind === "building") && !f.properties.name.trim()) msgs.push({ level: "error", text: `${f.kind} ${f.id}: name is required before publishing`, featureId: f.id });
+    if ((f.kind === "place" || f.kind === "building") && !(f.properties.name ?? "").trim()) msgs.push({ level: "error", text: `${f.kind} ${f.id}: name is required before publishing`, featureId: f.id });
     if (f.geometry.type === "Polygon") {
       const ring = ((f.geometry.coordinates as [number, number][][])[0] ?? []);
       if (ring.length < 4) msgs.push({ level: "error", text: `"${f.properties.name || f.id}": polygon needs at least 3 corners`, featureId: f.id });
@@ -9853,7 +10304,7 @@ function validateStudioFeatures(): StudioValidationMsg[] {
   }
   // Duplicate names near each other (shared duplicate-detection service)
   const named: DuplicateCandidate[] = studioFeatures
-    .filter((f) => (f.kind === "place" || f.kind === "building") && f.properties.name.trim())
+    .filter((f) => (f.kind === "place" || f.kind === "building") && (f.properties.name ?? "").trim())
     .map((f) => { const c = geometryCentroid(f.geometry); return { id: f.id, name: f.properties.name, lng: c[0], lat: c[1] }; });
   for (const pair of findSameNamePairs(named, 50)) {
     msgs.push({ level: "warning", text: `Possible duplicate: "${pair.name}" appears twice within 50 m`, featureId: pair.aId });
@@ -12507,6 +12958,9 @@ function renderScLocation(host: HTMLElement): void {
 }
 function renderScPerformance(host: HTMLElement): void {
   host.appendChild(scHead("Performance", "Renderer-affecting options for weaker devices and connections."));
+  host.appendChild(scSelectRow("Map quality", "Automatic adapts to your connection and device. Data Saver caps resolution and zoom, turns terrain off, and delays detailed footprints until you zoom in. High Quality always loads full detail.", [
+    { value: "auto", label: "Automatic" }, { value: "data-saver", label: "Data Saver" }, { value: "balanced", label: "Balanced" }, { value: "high", label: "High Quality" },
+  ], () => appSettings.mapQuality, (v) => updateSetting("mapQuality", v)));
   host.appendChild(scToggleRow("Low-bandwidth mode", "Disables 3D extrusions and caps zoom — fewer tiles, lighter rendering.", () => appSettings.perfLowBandwidth, (v) => {
     updateSetting("perfLowBandwidth", v);
     setMapBooleanPref("reducedDetail", v);
@@ -13760,21 +14214,33 @@ map.on("click", (e) => {
   const layersPresent = (ids: string[]) => ids.filter((id) => Boolean(map.getLayer(id)));
   const box = (pad: number): [maplibregl.PointLike, maplibregl.PointLike] =>
     [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
-  // 1) Buildings: the footprint itself — ground fill OR 3D extrusion (when
-  // pitched, clicks land on the extrusion mesh, not the ground polygon).
-  const buildingLayers = layersPresent(["places-3d", "custom-buildings-3d", "places-fill", "custom-buildings-fill"]);
+  // 1) Buildings: EVERY building footprint/extrusion opens the view
+  // section — named places, imported/custom GeoJSON, Overture/context
+  // footprints and Map Studio buildings alike (placeFromBuildingFeature
+  // synthesizes a panel record for the unnamed ones on the spot).
+  const buildingLayers = layersPresent(["places-3d", "custom-buildings-3d", "overture-3d", "context-3d", "places-fill", "custom-buildings-fill", "overture-fill", "context-fill"]);
   if (buildingLayers.length > 0) {
     const hits = map.queryRenderedFeatures(e.point, { layers: buildingLayers });
     const feat = hits.find((f) => f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon");
     const id = feat?.properties?.id as string | undefined;
-    const pl = id ? places.find((x) => x.properties.id === id) : undefined;
+    const pl = id && !id.startsWith("building-") ? places.find((x) => x.properties.id === id) : undefined;
     if (pl) { hoverMarker.remove(); showLocationDetails(pl); return; }
-    if (feat && id) {
-      // Imported building not in the main places dataset: keep the info popup.
-      const fp = feat.properties as Record<string, unknown>;
-      const coordinates = fp.centroid_lng && fp.centroid_lat ? [fp.centroid_lng, fp.centroid_lat] : e.lngLat.toArray();
-      new maplibregl.Popup().setLngLat(coordinates as [number, number]).setText(`${String(fp.common_name ?? "Imported campus building")} · ${String(fp.height_method ?? "estimated height")}`).addTo(map);
-      return;
+    if (feat) {
+      const layerId = (feat as unknown as { layer?: { id?: string } }).layer?.id ?? "";
+      const bp = placeFromBuildingFeature(
+        feat as unknown as { geometry: Place["geometry"]; properties: Record<string, unknown> },
+        layerId,
+        e.lngLat.toArray() as [number, number],
+      );
+      if (bp) { hoverMarker.remove(); showLocationDetails(bp); return; }
+    }
+    // Building name labels: clicking a placed building's name opens the same panel.
+    const labelLayers = layersPresent(["places-labels"]);
+    if (labelLayers.length > 0) {
+      const labelHits = map.queryRenderedFeatures(box(6), { layers: labelLayers });
+      const lid = labelHits.find((f) => f.properties?.id)?.properties?.id as string | undefined;
+      const lp = lid ? places.find((x) => x.properties.id === lid) : undefined;
+      if (lp) { hoverMarker.remove(); showLocationDetails(lp); return; }
     }
   }
   // 2) Point places within a touch-friendly box; nearest wins.
@@ -14012,7 +14478,7 @@ function applyPlaceDetailsEnrichment(): void {
     if (typeof d.photograph === "string") rawPhotos.push(d.photograph);
     else if (Array.isArray(d.photograph)) rawPhotos.push(...d.photograph);
     if (typeof d.image === "string") rawPhotos.push(d.image);
-    const photoList = [...new Set(rawPhotos.filter((u): u is string => typeof u === "string" && /^(https?:\/\/|\/)/.test(u)))];
+    const photoList = [...new Set(rawPhotos.filter((u): u is string => typeof u === "string" && /^(https?:\/\/|\/|data:image\/)/.test(u)))];
     if (photoList.length > 0) {
       f.properties.photos = photoList;
       f.properties.photograph = photoList[0];
@@ -14054,15 +14520,30 @@ map.on("load", async () => {
   });
   if (mapPreferences.buildings3d || mapPreferences.terrain) map.easeTo({ pitch: 52, duration: 0 });
   if (mapPreferences.terrain) setTerrain(true);
+  applyMapQuality(true);
   // Footprint datasets load after first paint (idle, capped at 3 s) so
   // places/search are interactive first; their layers insert below
   // places-fill, preserving the original draw order (see addOvertureBuildings).
   const idleWindow = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
-  if (idleWindow.requestIdleCallback) idleWindow.requestIdleCallback(() => void addOvertureBuildings(), { timeout: 3000 });
+  const effQuality = resolveMapQuality();
+  if (effQuality === "high") {
+    void addOvertureBuildings();
+  } else if (effQuality === "saver") {
+    // Data Saver: footprint layers are invisible below zoom 14, so don't
+    // download 637 KB until the user actually zooms in.
+    const tryLoadOverture = (): boolean => {
+      if (map.getZoom() >= 13.5) { void addOvertureBuildings(); return true; }
+      return false;
+    };
+    if (!tryLoadOverture()) {
+      const onZoom = (): void => { if (tryLoadOverture()) map.off("zoom", onZoom); };
+      map.on("zoom", onZoom);
+    }
+  } else if (idleWindow.requestIdleCallback) idleWindow.requestIdleCallback(() => void addOvertureBuildings(), { timeout: 3000 });
   else window.setTimeout(() => void addOvertureBuildings(), 1200);
   try {
     void fetch("/datasets.json").then(async (r) => { if (r.ok) { datasetManifest = (await r.json()) as DatasetManifest; refreshDiagnostics(); } }).catch(() => undefined);
-    const res = await fetch("/places.geojson", { cache: "no-cache" });
+    const res = await fetch("/places.geojson");
     if (!res.ok) throw new Error(`places.geojson: HTTP ${res.status}`);
     const data = await res.json();
     places = data.features as Place[];
@@ -14070,7 +14551,7 @@ map.on("load", async () => {
     // { photograph?, description? } (real photos/descriptions added by the
     // project owner; safely ignored when absent or invalid).
     try {
-      const detRes = await fetch("/place-details.json", { cache: "no-cache" });
+      const detRes = await fetch("/place-details.json");
       if (detRes.ok) {
         const details = (await detRes.json()) as Record<string, { photograph?: unknown; image?: unknown; photos?: unknown; description?: unknown }>;
         if (details && typeof details === "object") {

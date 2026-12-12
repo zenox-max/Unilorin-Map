@@ -6,13 +6,34 @@ const log = (name, ok, detail = "") => { results.push(ok); console.log(`${ok ? "
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
+await page.route("**/api/auth/me", (r) => r.fulfill({
+  status: 200, contentType: "application/json",
+  body: JSON.stringify({
+    user: { id: 1, email: "test@example.com", role: "editor" },
+    experience: "user",
+    permissions: ["map.view", "map.navigate", "places.view", "places.create", "places.suggest", "reviews.create", "ratings.create", "media.upload", "profile.view", "mapstudio.access", "geometry.edit", "roads.manage", "buildings.manage", "studio.publish"],
+  }),
+}));
+
 page.on("pageerror", (e) => console.log("PAGEERROR:", e.message.slice(0, 180)));
 await page.goto(BASE, { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
 await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("unilorin")) localStorage.removeItem(k); });
+await page.evaluate(() => {
+  localStorage.setItem("unilorin-studio-token-v1", "test-token");
+  localStorage.setItem("ilorin-studio-user-v1".replace("ilorin", "unilorin"), JSON.stringify({ id: 1, email: "test@example.com", role: "editor" }));
+});
+
 await page.reload({ timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
+await page.waitForFunction(() => { const s = document.querySelector("#splash"); if (!s) return true; const cs = getComputedStyle(s); return cs.opacity === "0" || cs.visibility === "hidden" || cs.display === "none" || cs.pointerEvents === "none"; }, { timeout: 30000 }).catch(() => {});
 const wait = (ms) => page.waitForTimeout(ms);
+// Geometry operations live in a collapsed inspector section now — expand it before using its controls.
+const openGeometrySection = async () => {
+  const head = page.locator('button[data-studio-section="geometry"]');
+  if ((await head.getAttribute("aria-expanded").catch(() => "")) === "false") await head.click();
+  await wait(350);
+};
 const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem("unilorin-studio-draft-v1") || "[]"));
 const byName = (feats, name) => feats.find((f) => f.properties?.name === name);
 const proj = (pt) => page.evaluate(([lng, lat]) => { const p = window.__UNILORIN_MAP__.project([lng, lat]); return { x: p.x, y: p.y }; }, pt);
@@ -102,13 +123,20 @@ const ringArea = (ring) => {
 };
 
 // Open Studio
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await page.evaluate(() => {
+  const btns = [...document.querySelectorAll('.sidebar-link[data-view="studio"]')];
+  const vis = btns.find((b) => b.offsetParent !== null) ?? btns[0];
+  vis?.click();
+});
 await page.locator(".studio").waitFor({ state: "visible", timeout: 20000 }).catch(() => {});
 await wait(1200);
 const t0 = await page.locator(".studio").isVisible();
 log("0 studio opens with overhaul build", t0);
 
 // 1. Straighten (S) with preview, undo, redo
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Wiggly Path" }).click();
 await wait(900);
 const wigglyBefore = byName(await draft(), "Wiggly Path")?.geometry?.coordinates ?? [];
@@ -129,6 +157,9 @@ const devRedo = distToChordMax(byName(await draft(), "Wiggly Path")?.geometry?.c
 log("1 straighten preview + apply + undo/redo", preview1 && devBefore > 10 && devAfter < 2 && devUndo > 10 && devRedo < 2, `dev ${devBefore.toFixed(1)}→${devAfter.toFixed(1)} undo=${devUndo.toFixed(1)} redo=${devRedo.toFixed(1)} preview=${preview1}`);
 
 // 2. Square (Q) a skewed building
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Skew Hall" }).click();
 await wait(900);
 const skewBefore = cornerErr(byName(await draft(), "Skew Hall")?.geometry?.coordinates?.[0] ?? []);
@@ -143,7 +174,9 @@ log("2 square (Q) reduces corner error", preview2 && skewAfter < skewBefore - 3,
 
 // 3. Freehand tracing
 const pathsBefore3 = (await draft()).filter((f) => f.kind === "path").length;
-await page.locator('.studio__tools [data-tool="path"]').click();
+await page.evaluate(() => document.querySelector(".studio-inspector__back")?.click());
+await wait(400);
+await page.locator(".studio-presetpanel__item", { hasText: "Footpath" }).first().click();
 await wait(400);
 await page.locator("#studioFreehandBtn").click();
 await wait(300);
@@ -161,11 +194,15 @@ await wait(300);
 log("3 freehand trace creates a multi-vertex path", paths3.length === pathsBefore3 + 1 && (traced?.geometry?.coordinates?.length ?? 0) >= 4, `paths ${pathsBefore3}→${paths3.length} pts=${traced?.geometry?.coordinates?.length}`);
 
 // 4. Align to Visible Path against edited reference, endpoints preserved
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Rough Path" }).click();
 await wait(900);
 const roughBefore = byName(await draft(), "Rough Path")?.geometry?.coordinates ?? [];
 const refLine = byName(await draft(), "Reference Walkway")?.geometry?.coordinates ?? [];
 const meanBefore = meanDistToPolyline(roughBefore, refLine);
+await openGeometrySection();
 await page.locator(".studio-op-align-ref").selectOption("edited");
 await page.locator(".studio-op-btn", { hasText: "Align to Visible Path" }).click();
 await wait(900);
@@ -179,13 +216,23 @@ const endsKept = JSON.stringify(roughAfter[0]) === JSON.stringify(roughBefore[0]
 log("4 align to visible path (preview + apply)", preview4 && /coverage/.test(previewText4) && endsKept && meanAfter < meanBefore, `preview="${previewText4.slice(0, 110)}" ends=${endsKept} meanDist ${meanBefore.toFixed(1)}→${meanAfter.toFixed(1)}m`);
 
 // 5. Split Reference Walkway then merge back (shared endpoints restored)
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Reference Walkway" }).first().click();
 await wait(900);
+await openGeometrySection();
 await page.locator(".studio-ops .button", { hasText: "Split line" }).click();
 await wait(1000);
 const parts5 = (await draft()).filter((f) => f.properties?.name === "Reference Walkway");
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Reference Walkway" }).nth(1).click();
 await wait(700);
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Reference Walkway" }).nth(0).click({ modifiers: ["Shift"] });
 await wait(800);
 await page.locator("#studioInspector .button", { hasText: "Merge selected" }).click();
@@ -196,12 +243,16 @@ const endsOk = ends5 && JSON.stringify(ends5[0]) === JSON.stringify(refLine[0]) 
 log("5 split + join restores single connected line", parts5.length === 2 && merged5.length === 1 && endsOk, `parts=${parts5.length} merged=${merged5.length} endsKept=${endsOk}`);
 
 // 6. Hole (courtyard) in Hole Hall
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Hole Hall" }).click();
 await wait(900);
 const holeHall = byName(await draft(), "Hole Hall");
 const hc = holeHall.geometry.coordinates[0];
 const hcx = hc.reduce((s, p) => s + p[0], 0) / hc.length;
 const hcy = hc.reduce((s, p) => s + p[1], 0) / hc.length;
+await openGeometrySection();
 await page.locator(".studio-ops .button", { hasText: "Add hole" }).click();
 await wait(500);
 for (const [dx, dy] of [[-0.0003, -0.0002], [0.0003, -0.0002], [0.0003, 0.0002]]) {
@@ -217,10 +268,14 @@ const rings6 = holeAfter?.geometry?.coordinates?.length ?? 0;
 log("6 courtyard hole added to building", rings6 === 2, `rings=${rings6}`);
 
 // 7. Rotate Model Hall footprint by 30° (previewed)
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Model Hall" }).click();
 await wait(900);
 const mhBefore = byName(await draft(), "Model Hall")?.geometry?.coordinates?.[0] ?? [];
 const areaBefore7 = ringArea(mhBefore);
+await openGeometrySection();
 await page.locator(".studio-op-rotate").fill("30");
 await page.locator(".studio-op-btn", { hasText: "Rotate by angle" }).click();
 await wait(700);
@@ -312,8 +367,15 @@ const model10 = await page.evaluate(() => {
   const m = models.find((x) => x.featureId === "ov-model-hall");
   return m ? { heightM: m.heightM, roof: m.roof.type, version: m.version } : null;
 });
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await page.evaluate(() => {
+  const btns = [...document.querySelectorAll('.sidebar-link[data-view="studio"]')];
+  const vis = btns.find((b) => b.offsetParent !== null) ?? btns[0];
+  vis?.click();
+});
 await page.locator(".studio").waitFor({ state: "visible", timeout: 15000 });
+await page.locator('.studio-rail__btn[data-panel="features"]').evaluate((el) => { if (el.getAttribute("aria-pressed") !== "true") el.click(); }).catch(() => {});
+await wait(300);
+await wait(300);
 await page.locator(".studio-feature-row", { hasText: "Model Hall" }).first().click();
 await wait(1200);
 await page.keyboard.press("?");
@@ -321,10 +383,10 @@ await wait(600);
 const helpOpen10 = await page.locator("#studioPanel").isVisible() && (await page.locator("#studioPanelTitle").textContent().catch(() => "")) === "Help";
 await page.keyboard.press("1");
 await wait(400);
-const placeActive10 = await page.locator('.studio__tools [data-tool="place"]').evaluate((el) => el.classList.contains("tool-btn--active")).catch(() => false);
+const placeActive10 = await page.locator('.studio__header [data-tool="place"]').evaluate((el) => el.classList.contains("tool-btn--active")).catch(() => false);
 await page.keyboard.press("2");
 await wait(400);
-const roadActive10 = await page.locator('.studio__tools [data-tool="road"]').evaluate((el) => el.classList.contains("tool-btn--active")).catch(() => false);
+const roadActive10 = await page.locator('.studio__header [data-tool="road"]').evaluate((el) => el.classList.contains("tool-btn--active")).catch(() => false);
 const roughPersist10 = rough10.length >= 2 && meanDistToPolyline(rough10, refLine) < 3;
 log("10 persistence (geometry + model) and keyboard shortcuts", roughPersist10 && model10?.heightM === 18 && model10?.roof === "gable" && helpOpen10 && placeActive10 && roadActive10,
   `model=${JSON.stringify(model10)} help=${helpOpen10} place=${placeActive10} road=${roadActive10}`);
