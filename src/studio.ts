@@ -1300,7 +1300,7 @@ function applyStudioSelection(id: string | null, fly: boolean, additive = false)
   updateStudioSelInfo();
 }
 
-function selectStudioFeature(id: string | null, fly = false, opts?: { additive?: boolean }): void {
+export function selectStudioFeature(id: string | null, fly = false, opts?: { additive?: boolean }): void {
   const additive = opts?.additive === true;
   let resultingPrimary: string | null;
   if (!id) resultingPrimary = null;
@@ -2613,7 +2613,7 @@ export async function syncBuildingModels(force = false): Promise<void> {
     byId.set(f.id, { featureId: f.id, polygons: polys, model: modelForFeature(f), modelled: buildingModelStore.has(f.id) });
   }
   let entries = [...byId.values()];
-  const MAX_RENDERED = 350;
+  const MAX_RENDERED = app.resolveMapQuality() === "saver" ? 120 : 350;
   if (entries.length > MAX_RENDERED) {
     const centre: GeoLngLat = [app.map.getCenter().lng, app.map.getCenter().lat];
     const distOf = (e: BuildingMapEntry): number => {

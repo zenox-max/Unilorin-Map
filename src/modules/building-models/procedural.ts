@@ -73,10 +73,11 @@ function makeTexture(spec: MaterialSpec): THREE.Texture | null {
     return null;
   }
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext("2d");
   if (!ctx) { textureCache.set(key, null); return null; }
+  ctx.scale(4, 4); // draw in the original 128-space; rasterize at 512 for sharper close-ups
   ctx.fillStyle = spec.color;
   ctx.fillRect(0, 0, 128, 128);
   const noise = (count: number, alpha: number, spread: number): void => {
@@ -152,7 +153,7 @@ function makeTexture(spec: MaterialSpec): THREE.Texture | null {
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   texture.repeat.set(spec.textureScale, spec.textureScale);
   textureCache.set(key, texture);
   return texture;
@@ -251,138 +252,273 @@ function orientedBoundingBox(points: Array<[number, number]>): Obb {
 }
 
 /* --------------------------------------------------------------------------
- * Roof geometry
+ * Roof geometry — derived from the ACTUAL footprint rings (source of truth)
+ * --------------------------------------------------------------------------
+ * Every eave/top ring below is an offset of the mapped footprint ring itself
+ * (same vertex count/order, mitred corners), and every cap is triangulated
+ * from the footprint polygon with its holes via THREE.ShapeUtils
+ * (earcut: concave, irregular and holed polygons supported). The oriented
+ * bounding box is used ONLY to size the roof height/ridge direction — never
+ * as the roof outline. Multipolygon features reach here one component at a
+ * time (see BuildingModelMapLayer.rebuild), so each component keeps its own
+ * outline.
  * ------------------------------------------------------------------------ */
 
+type Pt2 = [number, number];
+type Pt3 = [number, number, number];
+
+function cleanRing(points: Pt2[]): Pt2[] {
+  const out: Pt2[] = [];
+  for (const p of points) {
+    const last = out[out.length - 1];
+    if (!last || Math.abs(last[0] - p[0]) > 1e-9 || Math.abs(last[1] - p[1]) > 1e-9) out.push([p[0], p[1]]);
+  }
+  if (out.length > 1) {
+    const f = out[0], l = out[out.length - 1];
+    if (Math.abs(f[0] - l[0]) <= 1e-9 && Math.abs(f[1] - l[1]) <= 1e-9) out.pop();
+  }
+  return out;
+}
+
+/** CCW outer rings / CW holes, so the ring's right-hand side faces away from the building material. */
+function normalizeRing(points: Pt2[], wantCCW: boolean): Pt2[] {
+  const pts = cleanRing(points);
+  if (pts.length < 3) return pts;
+  const ccw = signedArea2D(pts) >= 0;
+  return ccw === wantCCW ? pts : [...pts].reverse();
+}
+
+/**
+ * Mitred polygon offset. dist > 0 moves the ring to its right-hand side —
+ * outward for a CCW exterior ring, into the void for a CW hole ring.
+ * Vertex count and order are preserved (needed for slope correspondence).
+ */
+function offsetRing(points: Pt2[], dist: number): Pt2[] {
+  const n = points.length;
+  if (n < 3 || dist === 0) return points.map((p) => [p[0], p[1]] as Pt2);
+  const rightNormal = (a: Pt2, b: Pt2): Pt2 => {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    return [dy / len, -dx / len];
+  };
+  return points.map((p, i) => {
+    const prev = points[(i - 1 + n) % n];
+    const next = points[(i + 1) % n];
+    const nPrev = rightNormal(prev, p);
+    const nNext = rightNormal(p, next);
+    const mx = nPrev[0] + nNext[0], my = nPrev[1] + nNext[1];
+    const mLen = Math.hypot(mx, my);
+    if (mLen < 1e-9) return [p[0] + nNext[0] * dist, p[1] + nNext[1] * dist] as Pt2;
+    const dir: Pt2 = [mx / mLen, my / mLen];
+    const cosHalf = Math.max(0.35, dir[0] * nNext[0] + dir[1] * nNext[1]);
+    const scale = Math.min(2.5, 1 / cosHalf);
+    return [p[0] + dir[0] * dist * scale, p[1] + dir[1] * dist * scale] as Pt2;
+  });
+}
+
+/**
+ * Earcut triangulation of a footprint (outer + holes), cached by the ring
+ * coordinates so repeated rebuilds of unchanged buildings reuse the faces.
+ * Returns index triples into [outer..., hole0..., hole1...].
+ */
+const triangulationCache = new Map<string, number[][]>();
+function triangulateFootprint(rings: Pt2[][]): number[][] | null {
+  if (rings.length === 0 || rings[0].length < 3) return null;
+  const key = rings.map((r) => r.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(";")).join("|");
+  const cached = triangulationCache.get(key);
+  if (cached) return cached;
+  let faces: number[][] | null = null;
+  try {
+    const contour = rings[0].map((p) => new THREE.Vector2(p[0], p[1]));
+    const holes = rings.slice(1).filter((r) => r.length >= 3).map((r) => r.map((p) => new THREE.Vector2(p[0], p[1])));
+    faces = THREE.ShapeUtils.triangulateShape(contour, holes);
+  } catch {
+    faces = null;
+  }
+  if (faces && faces.length > 0) {
+    if (triangulationCache.size >= 512) triangulationCache.clear();
+    triangulationCache.set(key, faces);
+  }
+  return faces && faces.length > 0 ? faces : null;
+}
+
 function buildRoofGeometry(model: BuildingModel, footprint: LocalRing[]): THREE.BufferGeometry | null {
-  const outer = footprint[0]?.points;
-  if (!outer || outer.length < 3) return null;
-  const obb = orientedBoundingBox(outer);
+  const rawOuter = footprint[0]?.points;
+  if (!rawOuter || rawOuter.length < 3) return null;
   const spec = model.roof;
-  const overhang = Math.max(0, spec.overhangM);
-  const halfLong = obb.long / 2 + overhang;
-  const halfShort = obb.short / 2 + overhang;
   const base = model.heightM;
   const height = Math.max(0.05, spec.heightM);
-  const ridgeRotation = (spec.ridgeDirectionDeg * DEG);
-  const cosR = Math.cos(ridgeRotation);
-  const sinR = Math.sin(ridgeRotation);
-  const u: [number, number] = [obb.u[0] * cosR - obb.u[1] * sinR, obb.u[0] * sinR + obb.u[1] * cosR];
-  const v: [number, number] = [obb.v[0] * cosR - obb.v[1] * sinR, obb.v[0] * sinR + obb.v[1] * cosR];
-  const center = obb.center;
-  const point = (a: number, b: number, z: number): [number, number, number] => [
-    center[0] + a * u[0] + b * v[0],
-    center[1] + a * u[1] + b * v[1],
-    z,
-  ];
+  const thickness = Math.max(0.12, spec.thicknessM);
+  const overhang = Math.max(0, Math.min(spec.overhangM, 4));
+  const topZ = base + height;
+
+  const outer = normalizeRing(rawOuter, true);
+  const holes = footprint.slice(1).map((r) => normalizeRing(r.points, false)).filter((r) => r.length >= 3);
+  if (outer.length < 3) return null;
+
+  const obb = orientedBoundingBox(outer);
+  const ridgeRotation = spec.ridgeDirectionDeg * DEG;
+  const cosR = Math.cos(ridgeRotation), sinR = Math.sin(ridgeRotation);
+  const u2: Pt2 = [obb.u[0] * cosR - obb.u[1] * sinR, obb.u[0] * sinR + obb.u[1] * cosR];
+  const v2: Pt2 = [obb.v[0] * cosR - obb.v[1] * sinR, obb.v[0] * sinR + obb.v[1] * cosR];
+  const centre = obb.center;
+  const proj = (p: Pt2, axis: Pt2): number => (p[0] - centre[0]) * axis[0] + (p[1] - centre[1]) * axis[1];
+  const extent = (axis: Pt2): [number, number] => {
+    let lo = Infinity, hi = -Infinity;
+    for (const p of outer) { const t = proj(p, axis); lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    return [lo, hi];
+  };
+  const [uLo, uHi] = extent(u2);
+  const [vLo, vHi] = extent(v2);
+
+  // Rings parallel to the footprint: eave (footprint + overhang) and insets.
+  const eaveRings: Pt2[][] = [offsetRing(outer, overhang), ...holes.map((h) => offsetRing(h, overhang))];
+  const inset = Math.max(1, Math.min(obb.short * 0.45, obb.long * 0.45, Math.max(1.2, height * 0.9)));
+  const insetRings = (d: number): Pt2[][] => [offsetRing(outer, -d), ...holes.map((h) => offsetRing(h, -d))];
+  const atZ = (rings: Pt2[][], z: number): Pt3[][] => rings.map((r) => r.map((p) => [p[0], p[1], z] as Pt3));
+
   const positions: number[] = [];
   const uvs: number[] = [];
-  const tri = (a: [number, number, number], b: [number, number, number], c: [number, number, number]): void => {
-    positions.push(...a, ...b, ...c);
-    uvs.push(a[0] * 0.25, a[1] * 0.25, b[0] * 0.25, b[1] * 0.25, c[0] * 0.25, c[1] * 0.25);
-  };
-  const quad = (a: [number, number, number], b: [number, number, number], c: [number, number, number], d: [number, number, number]): void => {
-    tri(a, b, c);
-    tri(a, c, d);
-  };
-  const A = point(-halfLong, -halfShort, base);
-  const B = point(halfLong, -halfShort, base);
-  const C = point(halfLong, halfShort, base);
-  const D = point(-halfLong, halfShort, base);
+  const pushPt = (p: Pt3): void => { positions.push(p[0], p[1], p[2]); uvs.push(p[0] * 0.25, p[1] * 0.25); };
+  const tri = (a: Pt3, b: Pt3, c: Pt3): void => { pushPt(a); pushPt(b); pushPt(c); };
+  const quad = (a: Pt3, b: Pt3, c: Pt3, d: Pt3): void => { tri(a, b, c); tri(a, c, d); };
 
-  const flatRoof = (): void => {
-    const geom = new THREE.BoxGeometry(halfLong * 2, halfShort * 2, Math.max(0.12, spec.thicknessM));
-    geom.rotateZ(obb.angle + ridgeRotation);
-    geom.translate(center[0], center[1], base + Math.max(0.12, spec.thicknessM) / 2);
-    const nonIndexed = geom.toNonIndexed();
-    const pos = nonIndexed.getAttribute("position");
-    const uv = nonIndexed.getAttribute("uv");
-    for (let i = 0; i < pos.count; i++) {
-      positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
-      uvs.push(uv ? uv.getX(i) * 0.25 : 0, uv ? uv.getY(i) * 0.25 : 0);
-    }
-    nonIndexed.dispose();
-    geom.dispose();
-  };
-
-  if (spec.type === "flat") {
-    flatRoof();
-  } else if (spec.type === "gable") {
-    const R1 = point(-halfLong, 0, base + height);
-    const R2 = point(halfLong, 0, base + height);
-    quad(A, B, R2, R1);
-    quad(C, D, R1, R2);
-    tri(B, C, R2);
-    tri(D, A, R1);
-  } else if (spec.type === "hip") {
-    const rl = Math.max(0.5, halfLong - halfShort);
-    const R1 = point(-rl, 0, base + height);
-    const R2 = point(rl, 0, base + height);
-    quad(A, B, R2, R1);
-    quad(C, D, R1, R2);
-    tri(B, C, R2);
-    tri(D, A, R1);
-  } else if (spec.type === "pyramid") {
-    const apex = point(0, 0, base + height);
-    tri(A, B, apex);
-    tri(B, C, apex);
-    tri(C, D, apex);
-    tri(D, A, apex);
-  } else if (spec.type === "shed") {
-    const C2 = point(halfLong, halfShort, base + height);
-    const D2 = point(-halfLong, halfShort, base + height);
-    quad(A, B, C2, D2);
-    tri(A, D2, D);
-    tri(B, C, C2);
-  } else if (spec.type === "mansard") {
-    const inset = 0.72;
-    const midZ = base + height * 0.68;
-    const mA = point(-halfLong * inset, -halfShort * inset, midZ);
-    const mB = point(halfLong * inset, -halfShort * inset, midZ);
-    const mC = point(halfLong * inset, halfShort * inset, midZ);
-    const mD = point(-halfLong * inset, halfShort * inset, midZ);
-    quad(A, B, mB, mA);
-    quad(B, C, mC, mB);
-    quad(C, D, mD, mC);
-    quad(D, A, mA, mD);
-    const rl = Math.max(0.4, halfLong * inset - halfShort * inset);
-    const R1 = point(-rl, 0, base + height);
-    const R2 = point(rl, 0, base + height);
-    quad(mA, mB, R2, R1);
-    quad(mC, mD, R1, R2);
-    tri(mB, mC, R2);
-    tri(mD, mA, R1);
-  } else if (spec.type === "curved") {
-    const segments = Math.max(3, Math.min(12, Math.round(spec.curveSegments)));
-    const rings: Array<[number, number, number][]> = [];
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      const y = -halfShort + t * halfShort * 2;
-      const z = base + Math.sin(Math.PI * t) * height;
-      rings.push([point(-halfLong, y, z), point(halfLong, y, z)]);
-    }
-    for (let i = 1; i < rings.length; i++) {
-      const a = rings[i - 1][0], b = rings[i - 1][1], c = rings[i][1], d = rings[i][0];
-      quad(a, b, c, d);
-    }
-    for (const side of [0, 1]) {
-      const x = side === 0 ? -halfLong : halfLong;
-      const baseCenter = point(x, 0, base);
-      for (let i = 1; i < rings.length; i++) {
-        const t0 = (i - 1) / segments;
-        const t1 = i / segments;
-        const y0 = -halfShort + t0 * halfShort * 2;
-        const y1 = -halfShort + t1 * halfShort * 2;
-        const z0 = base + Math.sin(Math.PI * t0) * height;
-        const z1 = base + Math.sin(Math.PI * t1) * height;
-        tri(baseCenter, point(x, y0, z0), point(x, y1, z1));
+  /** Vertical fascia from a ring's (possibly sloped) top edge down to the wall top. */
+  const skirt = (rings: Pt3[][]): void => {
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length; i++) {
+        const t0 = ring[i], t1 = ring[(i + 1) % ring.length];
+        const b0: Pt3 = [t0[0], t0[1], base];
+        const b1: Pt3 = [t1[0], t1[1], base];
+        tri(t0, b0, b1);
+        tri(t0, b1, t1);
       }
     }
-    // Fascia edges hide gaps between the body top and the curved roof.
-    quad(A, B, point(halfLong, -halfShort, base + Math.max(0.15, spec.thicknessM)), point(-halfLong, -halfShort, base + Math.max(0.15, spec.thicknessM)));
-    quad(C, D, point(-halfLong, halfShort, base + Math.max(0.15, spec.thicknessM)), point(halfLong, halfShort, base + Math.max(0.15, spec.thicknessM)));
-  } else {
-    flatRoof();
+  };
+  /** Slopes between two corresponding rings (same vertex count/order). */
+  const slopes = (lower: Pt3[][], upper: Pt3[][]): void => {
+    for (let r = 0; r < Math.min(lower.length, upper.length); r++) {
+      const lo = lower[r], up = upper[r];
+      for (let i = 0; i < lo.length; i++) {
+        const j = (i + 1) % lo.length;
+        quad(lo[i], lo[j], up[j], up[i]);
+      }
+    }
+  };
+  /** Exact-footprint cap: earcut faces over the given rings, z per vertex. */
+  const cap = (rings: Pt3[][]): boolean => {
+    const flat: Pt3[] = rings.flat();
+    const faces = triangulateFootprint(rings.map((r) => r.map((p) => [p[0], p[1]] as Pt2)));
+    if (!faces) return false;
+    for (const f of faces) {
+      const a = flat[f[0]], b = flat[f[1]], c = flat[f[2]];
+      if (!a || !b || !c) continue;
+      // Force +Z (upward) winding regardless of source ring orientation.
+      const area2 = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (area2 < 0) tri(a, c, b); else tri(a, b, c);
+    }
+    return true;
+  };
+  const eave = atZ(eaveRings, base);
+
+  switch (spec.type) {
+    case "flat":
+    case "custom": {
+      const top = atZ(eaveRings, base + thickness);
+      cap(top);
+      skirt(top);
+      break;
+    }
+    case "hip": {
+      const top = atZ(insetRings(inset), topZ);
+      slopes(atZ(eaveRings, base), top);
+      cap(top);
+      skirt(eave);
+      break;
+    }
+    case "mansard": {
+      const mid = atZ(insetRings(inset * 0.35), base + height * 0.68);
+      const top = atZ(insetRings(inset), topZ);
+      slopes(eave, mid);
+      slopes(mid, top);
+      cap(top);
+      break;
+    }
+    case "gable": {
+      const ridgeHalf = Math.max(0, (uHi - uLo) / 2 - inset);
+      const ridgeMid = (uLo + uHi) / 2;
+      const toRidge = (rings: Pt2[][]): Pt3[][] => rings.map((r) => r.map((p) => {
+        const t = Math.max(-ridgeHalf, Math.min(ridgeHalf, proj(p, u2) - ridgeMid));
+        const along = ridgeMid + t;
+        return [centre[0] + u2[0] * along, centre[1] + u2[1] * along, topZ] as Pt3;
+      }));
+      slopes(eave, toRidge(insetRings(inset)));
+      skirt(eave);
+      break;
+    }
+    case "pyramid": {
+      if (holes.length > 0) {
+        const top = atZ(insetRings(inset), topZ);
+        slopes(atZ(eaveRings, base), top);
+        cap(top);
+      } else {
+        const ring = eave[0];
+        const apex: Pt3 = [centre[0], centre[1], topZ];
+        for (let i = 0; i < ring.length; i++) tri(ring[i], ring[(i + 1) % ring.length], apex);
+      }
+      skirt(eave);
+      break;
+    }
+    case "shed": {
+      const span = vHi - vLo;
+      const sloped: Pt3[][] = eaveRings.map((r) => r.map((p) => {
+        const t = span > 1e-6 ? (proj(p, v2) - vLo) / span : 0.5;
+        return [p[0], p[1], base + thickness + height * Math.max(0, Math.min(1, t))] as Pt3;
+      }));
+      cap(sloped);
+      skirt(sloped);
+      break;
+    }
+    case "curved": {
+      const span = vHi - vLo;
+      const segments = Math.max(3, Math.min(12, Math.round(spec.curveSegments)));
+      const zAt = (p: Pt2): number => {
+        const t = span > 1e-6 ? Math.max(0, Math.min(1, (proj(p, v2) - vLo) / span)) : 0.5;
+        return base + Math.sin(Math.PI * t) * height + thickness * 0.5;
+      };
+      // Densify edges at the barrel's level lines so the curve is carried by
+      // real vertices (boundary-only corners would all sit at z = base).
+      const densify = (ring: Pt2[]): Pt3[] => {
+        const out: Pt3[] = [];
+        for (let i = 0; i < ring.length; i++) {
+          const a = ring[i], b = ring[(i + 1) % ring.length];
+          out.push([a[0], a[1], zAt(a)]);
+          if (span <= 1e-6) continue;
+          const ta = proj(a, v2), tb = proj(b, v2);
+          const hits: number[] = [];
+          for (let s = 1; s < segments; s++) {
+            const level = vLo + (s / segments) * span;
+            if ((level > Math.min(ta, tb) && level < Math.max(ta, tb)) && Math.abs(tb - ta) > 1e-9) hits.push((level - ta) / (tb - ta));
+          }
+          hits.sort((x, y) => x - y);
+          for (const f of hits) {
+            const p: Pt2 = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+            out.push([p[0], p[1], zAt(p)]);
+          }
+        }
+        return out;
+      };
+      const curved: Pt3[][] = eaveRings.map(densify);
+      cap(curved);
+      skirt(curved);
+      break;
+    }
+    default: {
+      const top = atZ(eaveRings, base + thickness);
+      cap(top);
+      skirt(top);
+      break;
+    }
   }
 
   if (positions.length === 0) return null;
@@ -392,6 +528,7 @@ function buildRoofGeometry(model: BuildingModel, footprint: LocalRing[]): THREE.
   geom.computeVertexNormals();
   return geom;
 }
+
 
 /* --------------------------------------------------------------------------
  * Facade builder: windows, door, canopy, columns, balconies
@@ -517,7 +654,12 @@ function addFacadeDetails(group: THREE.Group, model: BuildingModel, outer: Array
     const obb = orientedBoundingBox(outer);
     for (let i = 0; i < 2; i++) {
       const offset = (i === 0 ? -0.18 : 0.2) * obb.long;
-      const geom = boxAt(2.4, 1.8, 1.1, obb.center[0] + obb.u[0] * offset, obb.center[1] + obb.u[1] * offset, model.heightM + 0.55, obb.angle);
+      const ux = obb.center[0] + obb.u[0] * offset;
+      const uy = obb.center[1] + obb.u[1] * offset;
+      // Never plant a rooftop unit outside the real footprint (e.g. in the
+      // notch of an L-shaped building, where the OBB centre can fall).
+      if (!pointInRing2D([ux, uy], outer)) continue;
+      const geom = boxAt(2.4, 1.8, 1.1, ux, uy, model.heightM + 0.55, obb.angle);
       const mesh = new THREE.Mesh(geom, getMaterial(model.materials.roof));
       mesh.name = "rooftop-unit";
       mesh.castShadow = true;
@@ -632,6 +774,11 @@ export async function loadImportedModel(source: NonNullable<BuildingModel["impor
     if ((obj as THREE.Mesh).isMesh) {
       obj.castShadow = true;
       obj.receiveShadow = true;
+      const mats = Array.isArray((obj as THREE.Mesh).material) ? (obj as THREE.Mesh).material as THREE.MeshStandardMaterial[] : [(obj as THREE.Mesh).material as THREE.MeshStandardMaterial];
+      for (const m of mats) {
+        const std = m as THREE.MeshStandardMaterial;
+        if (std?.map) { std.map.anisotropy = 8; std.map.needsUpdate = true; }
+      }
     }
   });
   return root;

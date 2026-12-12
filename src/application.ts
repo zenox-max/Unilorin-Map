@@ -86,6 +86,8 @@ export type PlaceProps = {
   updated_at?: string;
   building_override_id?: string;
   photo?: string;
+  render_color?: string;
+  render_material?: string;
 };
 export type Place = {
   type: "Feature";
@@ -108,6 +110,58 @@ export const sourceStatus = new Map<string, string>();
 export let satelliteLayerReady = false;
 export let baseStyleLayerIds: string[] = [];
 
+/* --- Building render colors ---------------------------------------------------
+   Deterministic per-building tints derived from the existing category
+   palette (GROUP_COLORS) with a small seeded lightness variation, so
+   extrusions are not one flat colour. This is presentation colouring only —
+   no architectural detail is invented; verified detail lives in the
+   procedural/GLB models. Admins can override with a material palette. */
+export const BUILDING_MATERIALS: Record<string, { label: string; color: string }> = {
+  concrete: { label: "Concrete", color: "#b3aa9c" },
+  brick: { label: "Brick", color: "#a15f4d" },
+  glass: { label: "Glass", color: "#7fa8b8" },
+  metal: { label: "Metal", color: "#99a1a8" },
+  stone: { label: "Stone", color: "#9c958a" },
+  plaster: { label: "Plaster", color: "#d9d2c0" },
+  painted: { label: "Painted", color: "#c2a878" },
+};
+function hash01(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000;
+}
+function shadeHexColor(hex: string, amount: number): string {
+  const normalized = hex.replace("#", "");
+  const full = normalized.length === 3 ? normalized.split("").map((c) => c + c).join("") : normalized;
+  const num = Number.parseInt(full, 16);
+  if (!Number.isFinite(num)) return hex;
+  const r = Math.max(0, Math.min(255, (num >> 16) + amount));
+  const g = Math.max(0, Math.min(255, ((num >> 8) & 255) + amount));
+  const b = Math.max(0, Math.min(255, (num & 255) + amount));
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
+}
+export function buildingRenderColor(id: string, category: string, material?: string | null): string {
+  const base = (material && BUILDING_MATERIALS[material]?.color) || GROUP_COLORS[categoryGroup(category)] || "#a8a49b";
+  return shadeHexColor(base, Math.round((hash01(id || category) - 0.5) * 34));
+}
+export let overtureBuildingsData: { type: string; features: Array<{ properties: Record<string, unknown> }> } | null = null;
+export let contextBuildingsData: { type: string; features: Array<{ properties: Record<string, unknown> }> } | null = null;
+function refreshFootprintSourceColors(id: string): void {
+  const ov = getBuildingOverride(id);
+  const color = buildingRenderColor(id, ov?.material ? "" : "", ov?.material);
+  for (const data of [overtureBuildingsData, contextBuildingsData]) {
+    if (!data) continue;
+    const f = data.features.find((x) => x.properties.id === id);
+    if (f) f.properties.render_color = color;
+  }
+  try {
+    const ovSrc = map.getSource("overture") as maplibregl.GeoJSONSource | undefined;
+    if (ovSrc && overtureBuildingsData) ovSrc.setData(overtureBuildingsData as never);
+    const ctxSrc = map.getSource("context") as maplibregl.GeoJSONSource | undefined;
+    if (ctxSrc && contextBuildingsData) ctxSrc.setData(contextBuildingsData as never);
+  } catch { /* sources not loaded yet */ }
+}
+
 export const map = new maplibregl.Map({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/liberty",
@@ -116,6 +170,7 @@ export const map = new maplibregl.Map({
   center: [4.6718, 8.4799],
   zoom: 15,
   maxZoom: 19,
+  canvasContextAttributes: { antialias: true, powerPreference: "high-performance" },
 });
 
 map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-right");
@@ -591,7 +646,7 @@ export function refreshDiagnostics(): void {
   const center = map.getCenter();
   const failures = [...sourceStatus.entries()].map(([id, status]) => `${id}: ${status}`).join(" | ") || "No failures recorded";
   diagnosticsContent.textContent = [
-    "Provider: OpenFreeMap vector basemap, Esri World Imagery (maxzoom 17 overzoom), AWS Terrain Tiles DEM",
+    "Provider: OpenFreeMap vector basemap, Esri World Imagery (maxzoom 18 overzoom), AWS Terrain Tiles DEM",
     `Style: ${map.getStyle().name ?? "OpenFreeMap Liberty"}`,
     `Zoom: ${map.getZoom().toFixed(2)} | Pitch: ${map.getPitch().toFixed(1)}° | Center: ${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`,
     `Buildings: Overture ${map.getSource("overture") ? "loaded" : "pending"}; OSM ${map.getSource("context") ? "loaded" : "pending"}; named places ${places.length}`,
@@ -805,6 +860,13 @@ export async function installImportedBuildings(): Promise<void> {
   const catalog = registry?.services.get<{ importGeoJSON(file: File): Promise<{ imported: number; rejected: number }>; importModel(file: File, id: string, baseUrl: string): Promise<string>; toFeatureCollection(): { type: string; features: unknown[] }; list(): Array<{ id: string; name: string; modelUrl: string | null }> }>("campus-building-catalog");
   if (!catalog) throw new Error("Campus model module is not registered.");
   const data = catalog.toFeatureCollection();
+  for (const f of (data as { features: Array<{ properties: Record<string, unknown> }> }).features) {
+    const p = f.properties ?? (f.properties = {});
+    if (typeof p.render_color !== "string") {
+      const id = typeof p.id === "string" ? p.id : "";
+      p.render_color = buildingRenderColor(id, typeof p.category === "string" ? p.category : "", getBuildingOverride(id)?.material);
+    }
+  }
   const source = map.getSource("custom-buildings") as maplibregl.GeoJSONSource | undefined;
   if (source) source.setData(data as maplibregl.GeoJSONSourceSpecification["data"]);
   else {
@@ -812,7 +874,8 @@ export async function installImportedBuildings(): Promise<void> {
     map.addLayer({ id: "custom-buildings-fill", type: "fill", source: "custom-buildings", paint: { "fill-color": "#22d3ee", "fill-opacity": 0.15 } });
     map.addLayer({ id: "custom-buildings-outline", type: "line", source: "custom-buildings", paint: { "line-color": "#22d3ee", "line-width": 1.5 } });
     map.addLayer({ id: "custom-buildings-3d", type: "fill-extrusion", source: "custom-buildings", minzoom: 15, paint: {
-      "fill-extrusion-color": ["case", ["==", ["get", "height_method"], "measured"], "#34d399", "#22d3ee"],
+      "fill-extrusion-color": ["coalesce", ["get", "render_color"], ["case", ["==", ["get", "height_method"], "measured"], "#4fae94", "#6fb6c9"]],
+      "fill-extrusion-vertical-gradient": true,
       "fill-extrusion-height": ["case", [">", ["to-number", ["coalesce", ["get", "height_est_m"], 0]], 0], ["to-number", ["get", "height_est_m"]], [">", ["to-number", ["coalesce", ["get", "levels"], 0]], 0], ["*", ["to-number", ["get", "levels"]], 3.2], 4],
       "fill-extrusion-base": 0,
       "fill-extrusion-opacity": 0.88,
@@ -2147,7 +2210,7 @@ export function renderLocationPhotoStrip(photos: string[]): void {
    localStorage and are applied everywhere (panel, search, labels, Studio
    draft), so buildings created later get the same section automatically. */
 export const BUILDING_OVERRIDES_KEY = "unilorin-building-overrides-v1";
-export type BuildingOverride = { name?: string; photo?: string; updatedAt?: string };
+export type BuildingOverride = { name?: string; photo?: string; material?: string; updatedAt?: string };
 export let buildingOverrides: Record<string, BuildingOverride> = (() => {
   try {
     const raw = localStorage.getItem(BUILDING_OVERRIDES_KEY);
@@ -2174,8 +2237,9 @@ export function setBuildingOverride(id: string, patch: Partial<BuildingOverride>
   const cur: BuildingOverride = { ...(buildingOverrides[id] ?? {}) };
   if (patch.name !== undefined) { if (patch.name) cur.name = patch.name; else delete cur.name; }
   if (patch.photo !== undefined) { if (patch.photo) cur.photo = patch.photo; else delete cur.photo; }
+  if (patch.material !== undefined) { if (patch.material) cur.material = patch.material; else delete cur.material; }
   cur.updatedAt = new Date().toISOString();
-  if (cur.name || cur.photo) buildingOverrides[id] = cur;
+  if (cur.name || cur.photo || cur.material) buildingOverrides[id] = cur;
   else delete buildingOverrides[id];
   return saveBuildingOverrides();
 }
@@ -2188,13 +2252,20 @@ export function applyBuildingEdits(id: string): void {
       realPlace.properties.photograph = ov.photo;
       realPlace.properties.photos = [ov.photo, ...(realPlace.properties.photos ?? []).filter((u) => u !== ov.photo)];
     }
+    realPlace.properties.render_color = buildingRenderColor(id, realPlace.properties.category, ov.material);
+    realPlace.properties.render_material = ov.material;
+    refreshPlacesSource();
   }
+  refreshFootprintSourceColors(id);
   try {
     const sf = studioFeatures.find((f) => f.id === id && f.kind === "building");
     if (sf) {
       if (ov?.name) sf.properties.name = ov.name;
       if (ov?.photo) sf.properties.photo = ov.photo;
       else delete sf.properties.photo;
+      sf.properties.render_color = buildingRenderColor(id, typeof sf.properties.category === "string" ? sf.properties.category : "building", ov?.material);
+      if (ov?.material) sf.properties.render_material = ov.material;
+      else delete sf.properties.render_material;
       commitStudioChange();
     }
   } catch { /* studio not built yet */ }
@@ -2245,7 +2316,28 @@ buildingPhotoRemoveBtn.textContent = "Remove photo";
 export const buildingPhotoRow = document.createElement("div");
 buildingPhotoRow.className = "building-edit__row";
 buildingPhotoRow.append(buildingPhotoUrlInput, buildingPhotoApplyBtn, buildingPhotoRemoveBtn);
-buildingEditSection.append(buildingEditTitle, buildingEditHint, buildingNameRow, buildingPhotoFile, buildingPhotoRow, buildingPhotoStatus);
+export const buildingMaterialRow = document.createElement("div");
+buildingMaterialRow.className = "building-edit__row";
+export const buildingMaterialSelect = document.createElement("select");
+buildingMaterialSelect.className = "form-field";
+buildingMaterialSelect.setAttribute("aria-label", "Building material (administrators)");
+buildingMaterialSelect.innerHTML = `<option value="">Material: by category</option>${Object.entries(BUILDING_MATERIALS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}`;
+export const buildingMaterialApplyBtn = document.createElement("button");
+buildingMaterialApplyBtn.type = "button";
+buildingMaterialApplyBtn.className = "button button--secondary button--small";
+buildingMaterialApplyBtn.textContent = "Apply material";
+export const buildingMaterialStatus = document.createElement("div");
+buildingMaterialStatus.className = "survey-hint";
+buildingMaterialRow.append(buildingMaterialSelect, buildingMaterialApplyBtn);
+buildingMaterialApplyBtn.addEventListener("click", () => {
+  const id = currentBuildingEditId;
+  if (!id) return;
+  if (!setBuildingOverride(id, { material: buildingMaterialSelect.value || undefined })) { toast("Could not save on this device (storage full)."); return; }
+  applyBuildingEdits(id);
+  refreshBuildingEditPanel();
+  toast(buildingMaterialSelect.value ? `Material set to ${BUILDING_MATERIALS[buildingMaterialSelect.value]?.label ?? buildingMaterialSelect.value}.` : "Material reset to category default.");
+});
+buildingEditSection.append(buildingEditTitle, buildingEditHint, buildingNameRow, buildingMaterialRow, buildingMaterialStatus, buildingPhotoFile, buildingPhotoRow, buildingPhotoStatus);
 placeOverviewPanel.insertBefore(buildingEditSection, locationAboutTitle);
 export let currentBuildingEditId: string | null = null;
 export async function downscaleImageToDataUrl(file: File, maxDim: number, quality: number): Promise<string> {
@@ -2330,6 +2422,12 @@ export function renderBuildingEditSection(pl: Place): void {
   buildingPhotoStatus.textContent = ov?.photo
     ? "Custom photo saved on this device (shown above)."
     : (p.photograph || p.image ? "Dataset photo shown above — upload or paste a URL to replace it on this device." : "No photo yet — upload one or paste an image URL below.");
+  const admin = isAdminExperience();
+  buildingMaterialRow.hidden = !admin;
+  buildingMaterialSelect.value = ov?.material ?? "";
+  buildingMaterialStatus.textContent = ov?.material
+    ? `Material: ${BUILDING_MATERIALS[ov.material]?.label ?? ov.material}${admin ? "" : " (set by an administrator)"}`
+    : "Material: by category";
 }
 export function polygonCentroid(geometry: Place["geometry"]): [number, number] | null {
   const coords = geometry.coordinates as unknown;
@@ -5236,6 +5334,7 @@ export function buildStudioCtx() {
     get input() { return input; },
     get isSatellite() { return isSatellite; },
     get map() { return map; },
+    resolveMapQuality,
     get mapPreferences() { return mapPreferences; },
     mk,
     pathLengthM,
@@ -8689,6 +8788,12 @@ export async function addOvertureBuildings(): Promise<void> {
   const beforeId = map.getLayer("places-fill") ? "places-fill" : map.getStyle().layers?.find((l) => l.type === "symbol")?.id;
   try {
     const data = await loadGeoJSON("/campus_buildings.geojson");
+    overtureBuildingsData = data as typeof overtureBuildingsData;
+    for (const f of data.features) {
+      const p = (f as { properties: Record<string, unknown> }).properties;
+      const id = typeof p.id === "string" ? p.id : "";
+      p.render_color = buildingRenderColor(id, "", getBuildingOverride(id)?.material);
+    }
     map.addSource("overture", {
       type: "geojson",
       data: data as unknown as maplibregl.GeoJSONSourceSpecification["data"],
@@ -8718,7 +8823,8 @@ export async function addOvertureBuildings(): Promise<void> {
       source: "overture",
       minzoom: 15,
       paint: {
-        "fill-extrusion-color": ["case", ["get", "low_confidence"], "#7c8ca3", "#64748b"],
+        "fill-extrusion-color": ["case", ["get", "low_confidence"], "#9aa7b5", ["coalesce", ["get", "render_color"], "#7d8894"]],
+        "fill-extrusion-vertical-gradient": true,
         "fill-extrusion-height": [
           "case",
           [">", ["to-number", ["coalesce", ["get", "footprint_area_m2"], 0]], 1200], 12,
@@ -8735,6 +8841,12 @@ export async function addOvertureBuildings(): Promise<void> {
 
     // Unnamed buildings already mapped in OpenStreetMap (a little darker)
     const ctx = await loadGeoJSON("/context_buildings.geojson");
+    contextBuildingsData = ctx as typeof contextBuildingsData;
+    for (const f of ctx.features) {
+      const p = (f as { properties: Record<string, unknown> }).properties;
+      const id = typeof p.id === "string" ? p.id : "";
+      p.render_color = buildingRenderColor(id, typeof p.category === "string" ? p.category : "", getBuildingOverride(id)?.material);
+    }
     map.addSource("context", {
       type: "geojson",
       data: ctx as unknown as maplibregl.GeoJSONSourceSpecification["data"],
@@ -8760,7 +8872,8 @@ export async function addOvertureBuildings(): Promise<void> {
       source: "context",
       minzoom: 15,
       paint: {
-        "fill-extrusion-color": "#94a3b8",
+        "fill-extrusion-color": ["coalesce", ["get", "render_color"], "#8b95a1"],
+        "fill-extrusion-vertical-gradient": true,
         "fill-extrusion-height": [
           "case",
           [">", ["to-number", ["coalesce", ["get", "levels"], 0]], 0],
@@ -8802,6 +8915,9 @@ export function applyPlaceDetailsEnrichment(): void {
   if (selectedPlace) showLocationDetails(selectedPlace);
 }
 map.on("load", async () => {
+  try {
+    map.setLight({ anchor: "map", color: "#fff1dd", intensity: 1.12, position: [1.3, 225, 38] });
+  } catch { /* light spec unsupported in this build — default extrusion shading remains */ }
   const styleLayers = map.getStyle().layers ?? [];
   baseStyleLayerIds = styleLayers.map((layer) => layer.id);
 
@@ -8815,7 +8931,7 @@ map.on("load", async () => {
     type: "raster",
     tiles: satelliteTiles,
     tileSize: 256,
-    maxzoom: 17,
+    maxzoom: 18,
     attribution: "Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community",
   });
   map.addLayer({
@@ -8861,6 +8977,10 @@ map.on("load", async () => {
     if (!res.ok) throw new Error(`places.geojson: HTTP ${res.status}`);
     const data = await res.json();
     places = data.features as Place[];
+    for (const f of places) {
+      const mat = getBuildingOverride(f.properties.id)?.material;
+      f.properties.render_color = buildingRenderColor(f.properties.id, f.properties.category, mat);
+    }
     // Optional enrichment: public/place-details.json maps place id ->
     // { photograph?, description? } (real photos/descriptions added by the
     // project owner; safely ignored when absent or invalid).
@@ -8919,7 +9039,8 @@ map.on("load", async () => {
       source: "places",
       filter: ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "has_model"], true], ["!=", ["in", ["get", "category"], ["literal", ["grounds", "residential_area", "parking", "water", "recreation", "venue", "covered_walkway", "transport", "entrance", "other"]]], true]],
       paint: {
-        "fill-extrusion-color": ["case", ["get", "needs_review"], "#b44545", "#3b82f6"],
+        "fill-extrusion-color": ["case", ["get", "needs_review"], "#c2504a", ["coalesce", ["get", "render_color"], "#8fa3b8"]],
+        "fill-extrusion-vertical-gradient": true,
         "fill-extrusion-height": [
           "case",
           [">", ["to-number", ["coalesce", ["get", "height_est_m"], 0]], 0], ["to-number", ["get", "height_est_m"]],

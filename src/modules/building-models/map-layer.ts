@@ -54,6 +54,8 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
     this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
     this.renderer.autoClear = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
     this.scene.add(new THREE.HemisphereLight(0xdfeaff, 0x4a4238, 1.15));
     const sun = new THREE.DirectionalLight(0xffffff, 2.1);
     sun.position.set(-60, -80, 120);
