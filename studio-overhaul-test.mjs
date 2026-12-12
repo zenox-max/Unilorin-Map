@@ -22,6 +22,8 @@ await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.sta
 await page.evaluate(() => {
   localStorage.setItem("unilorin-studio-token-v1", "test-token");
   localStorage.setItem("ilorin-studio-user-v1".replace("ilorin", "unilorin"), JSON.stringify({ id: 1, email: "test@example.com", role: "editor" }));
+  // Step 8/9 assert the authored model on the main-map 3D layer, which only syncs in Photorealistic mode.
+  localStorage.setItem("unilorin-settings-v2", JSON.stringify({ photoreal3d: true }));
 });
 
 await page.reload({ timeout: 60000 }).catch(() => {});
