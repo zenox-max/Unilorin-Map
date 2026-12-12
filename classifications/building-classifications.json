@@ -1,0 +1,125 @@
+{
+  "generatedAt": "2026-12-12T23:22:40.674Z",
+  "generator": "templateIdForBuilding (src/modules/building-models/building-assignment.ts)",
+  "sources": {
+    "places": {
+      "file": "public/places.geojson",
+      "features": 79,
+      "polygonBuildings": 51,
+      "skippedNonBuilding": 28,
+      "templates": {
+        "hostel-block": 6,
+        "modern-lecture": 31,
+        "faculty-tower": 4,
+        "administrative": 5,
+        "library": 2,
+        "auditorium": 1,
+        "traditional-institutional": 1,
+        "sports-hall": 1
+      },
+      "categories": {
+        "hostel": 7,
+        "department_building": 7,
+        "venue": 2,
+        "academic_block": 10,
+        "lecture_hall": 14,
+        "parking": 1,
+        "utility": 2,
+        "faculty": 5,
+        "bank": 1,
+        "grounds": 2,
+        "commercial": 4,
+        "library": 2,
+        "auditorium": 1,
+        "facility": 2,
+        "recreation": 3,
+        "health": 2,
+        "security": 1,
+        "administration": 1,
+        "water": 1,
+        "worship": 2,
+        "residential_area": 1,
+        "sports": 1,
+        "covered_walkway": 4,
+        "laboratory": 1,
+        "gate": 1,
+        "transport": 1
+      },
+      "named": 51
+    },
+    "campus_buildings": {
+      "file": "public/campus_buildings.geojson",
+      "features": 1526,
+      "polygonBuildings": 1526,
+      "skippedNonBuilding": 0,
+      "templates": {
+        "modern-lecture": 1526
+      },
+      "categories": {
+        "unknown": 1526
+      },
+      "named": 1
+    },
+    "context_buildings": {
+      "file": "public/context_buildings.geojson",
+      "features": 82,
+      "polygonBuildings": 82,
+      "skippedNonBuilding": 0,
+      "templates": {
+        "modern-lecture": 82
+      },
+      "categories": {
+        "unknown": 82
+      },
+      "named": 0
+    }
+  },
+  "totals": {
+    "features": 1687,
+    "polygonBuildings": 1659,
+    "templates": {
+      "hostel-block": 6,
+      "modern-lecture": 1639,
+      "faculty-tower": 4,
+      "administrative": 5,
+      "library": 2,
+      "auditorium": 1,
+      "traditional-institutional": 1,
+      "sports-hall": 1
+    },
+    "categories": {
+      "hostel": 7,
+      "department_building": 7,
+      "venue": 2,
+      "academic_block": 10,
+      "lecture_hall": 14,
+      "parking": 1,
+      "utility": 2,
+      "faculty": 5,
+      "bank": 1,
+      "grounds": 2,
+      "commercial": 4,
+      "library": 2,
+      "auditorium": 1,
+      "facility": 2,
+      "recreation": 3,
+      "health": 2,
+      "security": 1,
+      "administration": 1,
+      "water": 1,
+      "worship": 2,
+      "residential_area": 1,
+      "sports": 1,
+      "covered_walkway": 4,
+      "laboratory": 1,
+      "gate": 1,
+      "transport": 1,
+      "unknown": 1608
+    }
+  },
+  "notes": [
+    "Template = derived procedural model applied at render time (studio.ts derivedModelFor); authored editor models in the model store override it when present.",
+    "Non-building categories and non-polygon features are skipped by the 3D layer (extrusions only).",
+    "Campus/context detections are distance-capped at render by quality profile (120/220/600 nearest, modelled-first)."
+  ]
+}

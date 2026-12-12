@@ -1,7 +1,8 @@
 import * as maplibregl from "maplibre-gl";
 import * as THREE from "three";
-import type { BuildingModel, FootprintRings } from "./types";
+import type { BuildingModel, FootprintRings, QualityLevelSettings, QualityProfile } from "./types";
 import { buildBuildingGroup, disposeGroup, loadImportedModel } from "./procedural";
+import { feedFPS } from "../graphics-settings";
 
 export interface BuildingMapEntry {
   featureId: string;
@@ -37,6 +38,10 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
   private entryKey = "";
   private detail: "full" | "shell" = "shell";
   private forceFull = false;
+  private qualitySig = "";
+  private fpsLastT = 0;
+  private fpsFrames = 0;
+  private fpsAccumMs = 0;
   private sun: THREE.DirectionalLight | null = null;
   private readonly origin: [number, number];
   private disposed = false;
@@ -125,6 +130,42 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
+  /** Graphics profile from the Settings/Studio quality picker. `settings` is
+   *  the effective preset (automatic may be FPS-tiered). No-op when unchanged,
+   *  so FPS-tier callbacks cannot loop rebuilds. */
+  setQualityProfile(profile: QualityProfile, settings?: QualityLevelSettings): void {
+    const detailLevel = settings?.detailLevel ?? (profile === "high" ? "full" : profile === "performance" ? "simplified" : "medium");
+    const shadows = settings?.shadows ?? profile !== "performance";
+    const sig = `${profile}:${detailLevel}:${shadows ? 1 : 0}`;
+    if (sig === this.qualitySig) return;
+    this.qualitySig = sig;
+    if (this.renderer) {
+      this.renderer.shadowMap.enabled = shadows;
+      const size = detailLevel === "full" ? 2048 : 1024;
+      if (this.sun) {
+        this.sun.castShadow = shadows;
+        if (this.sun.shadow.mapSize.x !== size) {
+          this.sun.shadow.mapSize.set(size, size);
+          this.sun.shadow.map?.dispose();
+          this.sun.shadow.map = null;
+        }
+      }
+      if (this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.entryKey = "";
+    this.rebuild();
+    this.map?.triggerRepaint();
+  }
+
+  /** Detail ceiling per profile: performance stays shell until very close,
+   *  balanced respects full detail only from zoom 15.8, high always honours
+   *  the photorealistic force-full request. Colours/roofs render in all tiers. */
+  private wantedDetail(zoom: number): "full" | "shell" {
+    if (this.qualitySig.includes(":simplified:")) return zoom >= 17.2 ? "full" : "shell";
+    if (this.qualitySig.includes(":medium:")) return ((this.forceFull && zoom >= 15.8) || zoom >= FULL_DETAIL_ZOOM) ? "full" : "shell";
+    return (this.forceFull || zoom >= FULL_DETAIL_ZOOM) ? "full" : "shell";
+  }
+
   setShadowsEnabled(on: boolean): void {
     if (this.sun) this.sun.castShadow = on;
     this.scene.traverse((obj) => {
@@ -155,7 +196,7 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
   private rebuild(): void {
     if (!this.renderer || !this.map) return;
     const zoom = this.map.getZoom();
-    const wanted: "full" | "shell" = (this.forceFull || zoom >= FULL_DETAIL_ZOOM) ? "full" : "shell";
+    const wanted = this.wantedDetail(zoom);
     this.detail = wanted;
     this.clearGroups();
     for (const entry of this.entries) {
@@ -221,7 +262,19 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
   render(_gl: WebGL2RenderingContext, args: maplibregl.CustomRenderMethodInput): void {
     if (!this.renderer || !this.map) return;
     const zoom = this.map.getZoom();
-    const wanted: "full" | "shell" = (this.forceFull || zoom >= FULL_DETAIL_ZOOM) ? "full" : "shell";
+    // FPS sampling for automatic tiering: aggregate ~30 frames, then report.
+    const now = performance.now();
+    if (this.fpsLastT > 0) {
+      this.fpsAccumMs += now - this.fpsLastT;
+      this.fpsFrames++;
+      if (this.fpsFrames >= 30 && this.fpsAccumMs > 0) {
+        feedFPS(1000 / (this.fpsAccumMs / this.fpsFrames));
+        this.fpsFrames = 0;
+        this.fpsAccumMs = 0;
+      }
+    }
+    this.fpsLastT = now;
+    const wanted = this.wantedDetail(zoom);
     if (wanted !== this.detail) this.rebuild();
     const originCoord = maplibregl.MercatorCoordinate.fromLngLat(this.origin, 0);
     const scale = originCoord.meterInMercatorCoordinateUnits();

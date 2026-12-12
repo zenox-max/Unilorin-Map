@@ -16,6 +16,8 @@ import {
 import { haversineM } from "./core/geo-utils";
 import { findSameNamePairs, type DuplicateCandidate } from "./core/duplicate-detection";
 import { createDefaultModel, cloneModel as cloneBuildingModel, validateModel as validateBuildingModel, type BuildingModel, type FootprintRings, type ModelVersionEntry } from "./modules/building-models/types";;
+import { applyBuildingTemplate } from "./modules/building-models/building-assignment";
+import { PROFILE_DESCRIPTIONS, PROFILE_TO_MAP_SETTING, getEffectiveSettings, getProfile, initialiseGraphicsProfile, onProfileChange, setProfile, type QualityProfile } from "./modules/graphics-settings";
 import { buildingModelStore } from "./modules/building-models/store";;
 import { isClosureActive, isClosureExpired } from "./modules/navigation-graph";
 import type { BuildingModelMapLayer, BuildingMapEntry } from "./modules/building-models/map-layer";;
@@ -225,6 +227,7 @@ studioEl.innerHTML = `
     <button type="button" class="studio-rail__btn" data-panel="history" title="History, versions & sync status" aria-label="History panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 8v4.5l3 1.8"/></svg><span class="studio-rail__badge" id="studioSyncBadge" hidden>0</span></button>
     <button type="button" class="studio-rail__btn" data-panel="navnet" title="Navigation network & closures" aria-label="Navigation network panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="help" title="Help & shortcuts" aria-label="Help panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.4c-.8.3-1.3 1-1.3 1.9v.4"/><path d="M11.6 17.4h.01"/></svg></button>
+    <button type="button" class="studio-rail__btn" data-panel="graphics" title="Graphics Quality" aria-label="Graphics quality panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4m6 2a2 2 0 1 1-4 2 2 2 0 0 1 4-2z"/><ellipse cx="12" cy="15" rx="2" ry="1"/><path d="M2 9l4 4 5-3"/><path d="M11 5l3 4-1.5-2.5"/></svg></button>
   </div>
   <div class="studio__panel" id="studioPanel" hidden>
     <div class="studio__panel-head">
@@ -294,6 +297,12 @@ studioEl.innerHTML = `
         <div class="studio__section-title">Navigation network</div>
         <div id="studioNavNet"></div>
       </section>
+      <section data-panel-body="graphics" hidden>
+        <div class="studio__section-title">Graphics quality</div>
+        <div id="studioGraphicsPanel" role="radiogroup" aria-label="Graphics quality profile"></div>
+        <div id="studioGraphicsStatus" class="studio__hint"></div>
+        <div class="studio__hint">Higher profiles render more facade detail and shadows; Performance keeps colours, roofs and essential detail with simplified geometry. Automatic adapts to your device and measured frame rate. The choice also drives Map quality in Settings.</div>
+      </section>
       <section data-panel-body="help" hidden>
         <div class="studio__section-title">Keyboard shortcuts</div>
         <div class="studio-help">
@@ -308,6 +317,7 @@ studioEl.innerHTML = `
       </section>
     </div>
   </div>
+
   <div class="studio-draw-hud" id="studioDrawHud" hidden></div>
   <div class="studio-preview-bar" id="studioPreviewBar" role="status" hidden>
     <span id="studioPreviewText"></span>
@@ -358,7 +368,7 @@ window.addEventListener("resize", () => { if (app.studioOpenFlag) syncStudioHead
 /* --- iD-style chrome: right rail + slide-over panels, sidebar collapse,
  *  segmented Add Feature bar, live search, Save badge, scale bar and
  *  live measurements ---------------------------------------------- */
-type StudioPanelName = "features" | "background" | "mapdata" | "validation" | "history" | "sync" | "navnet" | "help";
+type StudioPanelName = "features" | "background" | "mapdata" | "validation" | "history" | "sync" | "navnet" | "help" | "graphics";
 
 let studioActivePanel: StudioPanelName | null = null;
 
@@ -371,6 +381,7 @@ const STUDIO_PANEL_TITLES: Record<StudioPanelName, string> = {
   sync: "Synchronization",
   navnet: "Navigation Network",
   help: "Help",
+  graphics: "Graphics Quality",
 };
 
 function renderNavNetPanel(): void {
@@ -456,6 +467,42 @@ function renderNavNetPanel(): void {
   if (app.dirClosures.length === 0) host.appendChild(app.mk("div", "studio__hint", "No closures recorded."));
 }
 
+const GRAPHICS_PROFILES: QualityProfile[] = ["high", "balanced", "performance", "automatic"];
+const GRAPHICS_PROFILE_LABELS: Record<QualityProfile, string> = { high: "High", balanced: "Balanced", performance: "Performance", automatic: "Automatic" };
+
+function renderGraphicsPanel(): void {
+  const host = studioEl.querySelector<HTMLElement>("#studioGraphicsPanel");
+  const status = studioEl.querySelector<HTMLElement>("#studioGraphicsStatus");
+  if (!host) return;
+  host.replaceChildren();
+  const active = getProfile();
+  for (const profile of GRAPHICS_PROFILES) {
+    const btn = app.mk("button", "button button--secondary button--small button--block", GRAPHICS_PROFILE_LABELS[profile]) as HTMLButtonElement;
+    btn.type = "button";
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-checked", String(profile === active));
+    btn.classList.toggle("layer-toggle--active", profile === active);
+    btn.title = PROFILE_DESCRIPTIONS[profile];
+    btn.addEventListener("click", () => { setProfile(profile); renderGraphicsPanel(); });
+    host.appendChild(btn);
+  }
+  if (status) status.textContent = `${GRAPHICS_PROFILE_LABELS[active]}: ${PROFILE_DESCRIPTIONS[active]}`;
+}
+
+let graphicsWired = false;
+function ensureGraphicsWiring(): void {
+  if (graphicsWired) return;
+  graphicsWired = true;
+  initialiseGraphicsProfile(app.appSettings.mapQuality);
+  onProfileChange((profile, settings) => {
+    const setting = PROFILE_TO_MAP_SETTING[profile];
+    if (app.appSettings.mapQuality !== setting) app.updateSetting("mapQuality", setting);
+    buildingLayer?.setQualityProfile(profile, settings);
+    if (app.appSettings.photoreal3d) void syncBuildingModels();
+    if (studioActivePanel === "graphics") renderGraphicsPanel();
+  });
+}
+
 function setStudioPanel(name: StudioPanelName | null): void {
   studioActivePanel = name;
   for (const body of studioEl.querySelectorAll<HTMLElement>("[data-panel-body]")) {
@@ -478,6 +525,7 @@ function setStudioPanel(name: StudioPanelName | null): void {
   else if (name === "sync") renderStudioSyncPanel();
   else if (name === "mapdata") renderStudioLayersPanel();
   else if (name === "background" && (studioBgState.source !== "satellite" || app.satelliteLayerReady)) applyStudioBackground(studioBgState.source, studioBgState.opacity);
+  else if (name === "graphics") renderGraphicsPanel();
 }
 
 for (const btn of studioEl.querySelectorAll<HTMLButtonElement>(".studio-rail__btn[data-panel]")) {
@@ -2602,7 +2650,10 @@ export function polygonsOfPlaceGeometry(geom: Place["geometry"]): FootprintRings
 function derivedModelFor(id: string, name: string, levels: number | null | undefined, heightM: number | null | undefined, category?: string): BuildingModel {
   const floors = typeof levels === "number" && levels > 0 ? levels : 3;
   const h = typeof heightM === "number" && heightM > 0 ? heightM : floors * 3.2;
-  const model = createDefaultModel(id, name, { floors, heightM: h, floorHeightM: h / Math.max(1, floors) });
+  let model = createDefaultModel(id, name, { floors, heightM: h, floorHeightM: h / Math.max(1, floors) });
+  // Category/name-driven template (materials, roof form, openings) — measured
+  // height/floors are preserved by applyBuildingTemplate. Seat Out handled below.
+  if (id !== "uil-main-seat-out") model = applyBuildingTemplate(model, name, category);
   // Seat Out is an open-air seating canopy, not a building: render it as one
   // low flat-roofed platform over its single square footprint (no walls of
   // windows/doors, no tall extrusion).
@@ -2719,6 +2770,7 @@ async function ensureBuildingLayer(): Promise<BuildingModelMapLayer> {
       buildingLayer = new Ctor(BUILDING_LAYER_ID, app.CAMPUS_CENTER, (debug) => {
         (window as Window & { __UNILORIN_BUILDING_DEBUG__?: unknown }).__UNILORIN_BUILDING_DEBUG__ = debug;
       });
+      buildingLayer.setQualityProfile(getProfile(), getEffectiveSettings());
       return buildingLayer;
     })();
   }
@@ -2761,7 +2813,7 @@ export async function syncBuildingModels(force = false): Promise<void> {
     return;
   }
   layer.setForceFullDetail(true);
-  layer.setShadowsEnabled(app.resolveMapQuality() === "high");
+  layer.setQualityProfile(getProfile(), getEffectiveSettings());
   const byId = new Map<string, BuildingMapEntry>();
   for (const pl of app.places) {
     const polys = polygonsOfPlaceGeometry(pl.geometry);
@@ -2802,7 +2854,9 @@ export async function syncBuildingModels(force = false): Promise<void> {
       const area = typeof p.footprint_area_m2 === "number" ? p.footprint_area_m2 : geoPolygonAreaM2(polys[0] ?? []);
       const levels = typeof p.levels === "number" && p.levels > 0 ? p.levels : null;
       const heightM = levels ? levels * 3.2 : area >= 1200 ? 12 : area >= 500 ? 8 : area >= 150 ? 5.5 : 3.5;
-      byId.set(fid, { featureId: fid, polygons: polys, model: derivedModelFor(fid, "", levels, heightM, "building"), modelled: false });
+      const detName = typeof p.name === "string" ? p.name : typeof p.common_name === "string" ? p.common_name : "";
+      const detCat = typeof p.category === "string" && p.category ? p.category : "building";
+      byId.set(fid, { featureId: fid, polygons: polys, model: derivedModelFor(fid, detName, levels, heightM, detCat), modelled: false });
     }
   }
   let entries = [...byId.values()];
@@ -4242,7 +4296,8 @@ function ensureGeoSyncSystems(): GeographicSyncRegistry | undefined {
   try {
     const raw = localStorage.getItem(GEO_SYNC_KEY);
     if (raw) svc.restore(JSON.parse(raw) as Parameters<GeographicSyncRegistry["restore"]>[0]);
-  } catch { /* fresh sync state */ }
+  
+} catch { /* fresh sync state */ }
   const adapters: GeoSystemAdapter[] = [
     {
       id: "authoritative-store",
@@ -5059,6 +5114,7 @@ export function mergePublishedStudioOnLoad(): void {
 
 export function initStudio(ctx: ReturnType<typeof import("./application").buildStudioCtx>): void {
   app = ctx;
+  ensureGraphicsWiring();
 window.addEventListener("resize", () => { if (app.studioOpenFlag) syncStudioHeaderHeight(); });;
 app.map.on("move", updateStudioScalebar);;
 app.map.on("zoom", updateStudioScalebar);;

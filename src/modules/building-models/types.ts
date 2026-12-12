@@ -428,6 +428,8 @@ export interface HardwareCapabilities {
   webgl2?: boolean;
   /** Device pixel ratio */
   devicePixelRatio?: number;
+  /** Profile pre-selected by the caller (honoured by selectQualityProfile). */
+  detectedProfile?: QualityProfile;
 }
 
 /** Quality level settings that control rendering behaviour. */
