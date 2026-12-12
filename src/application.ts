@@ -2240,14 +2240,15 @@ export async function recenterSelectedPlacePoint(): Promise<void> {
   pl.properties.centroid_lng = target[0];
   pl.properties.centroid_lat = target[1];
   if (pl.geometry.type === "Point") pl.geometry = { type: "Point", coordinates: [...target] };
-  let persistedNote = "";
+  if (movedM >= 0.5) setBuildingOverride(pl.properties.id, { lng: target[0], lat: target[1] });
+  let persistedNote = movedM >= 0.5 ? " Saved on this device." : "";
   try { loadStudioDraft(); } catch { /* draft seeding is best-effort here */ }
   const sf = studioFeatures.find((x) => x.id === pl.properties.id);
   if (sf) {
     if (sf.geometry.type === "Point") sf.geometry = { type: "Point", coordinates: [...target] };
     sf.updated_at = new Date().toISOString();
     commitStudioChange();
-    persistedNote = " Updated in your Studio draft — publish it there to save it for everyone.";
+    if (movedM >= 0.5) persistedNote = " Saved on this device, and updated in your Studio draft.";
   }
   refreshPlacesSource();
   showLocationDetails(pl);
@@ -2345,9 +2346,12 @@ export function saveRepositionPlace(): void {
     pl.properties.centroid_lng = target[0];
     pl.properties.centroid_lat = target[1];
     if (pl.geometry.type === "Point") pl.geometry = { type: "Point", coordinates: [...target] };
+    // Persist on this device (same override store as name/photo) — a minor
+    // reposition sticks on reload without any Studio trip.
+    setBuildingOverride(pl.properties.id, { lng: target[0], lat: target[1] });
     parts.push(`moved ${fmtDistance(movedM)}`);
   }
-  let persistedNote = "";
+  let persistedNote = parts.length > 0 ? " Saved on this device." : "";
   try { loadStudioDraft(); } catch { /* best-effort */ }
   const sf = studioFeatures.find((x) => x.id === pl.properties.id);
   if (sf) {
@@ -2355,9 +2359,7 @@ export function saveRepositionPlace(): void {
     if (sf.geometry.type === "Point") sf.geometry = { type: "Point", coordinates: [...target] };
     sf.updated_at = new Date().toISOString();
     commitStudioChange();
-    persistedNote = " Updated in your Studio draft — publish it there to save it for everyone.";
-  } else if (nameChanged) {
-    persistedNote = " The name is saved on this device; publish in Map Studio to save the move for everyone.";
+    if (parts.length > 0) persistedNote = " Saved on this device, and updated in your Studio draft.";
   }
   cleanupMoveEditor();
   refreshPlacesSource();
@@ -2429,7 +2431,7 @@ export function renderLocationPhotoStrip(photos: string[]): void {
    localStorage and are applied everywhere (panel, search, labels, Studio
    draft), so buildings created later get the same section automatically. */
 export const BUILDING_OVERRIDES_KEY = "unilorin-building-overrides-v1";
-export type BuildingOverride = { name?: string; photo?: string; material?: string; updatedAt?: string };
+export type BuildingOverride = { name?: string; photo?: string; material?: string; lng?: number; lat?: number; updatedAt?: string };
 export let buildingOverrides: Record<string, BuildingOverride> = (() => {
   try {
     const raw = localStorage.getItem(BUILDING_OVERRIDES_KEY);
@@ -2457,8 +2459,12 @@ export function setBuildingOverride(id: string, patch: Partial<BuildingOverride>
   if (patch.name !== undefined) { if (patch.name) cur.name = patch.name; else delete cur.name; }
   if (patch.photo !== undefined) { if (patch.photo) cur.photo = patch.photo; else delete cur.photo; }
   if (patch.material !== undefined) { if (patch.material) cur.material = patch.material; else delete cur.material; }
+  if (patch.lng !== undefined && patch.lat !== undefined) {
+    if (Number.isFinite(patch.lng) && Number.isFinite(patch.lat)) { cur.lng = patch.lng; cur.lat = patch.lat; }
+    else { delete cur.lng; delete cur.lat; }
+  }
   cur.updatedAt = new Date().toISOString();
-  if (cur.name || cur.photo || cur.material) buildingOverrides[id] = cur;
+  if (cur.name || cur.photo || cur.material || cur.lng !== undefined) buildingOverrides[id] = cur;
   else delete buildingOverrides[id];
   return saveBuildingOverrides();
 }
@@ -2471,6 +2477,11 @@ export function applyBuildingEdits(id: string): void {
       realPlace.properties.photograph = ov.photo;
       realPlace.properties.photos = [ov.photo, ...(realPlace.properties.photos ?? []).filter((u) => u !== ov.photo)];
     }
+    if (ov.lng !== undefined && ov.lat !== undefined && Number.isFinite(ov.lng) && Number.isFinite(ov.lat)) {
+      realPlace.properties.centroid_lng = ov.lng;
+      realPlace.properties.centroid_lat = ov.lat;
+      if (realPlace.geometry.type === "Point") realPlace.geometry = { type: "Point", coordinates: [ov.lng, ov.lat] };
+    }
     realPlace.properties.render_color = buildingRenderColor(id, realPlace.properties.category, ov.material);
     realPlace.properties.render_material = ov.material;
     refreshPlacesSource();
@@ -2480,6 +2491,7 @@ export function applyBuildingEdits(id: string): void {
     const sf = studioFeatures.find((f) => f.id === id && f.kind === "building");
     if (sf) {
       if (ov?.name) sf.properties.name = ov.name;
+      if (ov?.lng !== undefined && ov?.lat !== undefined && Number.isFinite(ov.lng) && Number.isFinite(ov.lat) && sf.geometry.type === "Point") sf.geometry = { type: "Point", coordinates: [ov.lng, ov.lat] };
       if (ov?.photo) sf.properties.photo = ov.photo;
       else delete sf.properties.photo;
       sf.properties.render_color = buildingRenderColor(id, typeof sf.properties.category === "string" ? sf.properties.category : "building", ov?.material);
@@ -2724,6 +2736,11 @@ export function showLocationDetails(pl: Place): void {
   const ov = getBuildingOverride(p.id);
   if (ov?.name) p.common_name = ov.name;
   if (ov?.photo) { p.photograph = ov.photo; p.photo = ov.photo; }
+  if (ov?.lng !== undefined && ov?.lat !== undefined && Number.isFinite(ov.lng) && Number.isFinite(ov.lat)) {
+    p.centroid_lng = ov.lng;
+    p.centroid_lat = ov.lat;
+    if (pl.geometry.type === "Point") pl.geometry = { type: "Point", coordinates: [ov.lng, ov.lat] };
+  }
   const coords = pl.geometry.type === "Point" && Array.isArray(pl.geometry.coordinates)
     ? pl.geometry.coordinates as [number, number]
     : [p.centroid_lng, p.centroid_lat] as [number, number];
@@ -9213,8 +9230,17 @@ map.on("load", async () => {
     const data = await res.json();
     places = data.features as Place[];
     for (const f of places) {
-      const mat = getBuildingOverride(f.properties.id)?.material;
+      const ov = getBuildingOverride(f.properties.id);
+      const mat = ov?.material;
       f.properties.render_color = buildingRenderColor(f.properties.id, f.properties.category, mat);
+      // Device-local place edits (rename / reposition) apply on every load.
+      if (ov?.name) f.properties.common_name = ov.name;
+      if (ov?.photo) { f.properties.photograph = ov.photo; f.properties.photos = [ov.photo, ...(f.properties.photos ?? []).filter((u) => u !== ov.photo)]; }
+      if (ov?.lng !== undefined && ov?.lat !== undefined && Number.isFinite(ov.lng) && Number.isFinite(ov.lat)) {
+        f.properties.centroid_lng = ov.lng;
+        f.properties.centroid_lat = ov.lat;
+        if (f.geometry.type === "Point") f.geometry = { type: "Point", coordinates: [ov.lng, ov.lat] };
+      }
     }
     // Optional enrichment: public/place-details.json maps place id ->
     // { photograph?, description? } (real photos/descriptions added by the
