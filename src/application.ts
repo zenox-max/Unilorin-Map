@@ -475,6 +475,7 @@ const UI_ICONS = {
   chevronL: svgIcon('<path d="m14 6-6 6 6 6"/>', 16),
   chevronR: svgIcon('<path d="m10 6 6 6-6 6"/>', 16),
   alertSm: svgIcon('<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17.5h.01"/>', 16),
+  mic: svgIcon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 16),
 };
 
 const basemapControl = document.createElement("div");
@@ -850,6 +851,184 @@ syncThemeButton();
 document.body.appendChild(basemapControl);
 document.body.appendChild(settingsPanel);
 
+/* --- Voice search & voice typing (Hex, local) -------------------------------
+   Fast path: the local Hex bridge (tools/hex-bridge.mjs, loopback only)
+   drives the running Hex app's streaming dictation — stop answers in ~1s
+   because the model stays loaded. Fallback: record in the browser
+   (MediaRecorder) and send the audio to the bridge for `hex transcribe`
+   (works with Hex stopped, but reloads the model per call — ~a minute).
+   Audio never leaves the machine either way. Search/directions fields
+   replace their value with the transcript; other fields insert it at the
+   cursor. If the bridge is not running the button says so honestly. */
+const HEX_BRIDGE_URL = (((import.meta.env.VITE_HEX_BRIDGE_URL as string | undefined) ?? "http://127.0.0.1:8799")).replace(/\/$/, "");
+type VoiceTarget = HTMLInputElement | HTMLTextAreaElement;
+type VoiceSession =
+  | { mode: "file"; target: VoiceTarget; button: HTMLButtonElement; recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; finished: boolean }
+  | { mode: "dictation"; target: VoiceTarget; button: HTMLButtonElement };
+let voiceSession: VoiceSession | null = null;
+function hexBridgeHint(): string {
+  return `Hex voice bridge unavailable at ${HEX_BRIDGE_URL}. Start it on this PC with: npm run hex-bridge (see tools/hex-bridge.mjs).`;
+}
+async function transcribeWithHex(blob: Blob): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`${HEX_BRIDGE_URL}/transcribe`, { method: "POST", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
+  } catch {
+    throw new Error(hexBridgeHint());
+  }
+  const data = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+  if (!res.ok) throw new Error(data?.error || `Hex bridge failed (HTTP ${res.status}).`);
+  return (data?.text ?? "").trim();
+}
+function insertTranscript(target: VoiceTarget, text: string, replace: boolean): void {
+  if (!text) { toast("No speech detected — try again closer to the microphone."); return; }
+  if (replace) {
+    target.value = text;
+    target.setSelectionRange?.(text.length, text.length);
+  } else {
+    const start = target.selectionStart ?? target.value.length;
+    const end = target.selectionEnd ?? start;
+    target.value = target.value.slice(0, start) + text + target.value.slice(end);
+    const caret = start + text.length;
+    target.setSelectionRange?.(caret, caret);
+  }
+  target.dispatchEvent(new Event("input", { bubbles: true }));
+  target.dispatchEvent(new Event("change", { bubbles: true }));
+  target.focus();
+}
+function pickRecorderMime(): string | undefined {
+  if (typeof MediaRecorder === "undefined") return undefined;
+  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg"]) {
+    if (MediaRecorder.isTypeSupported(m)) return m;
+  }
+  return undefined;
+}
+function stopVoiceSession(transcribeIt: boolean): void {
+  const session = voiceSession;
+  if (!session) return;
+  voiceSession = null;
+  session.button.classList.remove("voice-btn--recording");
+  session.button.setAttribute("aria-label", "Voice input (Hex) — start recording");
+  session.button.title = "Voice input (Hex) — record, transcribe locally, insert text";
+  if (session.mode === "dictation") {
+    const { target, button } = session;
+    if (!transcribeIt) {
+      void fetch(`${HEX_BRIDGE_URL}/dictate/cancel`, { method: "POST" }).catch(() => { /* best effort */ });
+      return;
+    }
+    button.classList.add("voice-btn--busy");
+    button.title = "Transcribing with Hex…";
+    void (async () => {
+      try {
+        const res = await fetch(`${HEX_BRIDGE_URL}/dictate/stop`, { method: "POST" });
+        const data = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+        if (!res.ok) throw new Error(data?.error || `Hex dictation failed (HTTP ${res.status}).`);
+        insertTranscript(target, (data?.text ?? "").trim(), button.dataset.voiceReplace === "1");
+      } catch (err) {
+        toast(err instanceof Error ? err.message : "Voice transcription failed.");
+      } finally {
+        button.classList.remove("voice-btn--busy");
+        button.title = "Voice input (Hex) — record, transcribe locally, insert text";
+      }
+    })();
+    return;
+  }
+  const { recorder, stream, target, button } = session;
+  const finish = (): void => {
+    if (session.finished) return;
+    session.finished = true;
+    stream.getTracks().forEach((t) => t.stop());
+    if (!transcribeIt) return;
+    const blob = new Blob(session.chunks, { type: recorder.mimeType || "audio/webm" });
+    button.classList.add("voice-btn--busy");
+    void transcribeWithHex(blob)
+      .then((text) => insertTranscript(target, text, button.dataset.voiceReplace === "1"))
+      .catch((err) => toast(err instanceof Error ? err.message : "Voice transcription failed."))
+      .finally(() => button.classList.remove("voice-btn--busy"));
+  };
+  recorder.onstop = finish;
+  // If the recorder already stopped on its own (mic track ended), stop()
+  // would throw and onstop never fire — finalize directly instead.
+  try {
+    if (recorder.state === "inactive") finish();
+    else recorder.stop();
+  } catch { finish(); }
+}
+function toggleVoiceRecording(target: VoiceTarget, button: HTMLButtonElement): void {
+  if (voiceSession) {
+    if (voiceSession.button !== button) { toast("Finish the current recording first."); return; }
+    stopVoiceSession(true);
+    return;
+  }
+  // Fast path first: the running Hex app's own dictation (model already
+  // loaded, streaming transcription) — stop answers in ~1s. The bridge
+  // auto-starts Hex if needed. No browser mic is opened in this mode.
+  void (async () => {
+    let dictateOk = false;
+    try {
+      const res = await fetch(`${HEX_BRIDGE_URL}/dictate/start`, { method: "POST" });
+      dictateOk = res.ok;
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        console.info("[voice] dictation start unavailable, falling back to file transcription:", data?.error ?? `HTTP ${res.status}`);
+      }
+    } catch {
+      console.info("[voice] Hex bridge unreachable for dictation; falling back to file transcription.");
+    }
+    if (dictateOk) {
+      voiceSession = { mode: "dictation", target, button };
+      button.classList.add("voice-btn--recording");
+      button.setAttribute("aria-label", "Stop recording and transcribe (Hex)");
+      button.title = "Listening (Hex)… click to stop and transcribe";
+      toast("Listening via Hex — speak, then click the microphone again.");
+      return;
+    }
+    // Fallback: record in the browser and send the audio file to the bridge
+    // (works with Hex stopped, but each call reloads the model — slower).
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast(`Voice input unavailable: ${hexBridgeHint()} Also needs microphone + MediaRecorder support in this browser.`);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = pickRecorderMime();
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      voiceSession = { mode: "file", target, button, recorder, stream, chunks, finished: false };
+      // Mic track ending (device unplugged, permissions revoked, stream EOF)
+      // finalizes the recording instead of silently losing it.
+      stream.getAudioTracks().forEach((track) => {
+        track.addEventListener("ended", () => { if (voiceSession?.button === button) stopVoiceSession(true); });
+      });
+      button.classList.add("voice-btn--recording");
+      button.setAttribute("aria-label", "Stop recording and transcribe (Hex)");
+      button.title = "Listening… click to stop and transcribe with Hex (local)";
+      recorder.start();
+      toast("Listening — speak, then click the microphone again. Transcription runs locally via Hex.");
+    } catch {
+      toast("Microphone permission denied — allow mic access for this site to use voice input.");
+    }
+  })();
+}
+function makeVoiceButton(target: VoiceTarget, opts: { replace?: boolean; className?: string } = {}): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = opts.className ?? "voice-btn";
+  b.innerHTML = UI_ICONS.mic;
+  b.setAttribute("aria-label", "Voice input (Hex) — start recording");
+  b.title = "Voice input (Hex) — record, transcribe locally, insert text";
+  if (opts.replace) b.dataset.voiceReplace = "1";
+  b.addEventListener("click", (e) => { e.preventDefault(); toggleVoiceRecording(target, b); });
+  return b;
+}
+function withVoiceButton(target: VoiceTarget): HTMLDivElement {
+  const row = document.createElement("div");
+  row.className = "voice-field-row";
+  row.append(target, makeVoiceButton(target, { className: "voice-btn voice-btn--field" }));
+  return row;
+}
+
 const input = document.createElement("input");
 input.type = "text";
 input.placeholder = "Search UNILORIN… (e.g. Library, Hostel)";
@@ -878,7 +1057,8 @@ searchClear.addEventListener("click", () => {
   filterSearch("");
   input.focus();
 });
-searchField.append(searchFieldIcon, input, searchClear, searchKbd);
+const searchVoiceBtn = makeVoiceButton(input, { replace: true, className: "voice-btn voice-btn--search" });
+searchField.append(searchFieldIcon, input, searchVoiceBtn, searchClear, searchKbd);
 const list = document.createElement("ul");
 list.className = "search-results";
 list.id = "searchResults";
@@ -3149,7 +3329,7 @@ function openSuggestCorrection(props: PlaceProps): void {
     inputs.set(f.key, input);
     const wrap = document.createElement("div");
     wrap.className = "wizard-field";
-    wrap.append(label, input);
+    wrap.append(label, withVoiceButton(input));
     body.appendChild(wrap);
   }
   const reasonLabel = document.createElement("label");
@@ -3299,7 +3479,7 @@ function openAddPlaceWizard(existing?: CommunitySubmission): void {
     input.value = opts.value ?? "";
     input.setAttribute("aria-label", label);
     if (opts.multiline) (input as HTMLTextAreaElement).rows = 3;
-    wrap.append(lab, input);
+    wrap.append(lab, withVoiceButton(input));
     return { wrap, input };
   };
   const stepLabel = document.createElement("div");
@@ -5358,7 +5538,7 @@ function dirField(inputEl: HTMLInputElement, dotClass: string, placeholder: stri
   const dot = document.createElement("span");
   dot.className = `dir-field__dot ${dotClass}`;
   inputEl.placeholder = placeholder;
-  wrap.append(dot, inputEl);
+  wrap.append(dot, inputEl, makeVoiceButton(inputEl, { replace: true, className: "voice-btn voice-btn--field" }));
   return wrap;
 }
 const dirSwapBtn = document.createElement("button");
@@ -6044,13 +6224,10 @@ studioEl.innerHTML = `
       </select>
     </label>
     <span id="studioAuthArea" class="studio__auth"></span>
-    <button type="button" class="button button--secondary button--small" id="studioShortcutsBtn" title="Keyboard shortcuts">Shortcuts</button>
-    <button type="button" class="button button--secondary button--small" id="studioValidateBtn">Validate</button>
-    <button type="button" class="button button--secondary button--small" id="studioExportBtn">Export GeoJSON</button>
-    <button type="button" class="button button--secondary button--small" id="studioImportBtn">Import</button>
+    <button type="button" class="button button--secondary button--small" id="studioExportBtn" title="Download the draft as a GeoJSON file">Export GeoJSON</button>
+    <button type="button" class="button button--secondary button--small" id="studioImportBtn" title="Load a GeoJSON file into the draft">Import</button>
     <input type="file" id="studioImportInput" accept=".geojson,.json,application/geo+json" hidden>
-    <button type="button" class="button button--secondary button--small" id="studioRouterBtn" title="Download updated OSM extract + rebuild script for your local OSRM">Router rebuild pack</button>
-    <button type="button" class="button button--primary button--small" id="studioPublishBtn">Publish changes</button>
+    <button type="button" class="button button--primary button--small" id="studioPublishBtn" title="Review your changes + validation, then publish. Your draft autosaves as you edit — publishing only affects the live map.">Review &amp; publish</button>
   </header>
   <div class="studio__mapbar" role="toolbar" aria-label="Map editing controls">
     <button type="button" class="studio-mapbtn" id="studioSidebarToggle" aria-expanded="true" title="Show or hide the editing sidebar">
@@ -6068,7 +6245,7 @@ studioEl.innerHTML = `
     <div class="studio-mapcluster">
       <button type="button" class="tool-btn" id="studioUndoBtn" title="Undo (Ctrl+Z)">↶</button>
       <button type="button" class="tool-btn" id="studioRedoBtn" title="Redo (Ctrl+Shift+Z)">↷</button>
-      <button type="button" class="button button--primary button--small" id="studioSaveBtn" title="Review your changes and publish them (changeset)">Save<span id="studioChangeCount" class="studio-mapbadge" hidden>0</span></button>
+      <button type="button" class="button button--primary button--small" id="studioSaveBtn" title="Your draft autosaves as you edit. This reviews changes + validation, then publishes to the live map.">Review &amp; publish<span id="studioChangeCount" class="studio-mapbadge" hidden>0</span></button>
     </div>
   </div>
   <aside class="studio__left" id="studioSidePanel" aria-label="Editing sidebar">
@@ -6097,13 +6274,13 @@ studioEl.innerHTML = `
   <div class="studio__rail" role="toolbar" aria-label="Studio panels">
     <button type="button" class="studio-rail__btn" id="studioZoomInBtn" title="Zoom in" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-3.6-3.6"/></svg></button>
     <button type="button" class="studio-rail__btn" id="studioZoomOutBtn" title="Zoom out" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-3.6-3.6"/></svg></button>
-    <button type="button" class="studio-rail__btn" id="studioLocateBtn" title="Fly to campus centre" aria-label="Fly to campus centre"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    <button type="button" class="studio-rail__btn" id="studioLocateBtn" title="Centre on my location (falls back to campus centre)" aria-label="Centre on my location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     <div class="studio-rail__sep"></div>
     <button type="button" class="studio-rail__btn" data-panel="background" title="Background imagery" aria-label="Background imagery panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 4 3 3-2 3 3"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="mapdata" title="Map data & layers" aria-label="Map data panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="validation" title="Validation issues" aria-label="Validation panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M17.5 17.5h.01"/></svg><span class="studio-rail__badge" id="studioIssueBadge" hidden>0</span></button>
     <button type="button" class="studio-rail__btn" data-panel="history" title="Editing history, versions & audit" aria-label="History panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 8v4.5l3 1.8"/></svg></button>
-    <button type="button" class="studio-rail__btn" data-panel="sync" title="Synchronization status" aria-label="Synchronization panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.3 6.4"/><path d="M3 12A9 9 0 0 1 18.3 5.6"/><path d="M3 17v-5h5M21 7v5h-5"/></svg></button>
+    <button type="button" class="studio-rail__btn" data-panel="sync" title="Synchronization status" aria-label="Synchronization panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.3 6.4"/><path d="M3 12A9 9 0 0 1 18.3 5.6"/><path d="M3 17v-5h5M21 7v5h-5"/></svg><span class="studio-rail__badge" id="studioSyncBadge" hidden>0</span></button>
     <button type="button" class="studio-rail__btn" id="studioModel3dBtn" title="3D Building Modelling workspace (select a building first)" aria-label="3D building modelling workspace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="help" title="Help & shortcuts" aria-label="Help panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.4c-.8.3-1.3 1-1.3 1.9v.4"/><path d="M11.6 17.4h.01"/></svg></button>
   </div>
@@ -6136,7 +6313,10 @@ studioEl.innerHTML = `
       </section>
       <section data-panel-body="validation" hidden>
         <div class="studio__section-title">Validation</div>
-        <div id="studioValidation" class="studio__validation"><div class="studio__hint">No validation run yet. Connectivity is checked against other edited roads/paths (load OSM roads for network context).</div></div>
+        <div id="studioValidationSummary" class="studio__hint studio-validation-summary">Validation runs automatically when this panel opens and after every edit. Connectivity is checked against other edited roads/paths (load OSM roads for network context).</div>
+        <button type="button" class="button button--secondary button--small button--block studio-validation-rerun" id="studioValidationRerunBtn">Re-run validation</button>
+        <div id="studioValidation" class="studio__validation"><div class="studio__hint">Checking features…</div></div>
+        <div class="studio__hint">Click an issue to select and fly to its feature; use its Fix button where offered. Errors block publishing; warnings (e.g. disconnected endpoints) exclude that segment from routing until fixed.</div>
       </section>
       <section data-panel-body="history" hidden>
         <div class="studio__section-title">Editing history</div>
@@ -6162,7 +6342,7 @@ studioEl.innerHTML = `
         <div class="studio-help">
           <div class="studio-help__row"><kbd>1</kbd> Point · <kbd>2</kbd> Line · <kbd>3</kbd> Area · <kbd>V</kbd> Select (or Reverse a selected line) · <kbd>N</kbd> Place · <kbd>G</kbd> Building · <kbd>L</kbd> Road · <kbd>F</kbd> Footpath · <kbd>E</kbd> Edit vertices</div>
           <div class="studio-help__row"><kbd>S</kbd> Straighten line · <kbd>Q</kbd> Square area · <kbd>O</kbd> Circularize · <kbd>A</kbd> Continue road · <kbd>X</kbd> Split at vertex · <kbd>R</kbd> Rotate +15° (preview)</div>
-          <div class="studio-help__row"><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> Save draft · <kbd>Del</kbd> Remove vertex/feature · <kbd>?</kbd> This help</div>
+          <div class="studio-help__row"><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> Review &amp; publish (your draft autosaves as you edit — there is no separate Save step) · <kbd>Del</kbd> Remove vertex/feature · <kbd>?</kbd> This help</div>
           <div class="studio-help__row"><kbd>Enter</kbd> Finish drawing / apply preview · <kbd>Esc</kbd> Cancel preview or drawing · <kbd>,</kbd>/<kbd>.</kbd> Previous/next vertex · <kbd>Home</kbd>/<kbd>End</kbd> First/last vertex · Arrows nudge vertex (<kbd>Shift</kbd> = 10 m)</div>
           <div class="studio-help__row"><kbd>Shift</kbd>+click Add/remove features from the selection · right-click for the context menu · turn Freehand on and hold to trace roads/paths</div>
         </div>
@@ -6232,6 +6412,14 @@ function setStudioPanel(name: StudioPanelName | null): void {
   if (panel) panel.hidden = name === null;
   const title = studioEl.querySelector<HTMLElement>("#studioPanelTitle");
   if (title && name) title.textContent = STUDIO_PANEL_TITLES[name];
+  /* Every panel re-renders from live state when opened, so what the rail
+   * button promises (badge counts, layer list, versions, sync log…) is
+   * what the panel shows — never a stale placeholder from Studio entry. */
+  if (name === "validation") renderValidation();
+  else if (name === "history") { renderStudioHistory(); renderStudioVersions(); renderStudioAudit(); }
+  else if (name === "sync") renderStudioSyncPanel();
+  else if (name === "mapdata") renderStudioLayersPanel();
+  else if (name === "background" && (studioBgState.source !== "satellite" || satelliteLayerReady)) applyStudioBackground(studioBgState.source, studioBgState.opacity);
 }
 for (const btn of studioEl.querySelectorAll<HTMLButtonElement>(".studio-rail__btn[data-panel]")) {
   btn.addEventListener("click", () => {
@@ -6243,7 +6431,11 @@ studioEl.querySelector("#studioPanelClose")?.addEventListener("click", () => set
 studioEl.querySelector("#studioZoomInBtn")?.addEventListener("click", () => map.zoomIn());
 studioEl.querySelector("#studioZoomOutBtn")?.addEventListener("click", () => map.zoomOut());
 studioEl.querySelector("#studioLocateBtn")?.addEventListener("click", () => {
-  map.flyTo({ center: CAMPUS_CENTER, zoom: Math.max(map.getZoom(), 15.5), pitch: 0, duration: 700 });
+  requestUserLocation((coords) => {
+    const fellBack = coords[0] === CAMPUS_CENTER[0] && coords[1] === CAMPUS_CENTER[1];
+    map.flyTo({ center: coords, zoom: Math.max(map.getZoom(), fellBack ? 15.5 : 16), pitch: 0, duration: 700 });
+    if (!fellBack) toast("Centred on your location.");
+  });
 });
 /* Sidebar collapse — iD's "Inspect" toggle at the map's top-left. */
 const studioSidebarToggle = studioEl.querySelector<HTMLButtonElement>("#studioSidebarToggle");
@@ -6278,20 +6470,49 @@ function computeChangesetDiff(): { addedNames: string[]; updatedNames: string[];
     removedNames: prevSnap.filter((x) => !curIds.has(x.id)).map((x) => x.properties.name || x.id),
   };
 }
-function updateStudioChangeCounts(): void {
+/** Last validation result — the single source for the rail badge, the
+ *  status-bar issue count and the Validation panel, so they can never
+ *  disagree (badge showing a number while the panel says "never run"). */
+let cachedStudioValidation: StudioValidationMsg[] | null = null;
+function syncStudioIssueBadge(list: StudioValidationMsg[]): void {
+  const issueBadge = studioEl.querySelector<HTMLElement>("#studioIssueBadge");
+  const btn = studioEl.querySelector<HTMLButtonElement>('.studio-rail__btn[data-panel="validation"]');
+  const errs = list.filter((m) => m.level === "error").length;
+  const warns = list.length - errs;
+  if (issueBadge) { issueBadge.hidden = list.length === 0; issueBadge.textContent = String(list.length); }
+  if (btn) {
+    const label = list.length === 0
+      ? "Validation issues: none — open panel to re-check"
+      : `Validation issues: ${list.length} (${errs} error${errs === 1 ? "" : "s"}, ${warns} warning${warns === 1 ? "" : "s"}) — open panel`;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  }
+}
+function updateStudioChangeCounts(reuseIssues?: StudioValidationMsg[]): void {
   const diff = computeChangesetDiff();
   const n = diff.addedNames.length + diff.updatedNames.length + diff.removedNames.length;
   const badge = studioEl.querySelector<HTMLElement>("#studioChangeCount");
   if (badge) { badge.hidden = n === 0; badge.textContent = String(n); }
-  const issues = validateStudioFeatures();
-  const issueBadge = studioEl.querySelector<HTMLElement>("#studioIssueBadge");
-  if (issueBadge) { issueBadge.hidden = issues.length === 0; issueBadge.textContent = String(issues.length); }
+  const issues = reuseIssues ?? validateStudioFeatures();
+  cachedStudioValidation = issues;
+  syncStudioIssueBadge(issues);
   const counts = studioEl.querySelector<HTMLElement>("#studioStatusCounts");
   if (counts) {
-    const parts = [n === 0 ? "no changes" : `${n} change${n === 1 ? "" : "s"}`];
-    if (issues.length > 0) parts.push(`${issues.length} issue${issues.length === 1 ? "" : "s"}`);
-    counts.textContent = parts.join(" · ");
+    counts.replaceChildren();
+    counts.append(document.createTextNode(n === 0 ? "no changes" : `${n} change${n === 1 ? "" : "s"}`));
+    if (issues.length > 0) {
+      counts.append(document.createTextNode(" · "));
+      const issueBtn = document.createElement("button");
+      issueBtn.type = "button";
+      issueBtn.className = "studio-status-issues";
+      issueBtn.textContent = `${issues.length} issue${issues.length === 1 ? "" : "s"}`;
+      issueBtn.title = "Show validation issues";
+      issueBtn.setAttribute("aria-label", issueBtn.title);
+      issueBtn.addEventListener("click", () => { renderValidation(issues); setStudioPanel("validation"); });
+      counts.append(issueBtn);
+    }
   }
+  if (studioActivePanel === "validation") renderValidation(issues);
 }
 /* Scale bar (iD shows ground distance bottom-left). */
 function updateStudioScalebar(): void {
@@ -7211,9 +7432,7 @@ for (const radio of studioEl.querySelectorAll<HTMLInputElement>('input[name="stu
 studioEl.querySelector<HTMLInputElement>("#studioBgOpacity")?.addEventListener("input", (e) => {
   applyStudioBackground(studioBgState.source, Number((e.target as HTMLInputElement).value) / 100);
 });
-studioEl.querySelector<HTMLButtonElement>("#studioShortcutsBtn")?.addEventListener("click", () => {
-  setStudioPanel("help");
-});
+/* Shortcuts live in the rail's ? panel (and the ? key) — no header button. */
 function renderFeatureList(): void {
   const host = studioEl.querySelector<HTMLElement>("#studioFeatureList");
   if (!host) return;
@@ -7685,6 +7904,63 @@ function deleteVertexAt(f: StudioFeature, ref: StudioVertexRef): boolean {
 function sameRingPath(a: number[], b: number[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
+/** Check if moving vertex at `index` in `ring.path` to `newPt` would make the
+ *  ring self-intersecting. Excludes the two edges that share this vertex. */
+function wouldBeInvalidAfterMove(f: StudioFeature, ringPath: number[], index: number, newPt: [number, number]): boolean {
+  const ring = featureRings(f).find((r) => sameRingPath(r.path, ringPath));
+  if (!ring || ring.pts.length < 4) return false;
+  const isArea = f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon";
+  const modified = ring.pts.map((p, i) => (i === index ? newPt : p));
+  const n = modified.length;
+  const segCount = isArea ? n : n - 1;
+  const edge = (i: number): { a: [number, number]; b: [number, number]; ia: number; ib: number } => ({
+    a: modified[i],
+    b: modified[(i + 1) % n],
+    ia: i,
+    ib: (i + 1) % n,
+  });
+  for (let i = 0; i < segCount; i++) {
+    const e1 = edge(i);
+    // Skip edges that share the moved vertex (they move with it by construction)
+    if (e1.ia === index || e1.ib === index) continue;
+    for (let j = i + 1; j < segCount; j++) {
+      const e2 = edge(j);
+      if (e2.ia === index || e2.ib === index) continue;
+      if (e1.ia === e2.ia || e1.ia === e2.ib || e1.ib === e2.ia || e1.ib === e2.ib) continue;
+      if (segmentsProperlyIntersect(e1.a, e1.b, e2.a, e2.b)) return true;
+    }
+  }
+  return false;
+}
+/** Attempt to auto-fix a self-intersecting ring after a vertex drag.
+ *  Returns a corrected point, or null if fix is not possible.
+ *  Strategy: try the snapped point, then a midpoint toward the original position,
+ *  then the original position (gives up). */
+function autoFixIntersection(f: StudioFeature, ringPath: number[], index: number, snappedPt: [number, number]): [number, number] | null {
+  // Get the original vertex position from the feature's rings
+  const ring = featureRings(f).find((r) => sameRingPath(r.path, ringPath));
+  if (!ring) return null;
+  const originalIdx = ring.path.indexOf(index);
+  if (originalIdx === -1) return null;
+  const originalPt = ring.pts[originalIdx];
+  // Try 1: snapped point
+  if (!wouldBeInvalidAfterMove(f, ring.path, index, snappedPt)) return snappedPt;
+  // Try 2: midpoint between original and snapped (50% toward snapped)
+  const midPt: [number, number] = [
+    (originalPt[0] + snappedPt[0]) / 2,
+    (originalPt[1] + snappedPt[1]) / 2,
+  ];
+  if (!wouldBeInvalidAfterMove(f, ring.path, index, midPt)) return midPt;
+  // Try 3: quarter-way toward snapped (closer to original)
+  const quarterPt: [number, number] = [
+    (3 * originalPt[0] + snappedPt[0]) / 4,
+    (3 * originalPt[1] + snappedPt[1]) / 4,
+  ];
+  if (!wouldBeInvalidAfterMove(f, ring.path, index, quarterPt)) return quarterPt;
+  // Give up
+  return null;
+}
+export { autoFixIntersection };
 function deleteSelectedVertex(): void {
   const f = studioFeatures.find((x) => x.id === selectedVertex?.featureId);
   if (!f || !selectedVertex) return;
@@ -7722,7 +7998,12 @@ function renderVertexMarkers(): void {
       marker.on("dragstart", () => { pushUndoSnapshot("Move vertex"); vertexDragActive = true; suppressStudioMapClickUntil = Date.now() + 800; });
       marker.on("drag", () => {
         const ll = marker.getLngLat();
-        setVertexPoint(f, { featureId: f.id, ringPath: ring.path, index: idx }, [ll.lng, ll.lat]);
+        const snappedPt: [number, number] = [ll.lng, ll.lat];
+        // Attempt auto-fix: if the dragged position would make the ring self-intersecting,
+        // try to resolve it before committing the new position.
+        const fixedPt = autoFixIntersection(f, ring.path, idx, snappedPt);
+        const finalPt = fixedPt ?? snappedPt;
+        setVertexPoint(f, { featureId: f.id, ringPath: ring.path, index: idx }, finalPt);
         f.updated_at = new Date().toISOString();
         refreshStudioLayers();
       });
@@ -8605,7 +8886,20 @@ function closeBuildingEditor(): void {
   if (workspace) workspace.hidden = true;
   syncBuildingModels(true);
 }
-studioEl.querySelector<HTMLButtonElement>("#studioModel3dBtn")?.addEventListener("click", openBuildingEditor);
+studioEl.querySelector<HTMLButtonElement>("#studioModel3dBtn")?.addEventListener("click", () => {
+  const current = primaryStudioFeature();
+  if (!current || current.kind !== "building" || footprintPolygonsOf(current).length === 0) {
+    const fallback = studioFeatures.find((x) => x.kind === "building" && footprintPolygonsOf(x).length > 0);
+    if (!fallback) {
+      toast("No building footprint to model yet — drawing one with the Building tool first.");
+      setStudioTool("building");
+      return;
+    }
+    selectStudioFeature(fallback.id, true);
+    toast(`Selected "${fallback.properties.name || fallback.id}" — opening the 3D editor.`);
+  }
+  void openBuildingEditor();
+});
 function buildBuildingModelSection(host: HTMLElement, f: StudioFeature, ro: boolean): void {
   const sec = studioSection("model3d", "3D Building Model", false);
   const model = buildingModelStore.get(f.id);
@@ -8776,7 +9070,7 @@ document.addEventListener("keydown", (e) => {
   const ctrl = e.ctrlKey || e.metaKey;
   if (ctrl && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); undoStudio(); return; }
   if (ctrl && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) { e.preventDefault(); redoStudio(); return; }
-  if (ctrl && e.key.toLowerCase() === "s") { e.preventDefault(); persistStudioDraft(); toast("Draft saved."); return; }
+  if (ctrl && e.key.toLowerCase() === "s") { e.preventDefault(); persistStudioDraft(); publishStudio(); return; } // draft already autosaves; Ctrl+S = Review & publish
   if (e.key === "Enter") {
     if (studioPreview) { e.preventDefault(); applyStudioPreview(); return; }
     if (studioTool === "building" || studioTool === "road" || studioTool === "path" || studioTool === "hole") { finishDraft(); return; }
@@ -9786,13 +10080,25 @@ function validateStudioFeatures(): StudioValidationMsg[] {
 function renderValidation(msgs?: StudioValidationMsg[]): void {
   const host = studioEl.querySelector<HTMLElement>("#studioValidation");
   if (!host) return;
-  const list = msgs ?? validateStudioFeatures();
+  const list = msgs ?? cachedStudioValidation ?? validateStudioFeatures();
+  cachedStudioValidation = list;
+  syncStudioIssueBadge(list);
+  const errs = list.filter((m) => m.level === "error").length;
+  const checkedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const summary = studioEl.querySelector<HTMLElement>("#studioValidationSummary");
+  if (summary) {
+    summary.textContent = list.length === 0
+      ? `Checked ${studioFeatures.length} features at ${checkedAt} — no issues. Connectivity is checked against other edited roads/paths (load OSM roads for network context).`
+      : `${list.length} issue${list.length === 1 ? "" : "s"} (${errs} error${errs === 1 ? "" : "s"}, ${list.length - errs} warning${list.length - errs === 1 ? "" : "s"}) · ${studioFeatures.length} features checked at ${checkedAt}. Errors first; click an issue to fly to its feature.`;
+  }
+  /* Errors first so what blocks publishing is never buried under warnings. */
+  const sorted = [...list].sort((a, b) => (a.level === "error" ? 0 : 1) - (b.level === "error" ? 0 : 1));
   host.replaceChildren();
-  if (list.length === 0) {
-    host.innerHTML = `<div class="studio__hint studio__ok">No issues found. Geometry, attributes and connectivity look publishable.</div>`;
+  if (sorted.length === 0) {
+    host.innerHTML = `<div class="studio__hint studio__ok">No issues found. Geometry, attributes and connectivity look publishable. Checked at ${checkedAt}.</div>`;
     return;
   }
-  for (const m of list) {
+  for (const m of sorted) {
     const row = document.createElement("div");
     row.className = `validation-row validation-row--${m.level}`;
     const main = document.createElement("button");
@@ -9819,13 +10125,19 @@ function renderValidation(msgs?: StudioValidationMsg[]): void {
     host.appendChild(row);
   }
 }
-studioEl.querySelector<HTMLButtonElement>("#studioValidateBtn")?.addEventListener("click", () => {
+function runStudioValidationChecks(): StudioValidationMsg[] {
   const msgs = validateStudioFeatures();
   renderValidation(msgs);
-  setStudioPanel("validation");
-  updateStudioChangeCounts();
+  updateStudioChangeCounts(msgs);
+  return msgs;
+}
+/* Validation has no separate header button any more: it runs automatically
+ * when the ⚠ rail panel opens, after every edit (badge/panel stay in sync),
+ * inside Review & publish, and on demand via this panel button. */
+studioEl.querySelector<HTMLButtonElement>("#studioValidationRerunBtn")?.addEventListener("click", () => {
+  const msgs = runStudioValidationChecks();
   const errs = msgs.filter((m) => m.level === "error").length;
-  toast(errs ? `${errs} validation error(s) — fix before publishing.` : `Validation passed (${msgs.length} warning(s)).`);
+  toast(msgs.length === 0 ? "Validation passed — no issues." : errs ? `${errs} validation error(s), ${msgs.length - errs} warning(s) — see the list.` : `Validation: ${msgs.length} warning(s) — see the list.`);
 });
 function studioFeatureToPlace(f: StudioFeature): Place {
   const c = geometryCentroid(f.geometry);
@@ -10158,12 +10470,7 @@ async function runStudioPublishPipeline(): Promise<void> {
     renderFeatureList();
     renderValidation(msgs);
     setStudioPanel("validation");
-    showModal({
-      title: "Fix validation errors first",
-      icon: "warn",
-      body: `${errors.length + schemaErrors.size} validation problem(s) must be fixed before publishing. Affected features are marked Failed in the Synchronization panel.`,
-      actions: [{ label: "Review validation", kind: "primary" }],
-    });
+    toast(`${errors.length + schemaErrors.size} validation problem(s) — nothing was published. Fix them in the Validation panel and try Review & publish again.`);
     return;
   }
   pushStudioVersion("Before publish");
@@ -10248,6 +10555,15 @@ function renderStudioSyncPanel(): void {
     return;
   }
   const sum = svc.summary();
+  const syncBadge = host.querySelector<HTMLElement>("#studioSyncBadge") ?? studioEl.querySelector<HTMLElement>("#studioSyncBadge");
+  const syncBtn = studioEl.querySelector<HTMLButtonElement>('.studio-rail__btn[data-panel="sync"]');
+  const syncProblems = sum.failedIds.length + sum.needsReviewIds.length;
+  if (syncBadge) { syncBadge.hidden = syncProblems === 0; syncBadge.textContent = String(syncProblems); }
+  if (syncBtn) {
+    const label = syncProblems === 0 ? "Synchronization status: all synced — open panel" : `Synchronization: ${sum.failedIds.length} failed, ${sum.needsReviewIds.length} needs review — open panel`;
+    syncBtn.title = label;
+    syncBtn.setAttribute("aria-label", label);
+  }
   if (summaryEl) {
     summaryEl.textContent = `${loadPublishedSnapshot().length} published · ${sum.byStatus.synchronized} synchronized · ${sum.byStatus["needs-review"]} needs review · ${sum.byStatus.failed} failed · routing graph: ${sum.routing.routableFoot} routable foot segment(s) of ${sum.routing.segments} registered${sum.routerRebuildNeeded ? " · OSRM rebuild needed" : ""}`;
   }
@@ -10270,31 +10586,51 @@ studioEl.querySelector<HTMLButtonElement>("#studioSyncPackBtn")?.addEventListene
 });
 ensureGeoSyncSystems();
 
+/* The one publish path: edit (draft autosaves itself) → Review & publish
+ * (this single check of changes + validation) → Publish. No separate
+ * Validate step, no Save-vs-Publish choice, no stacked modals. */
 function publishStudio(): void {
   if (studioRole === "viewer") { toast("Viewer role cannot publish. Switch to Editor/Reviewer/Administrator."); return; }
-  const msgs = validateStudioFeatures();
+  const msgs = runStudioValidationChecks();
   const errors = msgs.filter((m) => m.level === "error");
   const warnings = msgs.filter((m) => m.level === "warning");
+  const diff = computeChangesetDiff();
+  const changeCount = diff.addedNames.length + diff.updatedNames.length + diff.removedNames.length;
+  if (!appSettings.studioPublishConfirm) {
+    if (errors.length > 0) { setStudioPanel("validation"); toast(`${errors.length} validation error(s) — fix them first; nothing was published.`); return; }
+    void runStudioPublishPipeline();
+    return;
+  }
+  const fmtNames = (names: string[]): string => (names.length ? `: ${names.slice(0, 4).join(", ")}${names.length > 4 ? ` and ${names.length - 4} more` : ""}` : "");
+  const changesText = changeCount === 0
+    ? "No unpublished changes — your draft already matches the live map."
+    : `Changes vs the published dataset: +${diff.addedNames.length} new${fmtNames(diff.addedNames)}, ~${diff.updatedNames.length} updated${fmtNames(diff.updatedNames)}, −${diff.removedNames.length} removed${fmtNames(diff.removedNames)}.`;
+  const validationText = errors.length > 0
+    ? `Validation: ${errors.length} error(s) must be fixed before publishing:\n\n${errors.slice(0, 5).map((m) => "• " + m.text).join("\n")}${errors.length > 5 ? `\n• …and ${errors.length - 5} more in the Validation panel` : ""}`
+    : warnings.length > 0
+      ? `Validation: ✓ no errors · ${warnings.length} warning(s). Disconnected segments publish to the map but stay out of routing until connected (full list in the Validation panel — ⚠ button on the right).`
+      : "Validation: ✓ no issues.";
   if (errors.length > 0) {
-    renderValidation(msgs);
-    setStudioPanel("validation");
     showModal({
-      title: "Fix validation errors first",
+      title: "Review & publish",
       icon: "warn",
-      body: `${errors.length} error(s) must be fixed before publishing:\n\n${errors.slice(0, 5).map((m) => "• " + m.text).join("\n")}`,
-      actions: [{ label: "Review validation", kind: "primary" }],
+      body: `${changesText}\n\n${validationText}\n\nNothing will be published until the errors are fixed.`,
+      actions: [{ label: "Fix validation errors", kind: "primary", onClick: () => setStudioPanel("validation") }],
     });
     return;
   }
-  const counts = (["place", "building", "road", "path"] as StudioKind[]).map((k) => `${studioFeatures.filter((f) => f.kind === k).length} ${KIND_LABELS[k].toLowerCase()}`).join(" · ");
-  const diff = computeChangesetDiff();
-  const fmtNames = (names: string[]): string => (names.length ? `: ${names.slice(0, 4).join(", ")}${names.length > 4 ? ` and ${names.length - 4} more` : ""}` : "");
-  const diffText = `\n\nChanges vs the published dataset: +${diff.addedNames.length} new${fmtNames(diff.addedNames)}, ~${diff.updatedNames.length} updated${fmtNames(diff.updatedNames)}, −${diff.removedNames.length} removed${fmtNames(diff.removedNames)}.`;
-  if (!appSettings.studioPublishConfirm) { void runStudioPublishPipeline(); return; }
+  if (changeCount === 0) {
+    showModal({
+      title: "Review & publish",
+      body: `${changesText}\n\n${validationText}`,
+      actions: [{ label: "Done", kind: "primary" }],
+    });
+    return;
+  }
   showModal({
-    title: "Publish to UNILORIN Maps?",
-    body: `This runs the automatic registration pipeline for the current Studio dataset (${counts}): each changed feature is validated, stored in the authoritative dataset by its stable ID, then synchronized to the systems its category depends on — map layers, global search, 3D buildings and the validated routing graph (plus the backend when signed in). Deleted features are removed everywhere; unchanged features are skipped.${diffText}${warnings.length ? `\n\n${warnings.length} connectivity/duplicate warning(s) — disconnected segments will show on the map but are excluded from routing (marked Needs review) until connected.` : ""}\n\nPer-feature status and a sync log appear in the Synchronization panel. A version snapshot is saved first so you can roll back.`,
-    actions: [{ label: "Publish", onClick: () => { void runStudioPublishPipeline(); } }],
+    title: "Review & publish",
+    body: `${changesText}\n\n${validationText}\n\nPublishing updates the live map, search and routing for the changed features only; unchanged features are skipped and deleted features are removed everywhere. A rollback snapshot is saved first (History panel). Your edits are already autosaved as a draft either way.`,
+    actions: [{ label: "Publish", kind: "primary", onClick: () => { void runStudioPublishPipeline(); } }],
   });
 }
 studioPublishBtn?.addEventListener("click", publishStudio);
@@ -10998,6 +11334,20 @@ function renderScAccount(host: HTMLElement): void {
   pwNote.className = "sc-history";
   pwNote.textContent = "Not available in-app yet — password changes and profile-photo management are not exposed by the backend. Administrator passwords are rotated by the project owner with server/scripts/create-admin.js.";
   host.appendChild(scRow("Password & authentication", "Password and authentication options.", pwNote));
+  const hexNote = document.createElement("div");
+  hexNote.className = "sc-history";
+  hexNote.textContent = `Voice search & typing transcribe locally via Hex at ${HEX_BRIDGE_URL}. Start the bridge on this PC with "npm run hex-bridge" (tools/hex-bridge.mjs); audio never leaves this machine. Keep the Hex app listening for fast (~1s) dictation — otherwise the slower file-transcription fallback is used.`;
+  const hexCheck = scButton("Check Hex bridge", "Check bridge", "secondary", () => {
+    void fetch(`${HEX_BRIDGE_URL}/health`)
+      .then(async (r) => {
+        const j = (await r.json().catch(() => null)) as { ok?: boolean; version?: string; error?: string } | null;
+        toast(r.ok && j?.ok ? `Hex bridge connected (hex ${j.version ?? "?"}) — voice buttons are ready.` : `Hex bridge problem: ${j?.error ?? `HTTP ${r.status}`}`);
+      })
+      .catch(() => toast(hexBridgeHint()));
+  });
+  const hexWrap = document.createElement("div");
+  hexWrap.append(hexNote, hexCheck);
+  host.appendChild(scRow("Voice input (Hex)", "Voice search and voice typing, transcribed locally on this PC.", hexWrap));
 }
 function renderScNotifications(host: HTMLElement): void {
   host.appendChild(scHead("Notifications", "Device-level notification preferences. UNILORIN Maps has no push service — these stored preferences control in-app announcements and contribution prompts on this device."));
@@ -11283,7 +11633,7 @@ function renderScStudio(host: HTMLElement): void {
   host.appendChild(scSelectRow("Coordinate precision", "Decimal places for coordinates in the status bar.", [
     { value: "4", label: "4 (~11 m)" }, { value: "5", label: "5 (~1 m)" }, { value: "6", label: "6 (~0.1 m)" }, { value: "7", label: "7 (~0.01 m)" },
   ], () => String(Math.max(4, Math.min(7, appSettings.studioCoordPrecision))), (v) => updateSetting("studioCoordPrecision", Number(v))));
-  host.appendChild(scToggleRow("Publishing confirmation", "Ask before publishing Studio changes to the app.", () => appSettings.studioPublishConfirm, (v) => updateSetting("studioPublishConfirm", v)));
+  host.appendChild(scToggleRow("Review before publishing", "Show the Review & publish check (changes + validation) before publishing Studio changes to the app. Off = publish immediately, validation errors still block.", () => appSettings.studioPublishConfirm, (v) => updateSetting("studioPublishConfirm", v)));
   host.appendChild(scSelectRow("Editor density", "Spacing of Studio panels.", [
     { value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" },
   ], () => appSettings.studioDensity, (v) => updateSetting("studioDensity", v)));

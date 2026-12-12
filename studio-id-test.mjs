@@ -6,12 +6,28 @@ const log = (name, ok, detail = "") => { results.push(ok); console.log(`${ok ? "
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
+await page.route("**/api/auth/me", (r) => r.fulfill({
+  status: 200, contentType: "application/json",
+  body: JSON.stringify({
+    user: { id: 1, email: "test@example.com", role: "editor" },
+    experience: "user",
+    permissions: ["map.view", "map.navigate", "places.view", "places.create", "places.suggest", "reviews.create", "ratings.create", "media.upload", "profile.view", "mapstudio.access", "geometry.edit", "roads.manage", "buildings.manage", "studio.publish"],
+  }),
+}));
+
+await page.route("**/api/studio/features/bulk", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) }));
 page.on("pageerror", (e) => console.log("PAGEERROR:", e.message.slice(0, 160)));
 await page.goto(BASE, { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
 await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("unilorin")) localStorage.removeItem(k); });
+await page.evaluate(() => {
+  localStorage.setItem("unilorin-studio-token-v1", "test-token");
+  localStorage.setItem("ilorin-studio-user-v1".replace("ilorin", "unilorin"), JSON.stringify({ id: 1, email: "test@example.com", role: "editor" }));
+});
+
 await page.reload({ timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
+await page.waitForFunction(() => { const s = document.querySelector("#splash"); if (!s) return true; const cs = getComputedStyle(s); return cs.opacity === "0" || cs.visibility === "hidden" || cs.display === "none" || cs.pointerEvents === "none"; }, { timeout: 30000 }).catch(() => {});
 const wait = (ms) => page.waitForTimeout(ms);
 const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem("unilorin-studio-draft-v1") || "[]"));
 const byName = (feats, name) => feats.find((f) => f.properties?.name === name);
@@ -40,7 +56,11 @@ await page.evaluate(async () => {
 });
 
 // 1. Open Studio
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await page.evaluate(() => {
+  const btns = [...document.querySelectorAll('.sidebar-link[data-view="studio"]')];
+  const vis = btns.find((b) => b.offsetParent !== null) ?? btns[0];
+  vis?.click();
+});
 await wait(2000);
 const t1 = await page.locator(".studio").isVisible() && (await page.locator("#studioZoom").textContent().catch(() => "")).includes("Zoom");
 log("1 studio opens (status bar shows zoom)", t1, "");
@@ -84,6 +104,9 @@ const afterUndo = await roadCoords();
 await page.keyboard.press("Control+y");
 await wait(700);
 const afterRedo = await roadCoords();
+// History re-renders when its rail panel opens — open it, then read (no fixed-sleep race on stale placeholder).
+await page.locator('.studio-rail__btn[data-panel="history"]').click();
+await wait(400);
 const histText = (await page.locator("#studioHistory").textContent().catch(() => "")) || "";
 log("3 vertex move/add/delete + undo/redo + history", moved && addedOk && removedOk && afterUndo.length === afterDel.length + 1 && afterRedo.length === afterDel.length && /vertex/i.test(histText), `moved=${moved} added=${addedOk} removed=${removedOk} undo=${afterUndo.length} redo=${afterRedo.length} hist="${histText.replace(/\s+/g, " ").slice(0, 80)}"`);
 
@@ -133,7 +156,7 @@ const pathsAfter = (await draft()).filter((f) => f.kind === "path").length;
 log("6 draw new footpath", pathsAfter === pathsBefore + 1, `paths ${pathsBefore}→${pathsAfter}`);
 
 // 7. Validation: disconnected endpoint row selects feature; Snap fix connects it; unclosed ring fix closes it
-await page.locator("#studioValidateBtn").click();
+await page.locator('.studio-rail__btn[data-panel="validation"]').click();
 await wait(1100);
 const valText = (await page.locator("#studioValidation").textContent().catch(() => "")) || "";
 await page.locator(".validation-row__main", { hasText: "Disconnected Link" }).first().click().catch(() => {});
@@ -149,7 +172,7 @@ await page.evaluate(() => {
 await wait(900);
 const discAfter = byName(await draft(), "Disconnected Link")?.geometry?.coordinates?.[0];
 const t7b = !!discBefore && !!discAfter && (discBefore[0] !== discAfter[0] || discBefore[1] !== discAfter[1]);
-await page.locator("#studioValidateBtn").click();
+await page.locator("#studioValidationRerunBtn").click();
 await wait(900);
 await page.locator(".validation-row__fix", { hasText: "Close ring" }).first().click();
 await wait(900);
@@ -230,7 +253,7 @@ const buildingsHidden = () => page.evaluate(() => {
   return m.queryRenderedFeatures({ layers: ["studio-poly-fill"] }).length;
 });
 await page.evaluate(() => window.__UNILORIN_MAP__?.flyTo({ center: [4.672456, 8.483268], zoom: 18, pitch: 0, duration: 1200 }));
-await wait(1800);
+await wait(4000);
 await page.locator('.studio-rail__btn[data-panel="mapdata"]').click();
 await wait(500);
 const mapDataOpen = await page.locator("#studioPanel").isVisible() && (await page.locator("#studioPanelTitle").textContent()) === "Map Data";
@@ -254,7 +277,14 @@ await wait(1000);
 const modalText13 = (await page.locator(".modal-card").textContent().catch(() => "")) || "";
 const t13a = /Changes vs the published dataset/.test(modalText13);
 await page.locator(".modal-card").getByRole("button", { name: "Publish", exact: true }).click();
-await wait(4000);
+// Poll for the sync pipeline to finish instead of a fixed sleep (the pipeline is async and load-dependent).
+await page.waitForFunction(() => {
+  const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
+  const feats = JSON.parse(localStorage.getItem("unilorin-studio-draft-v1") || "[]");
+  const hall = feats.find((f) => f.properties?.name === "Acceptance New Hall");
+  const rec = hall ? svc?.getRecord(hall.id) : undefined;
+  return rec?.status === "synchronized";
+}, null, { timeout: 30000 }).catch(() => {});
 const rec13 = await page.evaluate(() => {
   const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
   const feats = JSON.parse(localStorage.getItem("unilorin-studio-draft-v1") || "[]");
@@ -292,7 +322,11 @@ log("15 restart persistence (draft + published search)", t15a && t15b, `draftHal
 await page.screenshot({ path: OUT + "studio-id-final.png" });
 
 // 16. iD-style chrome: map bar, rail panels, live search, sidebar toggle, type browser, change badge
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await page.evaluate(() => {
+  const btns = [...document.querySelectorAll('.sidebar-link[data-view="studio"]')];
+  const vis = btns.find((b) => b.offsetParent !== null) ?? btns[0];
+  vis?.click();
+});
 await wait(2500);
 const t16a = await page.locator("#studioPanel").isVisible() && (await page.locator("#studioPanelTitle").textContent().catch(() => "")) === "Background";
 const scale16 = (await page.locator("#studioScaleLabel").textContent().catch(() => "")) || "";

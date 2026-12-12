@@ -9,12 +9,32 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("PAGEERROR:", e.message.slice(0, 160)));
+// Mock auth (same pattern as studio-id-test): with a backend URL configured, Studio requires a session.
+await page.route("**/api/auth/me", (r) => r.fulfill({
+  status: 200, contentType: "application/json",
+  body: JSON.stringify({
+    user: { id: 1, email: "test@example.com", role: "editor" },
+    experience: "user",
+    permissions: ["map.view", "map.navigate", "places.view", "places.create", "places.suggest", "reviews.create", "ratings.create", "media.upload", "profile.view", "mapstudio.access", "geometry.edit", "roads.manage", "buildings.manage", "studio.publish"],
+  }),
+}));
+// Mock the Studio backend too: with a backend URL configured, the geo-sync backend adapter would call it with the fake test token (401 → failed).
+await page.route("**/api/studio/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
 await page.goto(BASE, { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
 await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("unilorin")) localStorage.removeItem(k); });
+await page.evaluate(() => {
+  localStorage.setItem("unilorin-studio-token-v1", "test-token");
+  localStorage.setItem("unilorin-studio-user-v1", JSON.stringify({ id: 1, email: "test@example.com", role: "editor" }));
+});
 await page.reload({ timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
 const wait = (ms) => page.waitForTimeout(ms);
+// Two sidebar instances (admin/user nav) match the studio link — click the visible one.
+const openStudio = () => page.evaluate(() => {
+  const btns = [...document.querySelectorAll('.sidebar-link[data-view="studio"]')];
+  (btns.find((b) => b.offsetParent !== null) ?? btns[0])?.click();
+});
 
 // Seed a Studio draft exactly as the editor would produce it (stable IDs,
 // confirmed category metadata) — a road between two real places + a building.
@@ -61,9 +81,16 @@ const geoState = () => page.evaluate((ids) => {
     systems: svc.systemIds(),
   };
 }, { building: BUILDING_ID, path: PATH_ID });
+// Poll until the async publish pipeline reaches the expected state (fixed sleeps raced it under load).
+const waitForSync = (buildingStatus) => page.waitForFunction(({ bId, pId, want }) => {
+  const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
+  const b = svc?.getRecord(bId);
+  const p = svc?.getRecord(pId);
+  return svc && b?.status === want && p?.status === "synchronized" && svc.routingGraph.reportFor(pId)?.routableFoot === true;
+}, { bId: BUILDING_ID, pId: PATH_ID, want: buildingStatus }, { timeout: 30000 }).catch(() => {});
 
 // 1. Open Studio: seeded draft loads, both features listed (no manual registration anywhere)
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await openStudio();
 await wait(1800);
 const listText1 = (await page.locator("#studioFeatureList").textContent().catch(() => "")) || "";
 log("1 studio opens seeded draft features", /Sync Test Hall/.test(listText1) && /Sync Test Walkway/.test(listText1), "");
@@ -88,7 +115,7 @@ log("2 category suggestion applied (Hospital → health)", t2a && t2b, `suggesti
 await page.locator("#studioPublishBtn").click();
 await wait(900);
 await page.locator(".modal-card").getByRole("button", { name: "Publish", exact: true }).click();
-await wait(3500);
+await waitForSync("synchronized");
 const st3 = await geoState();
 const bSys = (st3?.building?.systems ?? []).map((s) => s.system);
 const t3 = !!st3
@@ -146,12 +173,15 @@ await page.evaluate(() => {
 });
 await page.reload({ timeout: 60000 }).catch(() => {});
 await wait(6500);
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await openStudio();
 await wait(1500);
 await page.locator("#studioPublishBtn").click();
 await wait(900);
 await page.locator(".modal-card").getByRole("button", { name: "Publish", exact: true }).click();
-await wait(3500);
+await page.waitForFunction(({ bId, pId }) => {
+  const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
+  return svc && !svc.getRecord(bId) && svc.routingGraph.reportFor(pId)?.routableFoot === true;
+}, { bId: BUILDING_ID, pId: PATH_ID }, { timeout: 30000 }).catch(() => {});
 const st7 = await geoState();
 const t7a = st7?.building === null && st7?.pathReport?.routableFoot === true;
 await page.locator("#studioExitBtn").click();

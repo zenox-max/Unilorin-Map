@@ -7,12 +7,31 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("PAGEERROR:", e.message.slice(0, 160)));
+// Mock auth + Studio backend (same pattern as studio-id-test): with a backend URL configured, Studio requires a session and the backend sync adapter would 401 on a fake token.
+await page.route("**/api/auth/me", (r) => r.fulfill({
+  status: 200, contentType: "application/json",
+  body: JSON.stringify({
+    user: { id: 1, email: "test@example.com", role: "editor" },
+    experience: "user",
+    permissions: ["map.view", "map.navigate", "places.view", "places.create", "places.suggest", "reviews.create", "ratings.create", "media.upload", "profile.view", "mapstudio.access", "geometry.edit", "roads.manage", "buildings.manage", "studio.publish"],
+  }),
+}));
+await page.route("**/api/studio/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
 await page.goto(BASE, { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
 await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("unilorin")) localStorage.removeItem(k); });
+await page.evaluate(() => {
+  localStorage.setItem("unilorin-studio-token-v1", "test-token");
+  localStorage.setItem("unilorin-studio-user-v1", JSON.stringify({ id: 1, email: "test@example.com", role: "editor" }));
+});
 await page.reload({ timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(6000);
 const wait = (ms) => page.waitForTimeout(ms);
+// Two sidebar instances (admin/user nav) match the studio link — click the visible one.
+const openStudio = () => page.evaluate(() => {
+  const btns = [...document.querySelectorAll('.sidebar-link[data-view="studio"]')];
+  (btns.find((b) => b.offsetParent !== null) ?? btns[0])?.click();
+});
 const geoState = () => page.evaluate((id) => {
   const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
   if (!svc) return null;
@@ -29,12 +48,15 @@ await page.evaluate(() => {
     source: "studio", updated_at: now,
   }]));
 });
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await openStudio();
 await wait(1800);
 await page.locator("#studioPublishBtn").click();
 await wait(900);
 await page.locator(".modal-card").getByRole("button", { name: "Publish", exact: true }).click();
-await wait(3000);
+await page.waitForFunction((id) => {
+  const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
+  return svc?.getRecord(id)?.status === "needs-review";
+}, PATH_ID, { timeout: 30000 }).catch(() => {});
 const st1 = await geoState();
 const retryEnabled1 = await page.locator("#studioSyncRetryBtn").isEnabled().catch(() => false);
 log("1 disconnected line publishes but is Needs review (not routable)", st1?.rec?.status === "needs-review" && st1?.report?.routableFoot === false && st1?.summary?.byStatus["needs-review"] === 1 && retryEnabled1, `status=${st1?.rec?.status} routable=${st1?.report?.routableFoot} retryEnabled=${retryEnabled1} msg="${st1?.rec?.message}"`);
@@ -53,12 +75,15 @@ await page.evaluate(async () => {
 });
 await page.reload({ timeout: 60000 }).catch(() => {});
 await wait(6500);
-await page.locator('.sidebar-link[data-view="studio"]').click();
+await openStudio();
 await wait(1800);
 await page.locator('.studio-rail__btn[data-panel="sync"]').click();
 await wait(500);
 await page.locator("#studioSyncRetryBtn").click();
-await wait(3000);
+await page.waitForFunction((id) => {
+  const svc = window.__UNILORIN_MODULES__?.services?.get("geographic-sync");
+  return svc?.getRecord(id)?.status === "synchronized" && svc.routingGraph.reportFor(id)?.routableFoot === true;
+}, PATH_ID, { timeout: 30000 }).catch(() => {});
 const st2 = await geoState();
 log("2 retry after connecting geometry → Synchronized + routable", st2?.rec?.status === "synchronized" && st2?.report?.routableFoot === true, `status=${st2?.rec?.status} routable=${st2?.report?.routableFoot}`);
 console.log(`SUMMARY: ${results.filter(Boolean).length}/${results.length} passed`);
