@@ -179,6 +179,120 @@ pub async fn bulk_upsert(
     Json(json!({ "saved": saved })).into_response()
 }
 
+#[derive(Deserialize)]
+pub struct BuildingModelBody {
+    pub model: Value,
+    pub versions: Option<Value>,
+}
+
+pub async fn list_building_models(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
+        Err(r) => return r,
+    };
+    if let Err(r) = require_permission(&user, "mapstudio.access") {
+        return r;
+    }
+    match sqlx::query("SELECT feature_id, model, versions, updated_at FROM building_models ORDER BY feature_id")
+        .fetch_all(&pool)
+        .await
+    {
+        Ok(rows) => {
+            let models: Vec<Value> = rows
+                .iter()
+                .map(|r| {
+                    json!({
+                        "featureId": r.get::<String, _>("feature_id"),
+                        "model": r.get::<Value, _>("model"),
+                        "versions": r.get::<Value, _>("versions"),
+                        "updatedAt": r.get::<Option<chrono::DateTime<chrono::Utc>>, _>("updated_at").map(|t| t.to_rfc3339()),
+                    })
+                })
+                .collect();
+            Json(json!({ "models": models })).into_response()
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "building-models list failed");
+            err_response(StatusCode::INTERNAL_SERVER_ERROR, "failed to list building models")
+        }
+    }
+}
+
+pub async fn upsert_building_model(
+    State(pool): State<PgPool>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<BuildingModelBody>,
+) -> Response {
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
+        Err(r) => return r,
+    };
+    if let Err(r) = require_permission(&user, "buildings.manage") {
+        return r;
+    }
+    if body.model.get("featureId").and_then(|v| v.as_str()) != Some(id.as_str()) {
+        return err_response(StatusCode::BAD_REQUEST, "body.model with matching featureId required");
+    }
+    let height_ok = body
+        .model
+        .get("heightM")
+        .and_then(|v| v.as_f64())
+        .map(|h| h.is_finite() && h > 0.0)
+        .unwrap_or(false);
+    if !height_ok {
+        return err_response(StatusCode::BAD_REQUEST, "model.heightM must be positive");
+    }
+    let versions = body.versions.clone().unwrap_or_else(|| json!([]));
+    let result = sqlx::query(
+        "INSERT INTO building_models (feature_id, model, versions, updated_by, updated_at) \
+         VALUES ($1,$2,$3,$4, now()) \
+         ON CONFLICT (feature_id) DO UPDATE SET model = EXCLUDED.model, versions = EXCLUDED.versions, \
+           updated_by = EXCLUDED.updated_by, updated_at = now()",
+    )
+    .bind(&id)
+    .bind(&body.model)
+    .bind(versions)
+    .bind(user.id)
+    .execute(&pool)
+    .await;
+    match result {
+        Ok(_) => {
+            let ver = body.model.get("version").and_then(|v| v.as_i64()).unwrap_or(0);
+            audit(&pool, user.id, &user.email, "building-model-save", &format!("{id} v{ver} via Rust API")).await;
+            Json(json!({ "saved": id })).into_response()
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "building-model upsert failed");
+            err_response(StatusCode::INTERNAL_SERVER_ERROR, "failed to save building model")
+        }
+    }
+}
+
+pub async fn delete_building_model(
+    State(pool): State<PgPool>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
+    let user = match authenticate_db(&pool, &headers).await {
+        Ok(u) => u,
+        Err(r) => return r,
+    };
+    if let Err(r) = require_permission(&user, "buildings.manage") {
+        return r;
+    }
+    match sqlx::query("DELETE FROM building_models WHERE feature_id = $1").bind(&id).execute(&pool).await {
+        Ok(_) => {
+            audit(&pool, user.id, &user.email, "building-model-delete", &id).await;
+            Json(json!({ "deleted": id })).into_response()
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "building-model delete failed");
+            err_response(StatusCode::INTERNAL_SERVER_ERROR, "failed to delete building model")
+        }
+    }
+}
+
 pub async fn delete_feature(
     State(pool): State<PgPool>,
     headers: HeaderMap,

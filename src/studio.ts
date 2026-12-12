@@ -15,7 +15,7 @@ import {
 } from "./modules/geometry-engine";;
 import { haversineM } from "./core/geo-utils";
 import { findSameNamePairs, type DuplicateCandidate } from "./core/duplicate-detection";
-import { createDefaultModel, cloneModel as cloneBuildingModel, validateModel as validateBuildingModel, type BuildingModel, type FootprintRings } from "./modules/building-models/types";;
+import { createDefaultModel, cloneModel as cloneBuildingModel, validateModel as validateBuildingModel, type BuildingModel, type FootprintRings, type ModelVersionEntry } from "./modules/building-models/types";;
 import { buildingModelStore } from "./modules/building-models/store";;
 import type { BuildingModelMapLayer, BuildingMapEntry } from "./modules/building-models/map-layer";;
 import type { BuildingModelEditor } from "./modules/building-models/editor";;
@@ -1135,6 +1135,7 @@ function renderStudioLayersPanel(): void {
   extra("Parking places", studioOverlayCats.parking, (v) => { studioOverlayCats.parking = v; applyStudioCategoryFilters(); });
   extra("Boundaries & grounds", studioOverlayCats.boundaries, (v) => { studioOverlayCats.boundaries = v; applyStudioCategoryFilters(); });
   extra("3D building models (authored)", buildingModelsVisible, (v) => { buildingModelsVisible = v; app.applyFootprintVisibility(); syncBuildingModels(true); });
+  extra("Photorealistic 3D buildings", app.appSettings.photoreal3d, (v) => { app.updateSetting("photoreal3d", v); void app.applyPhotorealMode(); });
   extra("Surveyed paths (reference)", true, (v) => { app.setLayerGroupVisibility(["survey-paths-line"], v); });
   host.appendChild(app.mk("div", "studio__hint", "Road colours: primary red, secondary orange, campus amber, service grey; footpaths green, cycleways blue, covered walkways teal dashed, steps purple, bridges grey, tunnels dark. Lock protects a layer from editing; Isolate shows one kind; Select all selects the whole layer."));
 }
@@ -2575,6 +2576,39 @@ function modelForFeature(f: StudioFeature): BuildingModel {
   return cloneBuildingModel(buildingModelStore.get(f.id) ?? derivedModelFor(f.id, f.properties.name || f.id, f.properties.levels, f.properties.height_m, f.properties.category));
 }
 
+/* Authoritative backend persistence for building models: local storage is
+ * only a cache — saves push to /api/studio/building-models (debounced) and
+ * the backend set is hydrated (newer wins) when the Studio chunk loads. */
+let buildingModelBackendWired = false;
+const buildingModelPushTimers = new Map<string, number>();
+function ensureBuildingModelBackendSync(): void {
+  if (buildingModelBackendWired) return;
+  buildingModelBackendWired = true;
+  buildingModelStore.setRemoteSync((featureId, model, versions) => {
+    if (!app.STUDIO_API_URL) return;
+    const prev = buildingModelPushTimers.get(featureId);
+    if (prev) window.clearTimeout(prev);
+    const timer = window.setTimeout(() => {
+      buildingModelPushTimers.delete(featureId);
+      void (async () => {
+        try {
+          if (model) await app.studioApiFetch(`/api/studio/building-models/${encodeURIComponent(featureId)}`, { method: "PUT", body: JSON.stringify({ model, versions }) });
+          else await app.studioApiFetch(`/api/studio/building-models/${encodeURIComponent(featureId)}`, { method: "DELETE" });
+        } catch { /* offline — local cache kept; the next save re-pushes */ }
+      })();
+    }, 250);
+    buildingModelPushTimers.set(featureId, timer);
+  });
+  if (app.STUDIO_API_URL) {
+    void app.studioApiFetch("/api/studio/building-models").then(async (r) => {
+      if (!r.ok) return;
+      const data = await r.json().catch(() => null) as { models?: Array<{ featureId: string; model: BuildingModel; versions?: ModelVersionEntry[] }> } | null;
+      const changed = buildingModelStore.hydrateRemote(data?.models ?? []);
+      if (changed > 0) void syncBuildingModels(true);
+    }).catch(() => {});
+  }
+}
+
 async function ensureBuildingLayer(): Promise<BuildingModelMapLayer> {
   if (!buildingLayerPromise) {
     buildingLayerPromise = (async () => {
@@ -2632,8 +2666,9 @@ export async function syncBuildingModels(force = false): Promise<void> {
     const modelled = buildingModelStore.has(pl.properties.id);
     if (!modelled) {
       if (NON_BUILDING_PLACE_CATS.has(pl.properties.category ?? "")) continue;
-      const area = geoPolygonAreaM2(polys[0] ?? []);
-      if (area > 12000 || area < 15) continue;
+      /* Every mapped building gets a derived procedural model regardless of
+       * footprint size — no grey-extrusion leftovers. The render cap below
+       * (modelled-first, then nearest) bounds GPU load. */
     }
     byId.set(pl.properties.id, {
       featureId: pl.properties.id,
@@ -2660,25 +2695,6 @@ export async function syncBuildingModels(force = false): Promise<void> {
       const polys = polygonsOfPlaceGeometry((f as unknown as { geometry: Place["geometry"] }).geometry);
       if (polys.length === 0) continue;
       const area = typeof p.footprint_area_m2 === "number" ? p.footprint_area_m2 : geoPolygonAreaM2(polys[0] ?? []);
-      if (area > 12000 || area < 15) continue;
-      const levels = typeof p.levels === "number" && p.levels > 0 ? p.levels : null;
-      const heightM = levels ? levels * 3.2 : area >= 1200 ? 12 : area >= 500 ? 8 : area >= 150 ? 5.5 : 3.5;
-      byId.set(fid, { featureId: fid, polygons: polys, model: derivedModelFor(fid, "", levels, heightM, "building"), modelled: false });
-    }
-  }
-  // Every remaining mapped footprint (Overture/context detections) also gets
-  // a derived procedural representation when photorealistic mode is on,
-  // prioritized by the same distance cap below — coverage is campus-wide,
-  // detail is viewport-first.
-  for (const data of [app.overtureBuildingsData, app.contextBuildingsData]) {
-    for (const f of data?.features ?? []) {
-      const p = f.properties as Record<string, unknown>;
-      const fid = typeof p?.id === "string" ? p.id : "";
-      if (!fid || byId.has(fid)) continue;
-      const polys = polygonsOfPlaceGeometry((f as unknown as { geometry: Place["geometry"] }).geometry);
-      if (polys.length === 0) continue;
-      const area = typeof p.footprint_area_m2 === "number" ? p.footprint_area_m2 : geoPolygonAreaM2(polys[0] ?? []);
-      if (area > 12000 || area < 15) continue;
       const levels = typeof p.levels === "number" && p.levels > 0 ? p.levels : null;
       const heightM = levels ? levels * 3.2 : area >= 1200 ? 12 : area >= 500 ? 8 : area >= 150 ? 5.5 : 3.5;
       byId.set(fid, { featureId: fid, polygons: polys, model: derivedModelFor(fid, "", levels, heightM, "building"), modelled: false });
@@ -4844,6 +4860,7 @@ studioEl.querySelector<HTMLButtonElement>("#studioExitBtn")?.addEventListener("c
 
 export function enterStudio(): void {
   loadStudioDraft();
+  ensureBuildingModelBackendSync();
   ensureStudioLayers();
   syncBuildingModels(true);
   app.setStudioOpenFlag(true);
@@ -4938,15 +4955,6 @@ export function mergePublishedStudioOnLoad(): void {
 export function initStudio(ctx: ReturnType<typeof import("./application").buildStudioCtx>): void {
   app = ctx;
 window.addEventListener("resize", () => { if (app.studioOpenFlag) syncStudioHeaderHeight(); });;
-studioEl.querySelector("#studioZoomInBtn")?.addEventListener("click", () => app.map.zoomIn());;
-studioEl.querySelector("#studioZoomOutBtn")?.addEventListener("click", () => app.map.zoomOut());;
-studioEl.querySelector("#studioLocateBtn")?.addEventListener("click", () => {
-  app.requestUserLocation((coords) => {
-    const fellBack = coords[0] === app.CAMPUS_CENTER[0] && coords[1] === app.CAMPUS_CENTER[1];
-    app.map.flyTo({ center: coords, zoom: Math.max(app.map.getZoom(), fellBack ? 15.5 : 16), pitch: 0, duration: 700 });
-    if (!fellBack) app.toast("Centred on your location.");
-  });
-});;
 app.map.on("move", updateStudioScalebar);;
 app.map.on("zoom", updateStudioScalebar);;
 app.map.on("mousemove", () => { if (app.studioOpenFlag && app.draftPoints.length > 0) updateStudioMeasure(); });;
@@ -4976,13 +4984,6 @@ studioRoleSelect?.addEventListener("change", () => {
   applyStudioRole();
   app.toast(`Studio role: ${app.studioRole}`);
   renderInspector();
-});;
-studioEl.querySelector<HTMLButtonElement>("#studioFreehandBtn")?.addEventListener("click", () => {
-  drawMode = drawMode === "freehand" ? "click" : "freehand";
-  const btn = studioEl.querySelector<HTMLButtonElement>("#studioFreehandBtn");
-  btn?.setAttribute("aria-pressed", String(drawMode === "freehand"));
-  btn?.classList.toggle("tool-btn--active", drawMode === "freehand");
-  app.toast(drawMode === "freehand" ? "Freehand tracing on — hold the mouse and trace the road/footpath." : "Click-to-place drawing.");
 });;
 app.map.on("mousedown", (e) => {
   if (!app.studioOpenFlag || drawMode !== "freehand" || freehandCapturing) return;
@@ -5246,12 +5247,6 @@ app.map.on("dblclick", () => {
   if (!app.studioOpenFlag) return;
   if (app.studioTool === "building" || app.studioTool === "road" || app.studioTool === "path" || app.studioTool === "hole") finishDraft();
 });;
-;
-studioEl.querySelector<HTMLButtonElement>("#studioValidationRerunBtn")?.addEventListener("click", () => {
-  const msgs = runStudioValidationChecks();
-  const errs = msgs.filter((m) => m.level === "error").length;
-  app.toast(msgs.length === 0 ? "Validation passed — no issues." : errs ? `${errs} validation error(s), ${msgs.length - errs} warning(s) — see the list.` : `Validation: ${msgs.length} warning(s) — see the list.`);
-});;
 studioImportInput?.addEventListener("change", async () => {
   const file = studioImportInput.files?.[0];
   studioImportInput.value = "";
@@ -5309,5 +5304,6 @@ app.map
 app.map
 app.map
 app.map
+ensureBuildingModelBackendSync();
 ensureGeoSyncSystems();
 }

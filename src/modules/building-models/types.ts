@@ -76,6 +76,15 @@ export interface ImportedModelSource {
   license: string;
 }
 
+/** An authorised administrator-supplied photograph of this building, used
+ *  as an appearance reference (never Google/Earth imagery). */
+export interface ReferencePhoto {
+  /** Data URL (downscaled JPEG) or same-origin URL. */
+  url: string;
+  label: "Front" | "Rear" | "Side" | "Roof" | "Entrance" | "Other";
+  attribution?: string;
+}
+
 export interface BuildingModel {
   featureId: string;
   version: number;
@@ -99,6 +108,8 @@ export interface BuildingModel {
   components: ComponentSpec;
   templateId: string;
   imported: ImportedModelSource | null;
+  /** Administrator reference photographs for this building (front/rear/side/roof/entrance). */
+  referencePhotos?: ReferencePhoto[];
   validationStatus: "unvalidated" | "valid" | "warning";
   notes: string;
 }
@@ -177,6 +188,7 @@ export function createDefaultModel(featureId: string, name: string, overrides: P
     components: { balconies: false, rooftopUnits: true, railings: false },
     templateId: "modern-lecture",
     imported: null,
+    referencePhotos: [],
     validationStatus: "unvalidated",
     notes: "",
   };

@@ -40,7 +40,7 @@ const OSM_BBOX = "4.63,8.45,4.71,8.52";
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const app = express();
 app.use(cors({ origin: CORS_ORIGIN === "*" ? true : CORS_ORIGIN.split(",").map((s) => s.trim()) }));
-app.use(express.json({ limit: "5mb" }));
+app.use(express.json({ limit: "20mb" })); // 20mb: building-model records can embed GLB/photo data URLs (editor caps imports at 12MB)
 app.use(compression()); // gzip JSON responses (measured ~79% smaller on the public feed)
 
 // ---------- helpers ----------
@@ -224,6 +224,13 @@ async function migrate() {
       action TEXT NOT NULL,
       detail TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS building_models (
+      feature_id TEXT PRIMARY KEY,
+      model JSONB NOT NULL,
+      versions JSONB NOT NULL DEFAULT '[]'::jsonb,
+      updated_by INT REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
   `);
   // --- PostGIS geometry column + indexes (migration 0002, additive) ---
@@ -544,10 +551,30 @@ app.get("/api/admin/stats", authRequired, requirePermission("developer.access"),
 });
 
 // Published GeoJSON feed (no auth) — mirrors the static places.geojson shape.
-app.get("/api/public/features", async (_req, res) => {
-  const { rows } = await pool.query("SELECT * FROM features WHERE publish_state = 'published' ORDER BY kind, id");
+// Optional spatial filter: ?bbox=minLng,minLat,maxLng,maxLat uses the GiST
+// `geom` index (ST_Intersects with the envelope), smaller campus/viewport
+// payloads without changing the default unfiltered response.
+app.get("/api/public/features", async (req, res) => {
+  const bboxRaw = String(req.query.bbox || "").trim();
+  let rows;
+  if (bboxRaw) {
+    const parts = bboxRaw.split(",").map(Number);
+    const valid = parts.length === 4 && parts.every(Number.isFinite) &&
+      parts[0] >= -180 && parts[2] <= 180 && parts[1] >= -90 && parts[3] <= 90 && parts[0] < parts[2] && parts[1] < parts[3];
+    if (!valid) return res.status(400).json({ error: "bbox must be minLng,minLat,maxLng,maxLat within valid ranges" });
+    ({ rows } = await pool.query(
+      `SELECT * FROM features
+       WHERE publish_state = 'published'
+         AND ST_Intersects(geom, ST_MakeEnvelope($1, $2, $3, $4, 4326))
+       ORDER BY kind, id`,
+      parts
+    ));
+  } else {
+    ({ rows } = await pool.query("SELECT * FROM features WHERE publish_state = 'published' ORDER BY kind, id"));
+  }
   res.json({
     type: "FeatureCollection",
+    bbox: bboxRaw ? bboxRaw.split(",").map(Number) : undefined,
     features: rows.map((r) => ({ type: "Feature", id: r.id, properties: { ...r.properties, kind: r.kind, source: r.source }, geometry: r.geometry })),
   });
 });
@@ -604,6 +631,33 @@ app.post("/api/studio/publish", authRequired, requirePermission("studio.publish"
 app.get("/api/studio/versions", authRequired, async (_req, res) => {
   const { rows } = await pool.query("SELECT id, label, author_id, created_at, jsonb_array_length(snapshot) AS size FROM versions ORDER BY id DESC LIMIT 20");
   res.json({ versions: rows });
+});
+
+// --- Building appearance models (authoritative; local storage is a cache) ---
+app.get("/api/studio/building-models", authRequired, requirePermission("mapstudio.access"), async (_req, res) => {
+  const { rows } = await pool.query("SELECT feature_id, model, versions, updated_at FROM building_models ORDER BY feature_id");
+  res.json({ models: rows.map((r) => ({ featureId: r.feature_id, model: r.model, versions: r.versions, updatedAt: r.updated_at })) });
+});
+
+app.put("/api/studio/building-models/:id", authRequired, requirePermission("buildings.manage"), async (req, res) => {
+  const model = req.body?.model;
+  if (!model || typeof model !== "object" || model.featureId !== req.params.id) return res.status(400).json({ error: "body.model with matching featureId required" });
+  if (!Number.isFinite(model.heightM) || model.heightM <= 0) return res.status(400).json({ error: "model.heightM must be positive" });
+  const versions = Array.isArray(req.body?.versions) ? req.body.versions : [];
+  await pool.query(
+    `INSERT INTO building_models (feature_id, model, versions, updated_by, updated_at)
+     VALUES ($1,$2,$3,$4, now())
+     ON CONFLICT (feature_id) DO UPDATE SET model = EXCLUDED.model, versions = EXCLUDED.versions, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    [req.params.id, JSON.stringify(model), JSON.stringify(versions), req.user.id]
+  );
+  await audit(req.user, "building-model-save", `${req.params.id} v${model.version ?? "?"}`);
+  res.json({ saved: req.params.id });
+});
+
+app.delete("/api/studio/building-models/:id", authRequired, requirePermission("buildings.manage"), async (req, res) => {
+  await pool.query("DELETE FROM building_models WHERE feature_id = $1", [req.params.id]);
+  await audit(req.user, "building-model-delete", req.params.id);
+  res.json({ deleted: req.params.id });
 });
 
 app.post("/api/studio/rollback", authRequired, requirePermission("studio.rollback"), async (req, res) => {

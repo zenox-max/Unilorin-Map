@@ -291,31 +291,20 @@ export async function applyPhotorealMode(): Promise<void> {
 /** Coverage of the building asset system across every mapped footprint:
  *  authored/verified models, procedurally detailed (partial), or still
  *  awaiting assets (footprint-only). IDs/footprints are never altered. */
-export function buildingAssetCoverage(): { total: number; detailed: number; partial: number; awaiting: number } {
+export function buildingAssetCoverage(): { total: number; detailed: number; partial: number; awaiting: number; coloured: number; awaitingPhotos: number } {
   const NON_BUILDING = new Set(["grounds", "residential_area", "parking", "water", "recreation", "venue", "transport", "entrance"]);
-  const ringArea = (geom: Place["geometry"]): number => {
-    const coords = geom.coordinates as [number, number][][][];
-    const ring = (geom.type === "Polygon" ? coords[0] : geom.type === "MultiPolygon" ? coords[0]?.[0] : undefined) as [number, number][] | undefined;
-    if (!ring || ring.length < 3) return 0;
-    let a = 0;
-    for (let i = 0; i < ring.length; i++) {
-      const [x1, y1] = ring[i] ?? [0, 0];
-      const [x2, y2] = ring[(i + 1) % ring.length] ?? [0, 0];
-      a += (x2 - x1) * (y2 + y1);
-    }
-    return Math.abs(a / 2) * 111320 * 110540;
-  };
   const placeBuildings = places.filter((p) => (p.geometry.type === "Polygon" || p.geometry.type === "MultiPolygon") && !NON_BUILDING.has(p.properties.category));
   const detailed = placeBuildings.filter((p) => buildingModelStore.has(p.properties.id)).length;
-  const partialPlaces = placeBuildings.filter((p) => !buildingModelStore.has(p.properties.id) && ringArea(p.geometry) >= 15 && ringArea(p.geometry) <= 12000).length;
+  /* Every non-authored building receives an individually tinted derived
+   * procedural model when Photorealistic 3D is on (no area/size exclusions),
+   * so "partial" now covers all remaining mapped footprints. */
+  const partialPlaces = placeBuildings.length - detailed;
   const footprints = [...(overtureBuildingsData?.features ?? []), ...(contextBuildingsData?.features ?? [])];
-  const partialFoot = footprints.filter((f) => {
-    const a = (f.properties as Record<string, unknown>)?.footprint_area_m2;
-    return typeof a === "number" && a >= 15 && a <= 12000;
-  }).length;
+  const partialFoot = footprints.length;
   const total = placeBuildings.length + footprints.length;
   const partial = partialPlaces + partialFoot;
-  return { total, detailed, partial, awaiting: Math.max(0, total - detailed - partial) };
+  const awaitingPhotos = placeBuildings.filter((p) => !p.properties.photograph && !(buildingModelStore.get(p.properties.id)?.referencePhotos?.length)).length;
+  return { total, detailed, partial, awaiting: Math.max(0, total - detailed - partial), coloured: detailed + partial, awaitingPhotos };
 }
 function loadMapPreferences(): MapPreferences {
   try {
@@ -5558,6 +5547,8 @@ export function buildStudioCtx() {
     get appSettings() { return appSettings; },
     applyAccessData,
     applyFootprintVisibility,
+    applyPhotorealMode,
+    updateSetting,
     applyPlaceDetailsEnrichment,
     get applyingHistory() { return applyingHistory; },
     buildChipCategories,
@@ -8243,8 +8234,9 @@ welcomeClose.addEventListener("click", dismissWelcome);
 welcomeCard.appendChild(welcomeClose);
 document.body.appendChild(welcomeCard);
 export function dismissWelcome(): void {
-  if (welcomeCard.hidden) return;
   welcomeCard.hidden = true;
+  // Always record dismissal, even if the card isn't shown yet — otherwise
+  // maybeShowWelcome() (async map load) pops it up later over other views.
   try { localStorage.setItem(WELCOME_KEY, "1"); } catch { /* optional */ }
 }
 export function maybeShowWelcome(): void {

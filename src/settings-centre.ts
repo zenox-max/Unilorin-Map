@@ -1209,7 +1209,7 @@ function renderScDeveloper(host: HTMLElement): void {
     add("3D buildings", app.mapPreferences.buildings3d && !app.mapPreferences.reducedDetail ? "Enabled" : "Off (preference)", app.mapPreferences.buildings3d ? "ok" : "muted");
     add("Map Studio", `${app.studioFeatures.length} draft features`, "ok");
     const cov = app.buildingAssetCoverage();
-    add("Building assets", `${cov.total} buildings covered · ${cov.detailed} authored models · ${cov.partial} procedural · ${cov.awaiting} awaiting assets`, "ok");
+    add("Building assets", `${cov.total} buildings · ${cov.coloured} coloured in 3D (${cov.detailed} authored models, ${cov.partial} individually-tinted procedural) · ${cov.awaitingPhotos} awaiting photographs/references`, "ok");
     const pubCount = integrationConnectionsCache.length;
     add("Integrations", app.API_URL ? `${pubCount} connection(s)` : "Local mode", app.API_URL ? "ok" : "muted");
     try {

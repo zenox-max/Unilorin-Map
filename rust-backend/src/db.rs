@@ -88,6 +88,13 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detail TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS building_models (
+  feature_id TEXT PRIMARY KEY,
+  model JSONB NOT NULL,
+  versions JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_by INT REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 ALTER TABLE features
   ADD COLUMN IF NOT EXISTS geom geometry(Geometry, 4326)
   GENERATED ALWAYS AS (ST_SetSRID(ST_GeomFromGeoJSON(geometry::text), 4326)) STORED;

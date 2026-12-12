@@ -8,11 +8,49 @@ type Listener = () => void;
  * ID; model assets are data URLs or same-origin URLs referenced from the
  * record. Version history keeps the last 12 saved models per feature.
  */
+type RemoteSyncFn = (featureId: string, model: BuildingModel | null, versions: ModelVersionEntry[]) => void;
+
 export class BuildingModelStore {
   private models = new Map<string, BuildingModel>();
   private versions = new Map<string, ModelVersionEntry[]>();
   private listeners = new Set<Listener>();
   private revision = 0;
+  private remoteSync: RemoteSyncFn | null = null;
+
+  /** Register the authoritative-backend sync (wired by Map Studio, which
+   *  owns the API base/token). Local storage remains a cache; the backend
+   *  record wins on hydrate when it is newer. */
+  setRemoteSync(fn: RemoteSyncFn | null): void {
+    this.remoteSync = fn;
+  }
+
+  /** Merge backend records into the local cache (newer updatedAt wins).
+   *  Returns how many records changed. */
+  hydrateRemote(records: Array<{ featureId: string; model: BuildingModel; versions?: ModelVersionEntry[] }>): number {
+    let changed = 0;
+    for (const rec of records) {
+      if (!rec?.model || typeof rec.model.featureId !== "string") continue;
+      const local = this.models.get(rec.model.featureId);
+      if (!local || String(rec.model.updatedAt) > String(local.updatedAt)) {
+        this.models.set(rec.model.featureId, cloneModel(rec.model));
+        if (Array.isArray(rec.versions)) this.versions.set(rec.model.featureId, rec.versions.map((v) => ({ ...v, model: cloneModel(v.model) })));
+        changed++;
+      }
+    }
+    if (changed > 0) {
+      this.persist();
+      this.emit();
+    }
+    return changed;
+  }
+
+  private pushRemote(featureId: string, model: BuildingModel | null): void {
+    if (!this.remoteSync) return;
+    try {
+      const versions = (this.versions.get(featureId) ?? []).map((v) => ({ ...v, model: cloneModel(v.model) }));
+      this.remoteSync(featureId, model ? cloneModel(model) : null, versions);
+    } catch { /* offline — local cache still authoritative for this session */ }
+  }
 
   constructor() {
     this.load();
@@ -85,6 +123,7 @@ export class BuildingModelStore {
     this.models.set(next.featureId, next);
     this.persist();
     this.emit();
+    this.pushRemote(next.featureId, next);
     return cloneModel(next);
   }
 
@@ -93,6 +132,7 @@ export class BuildingModelStore {
     if (had) {
       this.persist();
       this.emit();
+      this.pushRemote(featureId, null);
     }
     return had;
   }

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import type { BuildingModel, FootprintRings, MaterialPresetId, MaterialSpec } from "./types";
+import type { BuildingModel, FootprintRings, MaterialPresetId, MaterialSpec, ReferencePhoto } from "./types";
 import { MODEL_TEMPLATES, applyTemplate, cloneModel } from "./types";
 import { buildingModelStore } from "./store";
 import { buildBuildingGroup, disposeGroup, loadImportedModel, ROOF_TYPES, validateModel } from "./procedural";
@@ -39,6 +39,29 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text 
   if (className) node.className = className;
   if (text) node.textContent = text;
   return node;
+}
+
+/** Downscale an administrator photo for storage with the model record. */
+async function downscaleImage(file: File, maxDim = 1200, quality = 0.82): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("unreadable image"));
+      i.src = url;
+    });
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight, 1));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas unavailable");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", quality);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 /**
@@ -164,6 +187,7 @@ export class BuildingModelEditor {
     form.appendChild(this.buildComponentsSection());
     form.appendChild(this.buildTemplatesSection());
     form.appendChild(this.buildImportSection());
+    form.appendChild(this.buildReferencePhotosSection());
     this.validationEl = el("div", "bm-validation");
     form.appendChild(this.validationEl);
     this.versionsEl = el("div", "studio__versions bm-versions");
@@ -848,6 +872,61 @@ export class BuildingModelEditor {
       this.refreshValidation();
     });
     body.appendChild(clear);
+    return body.parentElement as HTMLElement;
+  }
+
+  private buildReferencePhotosSection(): HTMLElement {
+    const { body } = this.section("Reference photographs");
+    body.appendChild(el("div", "studio__hint", "Administrator-supplied photos of THIS building only — never Google/Earth imagery. Stored downscaled with the model record as appearance references (not as textures)."));
+    const list = el("div", "bm-refphotos");
+    const renderList = (): void => {
+      list.replaceChildren();
+      const photos = this.working.referencePhotos ?? [];
+      if (photos.length === 0) list.appendChild(el("div", "studio__hint", "No reference photos yet — this building is awaiting photographs."));
+      photos.forEach((p, i) => {
+        const row = el("div", "bm-refphoto-row");
+        const img = el("img", "bm-refphoto-thumb") as HTMLImageElement;
+        img.src = p.url;
+        img.alt = `${p.label} reference photo`;
+        const remove = el("button", "button button--secondary button--small", "Remove");
+        remove.type = "button";
+        remove.addEventListener("click", () => {
+          this.pushUndo();
+          this.working.referencePhotos = (this.working.referencePhotos ?? []).filter((_, j) => j !== i);
+          this.working.updatedAt = new Date().toISOString();
+          renderList();
+        });
+        row.append(img, el("span", "", p.label), remove);
+        list.appendChild(row);
+      });
+    };
+    const labelSel = el("select", "form-field bm-refphoto-label") as HTMLSelectElement;
+    for (const l of ["Front", "Rear", "Side", "Roof", "Entrance", "Other"] as Array<ReferencePhoto["label"]>) {
+      const o = el("option", "", l);
+      o.value = l;
+      labelSel.appendChild(o);
+    }
+    const file = el("input", "bm-refphoto-file");
+    file.type = "file";
+    file.accept = "image/*";
+    file.addEventListener("change", () => {
+      const picked = file.files?.[0];
+      if (!picked) return;
+      void downscaleImage(picked).then((dataUrl) => {
+        this.pushUndo();
+        this.working.referencePhotos = [...(this.working.referencePhotos ?? []), { url: dataUrl, label: labelSel.value as ReferencePhoto["label"] }];
+        this.working.updatedAt = new Date().toISOString();
+        renderList();
+        this.opts.toast(`Reference photo attached to ${this.working.name || this.working.featureId}. Save model to persist.`);
+      }).catch(() => this.opts.toast("Could not read that image — try a JPG/PNG photo."));
+      file.value = "";
+    });
+    const wrap = el("label", "bm-field");
+    wrap.append(el("span", "", "View"), labelSel);
+    const fileWrap = el("label", "bm-field");
+    fileWrap.append(el("span", "", "Photograph file"), file);
+    renderList();
+    body.append(list, wrap, fileWrap);
     return body.parentElement as HTMLElement;
   }
 }
