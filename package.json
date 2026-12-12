@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "hex-bridge": "node tools/hex-bridge.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },

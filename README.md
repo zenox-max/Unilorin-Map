@@ -315,10 +315,15 @@ npm run build      # type-check + Vite build
 npm run preview    # smoke-test the production build
 ```
 
-Host `dist/` anywhere static files are served — Netlify/Vercel/Cloudflare
-Pages (build `npm run build`, publish `dist`, set `VITE_ARCGIS_KEY` in the
-host dashboard), GitHub Pages (publish the built `dist/` folder), or any
-plain web server. GeoJSON in `public/` is copied into `dist/` automatically.
+Host `dist/` anywhere static files are served. The free, no-card options
+that serve at a domain **root** (this app uses absolute asset paths) are
+Cloudflare Pages (`<project>.pages.dev` — config in `wrangler.toml`) and
+Vercel (`<project>.vercel.app`): build `npm run build`, publish `dist`, set
+`VITE_ARCGIS_KEY` in the host dashboard. GitHub Pages project sites serve
+under a `/<repo>/` subpath, which this app's absolute paths don't support
+without a custom domain at the root; any plain web server serving `dist/`
+at the web root also works. GeoJSON in `public/` is copied into `dist/`
+automatically.
 
 **Optional backend:**
 
@@ -374,6 +379,7 @@ tracked).
 |---|---|
 | `VITE_ARCGIS_KEY` | Esri World Imagery key (optional; restrict by referer in the Esri dashboard) |
 | `VITE_API_URL` | Backend API base — leave unset for local-only mode |
+| `VITE_HEX_BRIDGE_URL` | Local Hex voice bridge for voice search/typing (default `http://127.0.0.1:8799`; start with `npm run hex-bridge`) |
 | `VITE_OSRM_FOOT_URL` / `VITE_OSRM_CAR_URL` | Self-hosted OSRM instances (unset = public demo servers) |
 | `VITE_PHOTON_URL` | Geocoding for places outside campus (default: public Photon) |
 | `VITE_OVERPASS_URL` / `VITE_OSM_API_URL` | Live OSM place discovery endpoints |
@@ -456,15 +462,16 @@ navigation, Map Studio with publish/rollback, community place profiles
 with moderated media/reviews, and the open geospatial services stack
 (Photon/Overpass/OSRM/elevation proxy) replacing paid mapping APIs.
 
-- [ ] Decide and add a `LICENSE` file (see
-      [presentation recommendations](docs/github/presentation.md#license-visibility))
+- [x] Add a `LICENSE` file (owner-chosen all-rights-reserved terms — see
+      [License](#license); switching to MIT/Apache-2.0 is a one-file change
+      via [presentation recommendations](docs/github/presentation.md#license-visibility))
 - [ ] Publish a live deployment URL and tag the first release
 - [ ] Production media hardening: S3-compatible storage with signed uploads,
       malware scanning, server-side video transcoding/thumbnails
 - [ ] Evaluate switching pedestrian routing to a self-hosted Valhalla
       instance (OSRM foot remains active until then)
 - [ ] PostGIS `geography` column + spatial indexes for server-side queries
-- [ ] CI workflow running the build and end-to-end checks on pull requests
+- [x] CI workflow running the build, dataset-manifest check and globe-tour e2e on pull requests (`.github/workflows/ci.yml`)
 - [ ] Refresh screenshots in `docs/assets/screenshots/` as the UI evolves
 
 ## Contributing
@@ -484,11 +491,16 @@ Contribute* flows so reports carry coordinates and provenance.
 
 ## License
 
-No `LICENSE` file has been added to this repository yet, so default copyright
-applies — **all rights reserved** until the project owner specifies terms.
-The University of Ilorin name and crest belong to the University; they appear
-here to identify the campus this independent project maps, and do not imply
-official affiliation or endorsement.
+The [`LICENSE`](LICENSE) file reserves all rights by default: no part of
+this repository may be copied or redistributed without prior written
+permission from the copyright holder. (This is a deliberate owner choice —
+see [presentation recommendations](docs/github/presentation.md#license-visibility)
+if open-source terms are ever preferred.) The University of Ilorin name
+and crest belong to the University; they appear here to identify the
+campus this independent project maps, and do not imply official
+affiliation or endorsement. Third-party data and services remain under
+their own licences/terms (see
+[Data sources and attribution](#data-sources-and-attribution)).
 
 ## Acknowledgements
 
