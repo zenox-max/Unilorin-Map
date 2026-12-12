@@ -1786,7 +1786,7 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
   .basemap-option span.lbl { display: none; }
   .basemap-option { padding: 0 var(--space-2); }
   .map-tools { top: auto; bottom: 210px; transform: none; right: var(--space-3); }
-  .welcome-card { top: 176px; left: var(--space-3); right: var(--space-3); width: auto; }
+  .welcome-card { top: 176px; left: var(--space-3); right: var(--space-3); width: auto; max-height: 34vh; overflow-y: auto; }
   .app-panel, .location-panel, .settings-panel {
     top: auto; bottom: 76px; left: var(--space-3); right: var(--space-3);
     width: auto; max-height: 58vh;
@@ -1802,7 +1802,14 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
   .survey-toolbar .button { flex: 0 0 auto; white-space: nowrap; }
   .search-kbd { display: none; }
   .layers-bar { -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent 100%); mask-image: linear-gradient(90deg, #000 92%, transparent 100%); }
-  .explorer-bar { bottom: 196px; left: var(--space-3); right: var(--space-3); transform: none; overflow-x: auto; }
+  .explorer-bar { bottom: 196px; left: var(--space-3); right: var(--space-3); transform: none; overflow-x: auto; flex-wrap: nowrap; justify-content: flex-start; padding: var(--space-2) var(--space-3); gap: var(--space-3); scrollbar-width: none; }
+  .explorer-bar::-webkit-scrollbar { display: none; }
+  .explorer-bar__group { flex: 0 0 auto; }
+  .explorer-bar input[type="range"] { width: 84px; }
+  .explorer-bar__hint { display: none; }
+  #photorealToggleBtn { flex: 0 0 auto; white-space: nowrap; }
+  .map-tools .map-tool { width: 38px; height: 38px; }
+  .layers-bar { gap: var(--space-2); padding: var(--space-2) var(--space-3); }
   .nav-hud { bottom: 196px; }
   .data-error { left: var(--space-3); right: var(--space-3); width: auto; bottom: 140px; }
   .maplibregl-ctrl-attrib { display: none; }
