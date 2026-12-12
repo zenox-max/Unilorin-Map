@@ -417,3 +417,36 @@ export function validateModel(model: BuildingModel): string[] {
   if (model.groundElevationM < -10) problems.push("The model is positioned more than 10 m below ground.");
   return problems;
 }
+
+// --- Hardware and quality types for graphics settings ---
+
+/** Hardware capability detection result. */
+export interface HardwareCapabilities {
+  /** Approximate GPU memory in MB */
+  gpuMemoryMB?: number;
+  /** WebGL2 capabilities */
+  webgl2?: boolean;
+  /** Device pixel ratio */
+  devicePixelRatio?: number;
+}
+
+/** Quality level settings that control rendering behaviour. */
+export interface QualityLevelSettings {
+  /** Enable PBR materials and physically based rendering */
+  pbr: boolean;
+  /** Enable real-time shadows */
+  shadows: boolean;
+  /** Enable ambient occlusion */
+  ambientOcclusion: boolean;
+  /** Texture resolution scale (1.0 = native, 0.5 = half res) */
+  textureScale: number;
+  /** Geometry detail level */
+  detailLevel: "full" | "medium" | "simplified";
+  /** LOD transition distance multiplier */
+  lodDistance: number;
+  /** Maximum simultaneous building models */
+  maxSimultaneousModels: number;
+}
+
+/** Quality profile — one of 'high', 'balanced', 'performance', 'automatic'. */
+export type QualityProfile = "high" | "balanced" | "performance" | "automatic";
