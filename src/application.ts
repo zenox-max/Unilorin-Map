@@ -1528,11 +1528,13 @@ export function quickAccessPlaces(): Place[] {
   }
   return picked.slice(0, 5);
 }
+let searchTimeout: number | null = null;
 input.addEventListener("input", (e) => {
   const v = (e.target as HTMLInputElement).value;
   searchClear.hidden = v.length === 0;
   searchKbd.hidden = v.length > 0;
-  filterSearch(v);
+  if (searchTimeout !== null) clearTimeout(searchTimeout);
+  searchTimeout = window.setTimeout(() => { filterSearch(v); }, 300);
 });
 input.addEventListener("focus", () => { if (places.length > 0) filterSearch(input.value); });
 input.addEventListener("keydown", (e) => {

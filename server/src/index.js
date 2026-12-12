@@ -37,7 +37,13 @@ const { permissionsForRole, experienceForRole, requirePermission } = require("./
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 const OSM_BBOX = "4.63,8.45,4.71,8.52";
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 20,
+  min: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+});
 const app = express();
 app.use(cors({ origin: CORS_ORIGIN === "*" ? true : CORS_ORIGIN.split(",").map((s) => s.trim()) }));
 app.use(express.json({ limit: "20mb" })); // 20mb: building-model records can embed GLB/photo data URLs (editor caps imports at 12MB)
@@ -555,34 +561,54 @@ app.get("/api/admin/stats", authRequired, requirePermission("developer.access"),
 // `geom` index (ST_Intersects with the envelope), smaller campus/viewport
 // payloads without changing the default unfiltered response.
 app.get("/api/public/features", async (req, res) => {
+  const page = Number(req.query.page || 1);
+  const perPage = Number(req.query.perPage || 50);
   const bboxRaw = String(req.query.bbox || "").trim();
+  const offset = (page - 1) * perPage;
   let rows;
+  let countQuery;
+  let countParams;
   if (bboxRaw) {
     const parts = bboxRaw.split(",").map(Number);
     const valid = parts.length === 4 && parts.every(Number.isFinite) &&
       parts[0] >= -180 && parts[2] <= 180 && parts[1] >= -90 && parts[3] <= 90 && parts[0] < parts[2] && parts[1] < parts[3];
     if (!valid) return res.status(400).json({ error: "bbox must be minLng,minLat,maxLng,maxLat within valid ranges" });
+    countQuery = `SELECT COUNT(*) FROM features WHERE publish_state = 'published' AND ST_Intersects(geom, ST_MakeEnvelope($1, $2, $3, $4, 4326))`;
+    countParams = parts;
     ({ rows } = await pool.query(
       `SELECT * FROM features
        WHERE publish_state = 'published'
          AND ST_Intersects(geom, ST_MakeEnvelope($1, $2, $3, $4, 4326))
-       ORDER BY kind, id`,
-      parts
+       ORDER BY kind, id
+       LIMIT $5 OFFSET $6`,
+      [...parts, perPage, offset]
     ));
   } else {
-    ({ rows } = await pool.query("SELECT * FROM features WHERE publish_state = 'published' ORDER BY kind, id"));
+    countQuery = `SELECT COUNT(*) FROM features WHERE publish_state = 'published'`;
+    countParams = [];
+    ({ rows } = await pool.query(
+      `SELECT * FROM features WHERE publish_state = 'published' ORDER BY kind, id LIMIT $1 OFFSET $2`,
+      [perPage, offset]
+    ));
   }
+  // Get total count for pagination
+  const { rows: [{ count }] } = await pool.query(countQuery, countParams);
   res.json({
     type: "FeatureCollection",
     bbox: bboxRaw ? bboxRaw.split(",").map(Number) : undefined,
     features: rows.map((r) => ({ type: "Feature", id: r.id, properties: { ...r.properties, kind: r.kind, source: r.source }, geometry: r.geometry })),
+    pagination: { page, perPage, total: Number(count) },
   });
 });
 
-// Studio: read all features (draft + published)
-app.get("/api/studio/features", authRequired, requirePermission("mapstudio.access"), async (_req, res) => {
-  const { rows } = await pool.query("SELECT * FROM features ORDER BY kind, id");
-  res.json({ features: rows.map(featureToStudio) });
+// Studio: read all features (draft + published) with pagination
+app.get("/api/studio/features", authRequired, requirePermission("mapstudio.access"), async (req, res) => {
+  const page = Number(req.query.page || 1);
+  const perPage = Number(req.query.perPage || 50);
+  const offset = (page - 1) * perPage;
+  const { rows } = await pool.query("SELECT * FROM features ORDER BY kind, id LIMIT $1 OFFSET $2", [perPage, offset]);
+  const { rows: [{ count }] } = await pool.query("SELECT COUNT(*) FROM features");
+  res.json({ features: rows.map(featureToStudio), pagination: { page, perPage, total: Number(count) } });
 });
 
 // Studio: upsert one / many (editor+)
