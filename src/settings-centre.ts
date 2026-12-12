@@ -1208,6 +1208,8 @@ function renderScDeveloper(host: HTMLElement): void {
     add("Search index", `${app.places.length} places`, app.places.length > 0 ? "ok" : "error");
     add("3D buildings", app.mapPreferences.buildings3d && !app.mapPreferences.reducedDetail ? "Enabled" : "Off (preference)", app.mapPreferences.buildings3d ? "ok" : "muted");
     add("Map Studio", `${app.studioFeatures.length} draft features`, "ok");
+    const cov = app.buildingAssetCoverage();
+    add("Building assets", `${cov.total} buildings covered · ${cov.detailed} authored models · ${cov.partial} procedural · ${cov.awaiting} awaiting assets`, "ok");
     const pubCount = integrationConnectionsCache.length;
     add("Integrations", app.API_URL ? `${pubCount} connection(s)` : "Local mode", app.API_URL ? "ok" : "muted");
     try {

@@ -36,6 +36,8 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
   private entries: BuildingMapEntry[] = [];
   private entryKey = "";
   private detail: "full" | "shell" = "shell";
+  private forceFull = false;
+  private sun: THREE.DirectionalLight | null = null;
   private readonly origin: [number, number];
   private disposed = false;
   /** Diagnostics exposed for tests / health panels. */
@@ -59,7 +61,20 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
     this.scene.add(new THREE.HemisphereLight(0xdfeaff, 0x4a4238, 1.15));
     const sun = new THREE.DirectionalLight(0xffffff, 2.1);
     sun.position.set(-60, -80, 120);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -380; sun.shadow.camera.right = 380;
+    sun.shadow.camera.top = 380; sun.shadow.camera.bottom = -380;
+    sun.shadow.camera.near = 10; sun.shadow.camera.far = 600;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 1.0;
+    sun.shadow.camera.updateProjectionMatrix();
+    this.sun = sun;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene.add(sun);
+    this.scene.add(sun.target);
     const fill = new THREE.DirectionalLight(0xbfd4ff, 0.55);
     fill.position.set(70, 60, 90);
     this.scene.add(fill);
@@ -100,6 +115,27 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
+  /** Photorealistic mode: always render full facade detail (windows, doors,
+   *  roofs) regardless of zoom; the shell LOD returns when turned off. */
+  setForceFullDetail(v: boolean): void {
+    if (this.forceFull === v) return;
+    this.forceFull = v;
+    this.entryKey = "";
+    this.rebuild();
+    this.map?.triggerRepaint();
+  }
+
+  setShadowsEnabled(on: boolean): void {
+    if (this.sun) this.sun.castShadow = on;
+    this.scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) {
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of mats) m.needsUpdate = true;
+      }
+    });
+  }
+
   private clearGroups(): void {
     for (const group of this.groups.values()) {
       this.scene.remove(group);
@@ -119,7 +155,7 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
   private rebuild(): void {
     if (!this.renderer || !this.map) return;
     const zoom = this.map.getZoom();
-    const wanted: "full" | "shell" = zoom >= FULL_DETAIL_ZOOM ? "full" : "shell";
+    const wanted: "full" | "shell" = (this.forceFull || zoom >= FULL_DETAIL_ZOOM) ? "full" : "shell";
     this.detail = wanted;
     this.clearGroups();
     for (const entry of this.entries) {
@@ -150,6 +186,7 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
       }
     }
     this.debug = { groups: this.groups.size, fullDetail: wanted === "full", entries: this.entries.length };
+    if (this.renderer?.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
     this.onDebug?.(this.debug);
   }
 
@@ -184,7 +221,7 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
   render(_gl: WebGL2RenderingContext, args: maplibregl.CustomRenderMethodInput): void {
     if (!this.renderer || !this.map) return;
     const zoom = this.map.getZoom();
-    const wanted: "full" | "shell" = zoom >= FULL_DETAIL_ZOOM ? "full" : "shell";
+    const wanted: "full" | "shell" = (this.forceFull || zoom >= FULL_DETAIL_ZOOM) ? "full" : "shell";
     if (wanted !== this.detail) this.rebuild();
     const originCoord = maplibregl.MercatorCoordinate.fromLngLat(this.origin, 0);
     const scale = originCoord.meterInMercatorCoordinateUnits();

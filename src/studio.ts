@@ -2547,6 +2547,27 @@ function derivedModelFor(id: string, name: string, levels: number | null | undef
     default:
       break;
   }
+  // Seeded per-building tint variation (presentation only — no architectural
+  // claim), plus any administrator-assigned material override.
+  const hashShade = (hex: string, amount: number): string => {
+    const num = Number.parseInt(hex.replace("#", ""), 16);
+    if (!Number.isFinite(num)) return hex;
+    const r = Math.max(0, Math.min(255, (num >> 16) + amount));
+    const g = Math.max(0, Math.min(255, ((num >> 8) & 255) + amount));
+    const b = Math.max(0, Math.min(255, (num & 255) + amount));
+    return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
+  };
+  let hh = 2166136261;
+  for (let i = 0; i < id.length; i++) { hh ^= id.charCodeAt(i); hh = Math.imul(hh, 16777619); }
+  const amt = Math.round((((hh >>> 0) % 10000) / 10000 - 0.5) * 30);
+  model.materials.wall = { ...model.materials.wall, color: hashShade(model.materials.wall.color, amt) };
+  model.materials.roof = { ...model.materials.roof, color: hashShade(model.materials.roof.color, Math.round(amt * 0.7)) };
+  const ovMat = app.getBuildingOverride?.(id)?.material;
+  const matDef = ovMat ? app.BUILDING_MATERIALS?.[ovMat] : undefined;
+  if (matDef) {
+    const presetByMaterial: Record<string, string> = { concrete: "concrete", brick: "brick", glass: "glass", metal: "metal-roof", stone: "stone", plaster: "plaster", painted: "plaster" };
+    model.materials.wall = { ...model.materials.wall, color: matDef.color, preset: (presetByMaterial[ovMat!] ?? "concrete") as typeof model.materials.wall.preset };
+  }
   return model;
 }
 
@@ -2575,11 +2596,16 @@ async function ensureBuildingLayer(): Promise<BuildingModelMapLayer> {
 
 const NON_BUILDING_PLACE_CATS = new Set(["grounds", "residential_area", "parking", "water", "recreation", "venue", "covered_walkway", "transport", "entrance", "other"]);
 
+export let lastCoveredIds: string[] = [];
+export function getCoveredBuildingIds(): string[] { return [...lastCoveredIds]; }
 export async function syncBuildingModels(force = false): Promise<void> {
   if (vertexDragActive) return;
+  // Photorealistic OFF: lightweight extrusions only — never load the
+  // detailed Three.js layer just to clear it.
+  if (!app.appSettings.photoreal3d && !buildingLayerPromise) { lastCoveredIds = []; return; }
   // First sync only: defer loading the Three.js model layer to idle time so
   // it never blocks Studio opening or first paint. Later syncs run immediately.
-  if (!buildingLayerPromise && !buildingSyncIdleScheduled) {
+  if (!buildingLayerPromise && !buildingSyncIdleScheduled && !force) {
     buildingSyncIdleScheduled = true;
     const run = (): void => { buildingSyncIdleScheduled = false; void syncBuildingModels(force); };
     const idleWindow = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
@@ -2589,6 +2615,16 @@ export async function syncBuildingModels(force = false): Promise<void> {
   }
   let layer: BuildingModelMapLayer;
   try { layer = await ensureBuildingLayer(); } catch { return; }
+  if (!app.appSettings.photoreal3d) {
+    layer.setForceFullDetail(false);
+    layer.setShadowsEnabled(false);
+    lastCoveredIds = [];
+    layer.sync([]);
+    layer.forceRebuild();
+    return;
+  }
+  layer.setForceFullDetail(true);
+  layer.setShadowsEnabled(app.resolveMapQuality() === "high");
   const byId = new Map<string, BuildingMapEntry>();
   for (const pl of app.places) {
     const polys = polygonsOfPlaceGeometry(pl.geometry);
@@ -2612,8 +2648,44 @@ export async function syncBuildingModels(force = false): Promise<void> {
     if (polys.length === 0) continue;
     byId.set(f.id, { featureId: f.id, polygons: polys, model: modelForFeature(f), modelled: buildingModelStore.has(f.id) });
   }
+  // Every remaining mapped footprint (Overture/context detections) also gets
+  // a derived procedural representation when photorealistic mode is on,
+  // prioritized by the same distance cap below — coverage is campus-wide,
+  // detail is viewport-first.
+  for (const data of [app.overtureBuildingsData, app.contextBuildingsData]) {
+    for (const f of data?.features ?? []) {
+      const p = f.properties as Record<string, unknown>;
+      const fid = typeof p?.id === "string" ? p.id : "";
+      if (!fid || byId.has(fid)) continue;
+      const polys = polygonsOfPlaceGeometry((f as unknown as { geometry: Place["geometry"] }).geometry);
+      if (polys.length === 0) continue;
+      const area = typeof p.footprint_area_m2 === "number" ? p.footprint_area_m2 : geoPolygonAreaM2(polys[0] ?? []);
+      if (area > 12000 || area < 15) continue;
+      const levels = typeof p.levels === "number" && p.levels > 0 ? p.levels : null;
+      const heightM = levels ? levels * 3.2 : area >= 1200 ? 12 : area >= 500 ? 8 : area >= 150 ? 5.5 : 3.5;
+      byId.set(fid, { featureId: fid, polygons: polys, model: derivedModelFor(fid, "", levels, heightM, "building"), modelled: false });
+    }
+  }
+  // Every remaining mapped footprint (Overture/context detections) also gets
+  // a derived procedural representation when photorealistic mode is on,
+  // prioritized by the same distance cap below — coverage is campus-wide,
+  // detail is viewport-first.
+  for (const data of [app.overtureBuildingsData, app.contextBuildingsData]) {
+    for (const f of data?.features ?? []) {
+      const p = f.properties as Record<string, unknown>;
+      const fid = typeof p?.id === "string" ? p.id : "";
+      if (!fid || byId.has(fid)) continue;
+      const polys = polygonsOfPlaceGeometry((f as unknown as { geometry: Place["geometry"] }).geometry);
+      if (polys.length === 0) continue;
+      const area = typeof p.footprint_area_m2 === "number" ? p.footprint_area_m2 : geoPolygonAreaM2(polys[0] ?? []);
+      if (area > 12000 || area < 15) continue;
+      const levels = typeof p.levels === "number" && p.levels > 0 ? p.levels : null;
+      const heightM = levels ? levels * 3.2 : area >= 1200 ? 12 : area >= 500 ? 8 : area >= 150 ? 5.5 : 3.5;
+      byId.set(fid, { featureId: fid, polygons: polys, model: derivedModelFor(fid, "", levels, heightM, "building"), modelled: false });
+    }
+  }
   let entries = [...byId.values()];
-  const MAX_RENDERED = app.resolveMapQuality() === "saver" ? 120 : 350;
+  const MAX_RENDERED = app.resolveMapQuality() === "saver" ? 120 : app.resolveMapQuality() === "high" ? 600 : 220;
   if (entries.length > MAX_RENDERED) {
     const centre: GeoLngLat = [app.map.getCenter().lng, app.map.getCenter().lat];
     const distOf = (e: BuildingMapEntry): number => {
@@ -2637,6 +2709,7 @@ export async function syncBuildingModels(force = false): Promise<void> {
     if (pl.properties.has_model !== shouldHideExtrusion) { pl.properties.has_model = shouldHideExtrusion; hasModelChanged = true; }
   }
   if (hasModelChanged) refreshPlacesSource();
+  lastCoveredIds = entries.map((e) => e.featureId);
   layer.sync(entries);
   if (force) layer.forceRebuild();
 }

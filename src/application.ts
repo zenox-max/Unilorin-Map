@@ -4,6 +4,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { StudioFeature, StudioRole, StudioKind } from "./studio";
 import { loadServiceHealth, saveServiceHealth } from "./integrations";
 import type { FootprintRings } from "./modules/building-models/types";
+import { buildingModelStore } from "./modules/building-models/store";
 export type { StudioFeature, StudioRole, StudioKind } from "./studio";
 import { haversineM, levenshtein, normalizeText } from "./core/geo-utils";
 import { findNearbyDuplicates, isDuplicateOfAny, type DuplicateCandidate } from "./core/duplicate-detection";
@@ -240,7 +241,83 @@ export function applyMapQuality(force = false): void {
     }
   } catch { /* map/settings may not be ready yet */ }
 }
-export function loadMapPreferences(): MapPreferences {
+/* --- Photorealistic 3D mode ---------------------------------------------------
+   ON: the procedural/GLB Three.js layer renders full-detail buildings
+   (materials, windows, roofs) and MapLibre extrusions are hidden for the
+   buildings it covers. OFF: lightweight extrusions only, no model load. */
+export const PLACES_3D_FILTER = ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "has_model"], true], ["!=", ["in", ["get", "category"], ["literal", ["grounds", "residential_area", "parking", "water", "recreation", "venue", "covered_walkway", "transport", "entrance", "other"]]], true]] as unknown as maplibregl.FilterSpecification;
+const BUILDING_EXTRUSION_LAYERS = ["places-3d", "overture-3d", "context-3d"] as const;
+function applyExtrusionExclusions(covered: string[]): void {
+  for (const layerId of BUILDING_EXTRUSION_LAYERS) {
+    if (!map.getLayer(layerId)) continue;
+    try {
+      const excl = ["!", ["in", ["get", "id"], ["literal", covered]]] as unknown as maplibregl.FilterSpecification;
+      map.setFilter(layerId, layerId === "places-3d" ? (["all", PLACES_3D_FILTER, excl] as unknown as maplibregl.FilterSpecification) : excl);
+    } catch { /* layer not ready */ }
+  }
+}
+function restoreExtrusionFilters(): void {
+  try { if (map.getLayer("places-3d")) map.setFilter("places-3d", PLACES_3D_FILTER); } catch { /* not ready */ }
+  for (const layerId of ["overture-3d", "context-3d"] as const) {
+    try { if (map.getLayer(layerId)) map.setFilter(layerId, null); } catch { /* not ready */ }
+  }
+}
+export function updatePhotorealToggleUI(busy = false): void {
+  const btn = document.querySelector<HTMLButtonElement>("#photorealToggleBtn");
+  if (!btn) return;
+  const on = appSettings.photoreal3d;
+  btn.setAttribute("aria-pressed", String(on));
+  btn.classList.toggle("layer-toggle--active", on);
+  btn.textContent = busy ? "Photorealistic 3D: loading…" : `Photorealistic 3D: ${on ? "ON" : "OFF"}`;
+  btn.setAttribute("aria-busy", String(busy));
+}
+export async function applyPhotorealMode(): Promise<void> {
+  updatePhotorealToggleUI(true);
+  try {
+    if (!appSettings.photoreal3d) {
+      restoreExtrusionFilters();
+      const m = await ensureStudio().catch(() => null);
+      if (m) await m.syncBuildingModels(true);
+      return;
+    }
+    const m = await ensureStudio().catch(() => null);
+    if (!m) { toast("Photorealistic 3D unavailable — studio chunk failed to load."); return; }
+    await m.syncBuildingModels(true);
+    applyExtrusionExclusions(m.getCoveredBuildingIds());
+  } finally {
+    updatePhotorealToggleUI(false);
+  }
+}
+/** Coverage of the building asset system across every mapped footprint:
+ *  authored/verified models, procedurally detailed (partial), or still
+ *  awaiting assets (footprint-only). IDs/footprints are never altered. */
+export function buildingAssetCoverage(): { total: number; detailed: number; partial: number; awaiting: number } {
+  const NON_BUILDING = new Set(["grounds", "residential_area", "parking", "water", "recreation", "venue", "transport", "entrance"]);
+  const ringArea = (geom: Place["geometry"]): number => {
+    const coords = geom.coordinates as [number, number][][][];
+    const ring = (geom.type === "Polygon" ? coords[0] : geom.type === "MultiPolygon" ? coords[0]?.[0] : undefined) as [number, number][] | undefined;
+    if (!ring || ring.length < 3) return 0;
+    let a = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const [x1, y1] = ring[i] ?? [0, 0];
+      const [x2, y2] = ring[(i + 1) % ring.length] ?? [0, 0];
+      a += (x2 - x1) * (y2 + y1);
+    }
+    return Math.abs(a / 2) * 111320 * 110540;
+  };
+  const placeBuildings = places.filter((p) => (p.geometry.type === "Polygon" || p.geometry.type === "MultiPolygon") && !NON_BUILDING.has(p.properties.category));
+  const detailed = placeBuildings.filter((p) => buildingModelStore.has(p.properties.id)).length;
+  const partialPlaces = placeBuildings.filter((p) => !buildingModelStore.has(p.properties.id) && ringArea(p.geometry) >= 15 && ringArea(p.geometry) <= 12000).length;
+  const footprints = [...(overtureBuildingsData?.features ?? []), ...(contextBuildingsData?.features ?? [])];
+  const partialFoot = footprints.filter((f) => {
+    const a = (f.properties as Record<string, unknown>)?.footprint_area_m2;
+    return typeof a === "number" && a >= 15 && a <= 12000;
+  }).length;
+  const total = placeBuildings.length + footprints.length;
+  const partial = partialPlaces + partialFoot;
+  return { total, detailed, partial, awaiting: Math.max(0, total - detailed - partial) };
+}
+function loadMapPreferences(): MapPreferences {
   try {
     const raw = localStorage.getItem(MAP_PREFERENCES_KEY);
     if (raw) {
@@ -362,6 +439,7 @@ export type AppSettings = {
   sidebarAutoCollapse: boolean;
   animations: boolean;
   debugMode: boolean;
+  photoreal3d: boolean;
   mapQuality: "auto" | "data-saver" | "balanced" | "high";
   featureFlags: Record<string, boolean>;
 };
@@ -404,6 +482,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sidebarAutoCollapse: false,
   animations: true,
   debugMode: false,
+  photoreal3d: false,
   mapQuality: "auto",
   featureFlags: { studioRouterPack: true, osmLiveFetch: true, experimentalStudioTools: true },
 };
@@ -5335,6 +5414,10 @@ export function buildStudioCtx() {
     get isSatellite() { return isSatellite; },
     get map() { return map; },
     resolveMapQuality,
+    get overtureBuildingsData() { return overtureBuildingsData; },
+    get contextBuildingsData() { return contextBuildingsData; },
+    getBuildingOverride,
+    BUILDING_MATERIALS,
     get mapPreferences() { return mapPreferences; },
     mk,
     pathLengthM,
@@ -7861,8 +7944,18 @@ explorerBackBtn.className = "button button--secondary button--small explorer-bac
 explorerBackBtn.setAttribute("aria-label", "Back from 3D Explorer");
 explorerBackBtn.innerHTML = `${UI_ICONS.back}<span>Back</span>`;
 explorerBackBtn.addEventListener("click", () => navigateBack());
-explorerBar.append(explorerBackBtn, pitchGroup, bearingGroup, viewpointGroup, explorerMode, explorerHint);
+export const photorealToggleBtn = document.createElement("button");
+photorealToggleBtn.type = "button";
+photorealToggleBtn.id = "photorealToggleBtn";
+photorealToggleBtn.className = "button button--secondary button--small";
+photorealToggleBtn.addEventListener("click", () => {
+  updateSetting("photoreal3d", !appSettings.photoreal3d);
+  void applyPhotorealMode();
+});
+explorerBar.append(explorerBackBtn, pitchGroup, bearingGroup, viewpointGroup, explorerMode, photorealToggleBtn, explorerHint);
+updatePhotorealToggleUI();
 document.body.appendChild(explorerBar);
+updatePhotorealToggleUI();
 
 /* --- Bottom layers bar ---------------------------------------------------- */
 export const layersBar = document.createElement("div");
@@ -8892,6 +8985,7 @@ export async function addOvertureBuildings(): Promise<void> {
     sourceStatus.set("Building footprints", err instanceof Error ? err.message : "failed to load");
     console.warn("Building footprints not loaded:", err);
   }
+  if (appSettings.photoreal3d) void syncBuildingModels(true);
 }
 
 export let placeDetailsData: Record<string, { photograph?: unknown; image?: unknown; photos?: unknown; description?: unknown }> | null = null;
@@ -8916,7 +9010,7 @@ export function applyPlaceDetailsEnrichment(): void {
 }
 map.on("load", async () => {
   try {
-    map.setLight({ anchor: "map", color: "#fff1dd", intensity: 1.12, position: [1.3, 225, 38] });
+    map.setLight({ anchor: "map", color: "#fff1dd", intensity: 1, position: [1.3, 225, 38] });
   } catch { /* light spec unsupported in this build — default extrusion shading remains */ }
   const styleLayers = map.getStyle().layers ?? [];
   baseStyleLayerIds = styleLayers.map((layer) => layer.id);
@@ -9037,7 +9131,7 @@ map.on("load", async () => {
       id: "places-3d",
       type: "fill-extrusion",
       source: "places",
-      filter: ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "has_model"], true], ["!=", ["in", ["get", "category"], ["literal", ["grounds", "residential_area", "parking", "water", "recreation", "venue", "covered_walkway", "transport", "entrance", "other"]]], true]],
+      filter: PLACES_3D_FILTER,
       paint: {
         "fill-extrusion-color": ["case", ["get", "needs_review"], "#c2504a", ["coalesce", ["get", "render_color"], "#8fa3b8"]],
         "fill-extrusion-vertical-gradient": true,
@@ -9084,6 +9178,7 @@ map.on("load", async () => {
     refreshPlaceDatalists();
     mergeCachedOsmPlaces();
     mergePublishedStudioOnLoad();
+  if (appSettings.photoreal3d) void applyPhotorealMode();
     const publicFeaturesPromise = fetchPublicStudioFeatures();
     syncLayerBar();
     updateStatusBar();
