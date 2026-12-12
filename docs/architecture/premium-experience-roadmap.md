@@ -170,6 +170,21 @@ stabilises.
   `navigation-test.mjs`, `geo-sync-test.mjs`, `globe-tour-test.mjs`,
   `place-community-test.mjs`, `open-geo-test.mjs`.
 
+## Future idea — Android app · planned (not started)
+
+**Android app (planned, not started)** — idea only; no Android project exists
+and none is being started as part of this roadmap's active phases.
+
+- **Goal:** a dedicated mobile UI (map-first, Explore / You / Contribute,
+  bottom sheets, category chips), not a shrunk desktop UI.
+- **Constraints:** the desktop app keeps working unchanged, and both apps
+  use the same data source. No separate Android campus database.
+- **Candidate approaches to evaluate later:** Capacitor (web app in an
+  Android WebView) vs native Kotlin.
+- **Possible layout:** a sibling folder `unilorin-map-android` reusing
+  shared code through a Vite alias.
+- **Status:** idea only.
+
 ## Next implementation phase (recommended order)
 
 1. ~~**GPU benchmark session**~~ **Done (2026-12-12, Intel UHD):**
