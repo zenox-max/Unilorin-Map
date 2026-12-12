@@ -1,16 +1,17 @@
 // RBAC security checks for the dual-experience system.
-// Runs the same scenarios against BOTH backends (Node :8787, Rust :8788),
-// which share one database and must enforce identical authorization.
+// Runs the scenarios against the production Rust API (:8787 via docker
+// compose, which replaced the Node service and the old :8788 mapping).
+// The Node backend (server/) shares the same database and authorization
+// rules for rollback parity.
 //
 //   node rbac-security-test.mjs
 //
-// Requires both APIs running (docker compose up -d db api rust-api).
+// Requires the Rust API running (docker compose up -d db rust-api).
 // Admin credentials: TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD env, falling
 // back to the local-development seeded admin. Test accounts are created
 // with unique emails and demoted back to viewer afterwards (local dev DB).
 const APIS = [
-  { name: "Node", base: "http://127.0.0.1:8787" },
-  { name: "Rust", base: "http://127.0.0.1:8788" },
+  { name: "Rust", base: "http://127.0.0.1:8787" },
 ];
 const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL || "admin@unilorin.local";
 const ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD || "admin1234";

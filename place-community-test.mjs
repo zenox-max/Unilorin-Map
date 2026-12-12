@@ -16,7 +16,7 @@ async function apiJson(path, opts = {}) {
   const res = await fetch(`${API}${path}`, opts);
   return { status: res.status, data: await res.json().catch(() => null) };
 }
-const adminLogin = await apiJson("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "admin@unilorin.local", password: "admin1234" }) });
+const adminLogin = await apiJson("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: process.env.STUDIO_ADMIN_EMAIL || "admin@unilorin.local", password: process.env.STUDIO_ADMIN_PASSWORD || "admin1234" }) });
 const admin = adminLogin.data;
 const reg = await apiJson("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: `e2e-${suffix}@example.com`, password: "testpassword123", name: "E2E Contributor" }) });
 const contributor = reg.data;
