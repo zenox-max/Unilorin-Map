@@ -384,6 +384,8 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 }
 .basemap-option:hover { color: var(--ink); background: var(--surface-hover); }
 .basemap-option--active { background: var(--accent); color: #fff; box-shadow: var(--shadow-sm); }
+.photoreal-toggle .lbl-short { display: none; }
+.photoreal-toggle[aria-busy="true"] { opacity: 0.65; pointer-events: none; }
 .settings-button, .theme-button {
   display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto;
   border: 0; border-radius: 50%; background: var(--surface-elevated); color: var(--ink-secondary);
@@ -1799,6 +1801,8 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
   }
   .basemap-control { top: 122px; bottom: auto; right: var(--space-3); }
   .basemap-option span.lbl { display: none; }
+  .photoreal-toggle .lbl-full { display: none; }
+  .photoreal-toggle .lbl-short { display: inline; }
   .basemap-option { padding: 0 var(--space-2); }
   .map-tools { top: auto; bottom: 210px; transform: none; right: var(--space-3); }
   .welcome-card { top: 176px; left: var(--space-3); right: var(--space-3); width: auto; max-height: 34vh; overflow-y: auto; }

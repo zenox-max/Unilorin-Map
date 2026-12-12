@@ -175,6 +175,17 @@ export const map = new maplibregl.Map({
   canvasContextAttributes: { antialias: true, powerPreference: "high-performance" },
 });
 
+// The upstream basemap style references sprite images (e.g. "office") that
+// its sprite does not contain; register a 1px transparent placeholder so
+// those layers render without missing-image warnings.
+try {
+  map.setMissingStyleImageResolver((id) => {
+    try {
+      if (!map.hasImage(id)) map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) }, { pixelRatio: 1 });
+    } catch { /* another tile beat us to it */ }
+  });
+} catch { /* older renderer */ }
+
 map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-right");
 // Exposed for diagnostics/tests (same pattern as __UNILORIN_MODULES__).
 (window as Window & { __UNILORIN_MAP__?: maplibregl.Map }).__UNILORIN_MAP__ = map;
@@ -268,9 +279,10 @@ export function updatePhotorealToggleUI(busy = false): void {
   if (!btn) return;
   const on = appSettings.photoreal3d;
   btn.setAttribute("aria-pressed", String(on));
-  btn.classList.toggle("layer-toggle--active", on);
-  btn.textContent = busy ? "Photorealistic 3D: loading…" : `Photorealistic 3D: ${on ? "ON" : "OFF"}`;
   btn.setAttribute("aria-busy", String(busy));
+  btn.classList.toggle("basemap-option--active", on);
+  btn.setAttribute("aria-label", `Photorealistic Buildings ${on ? "on" : "off"}`);
+  btn.title = busy ? "Loading photorealistic buildings…" : on ? "Photorealistic Buildings: ON — detailed 3D building models" : "Photorealistic Buildings: OFF — tap for detailed 3D building models";
 }
 export async function applyPhotorealMode(): Promise<void> {
   updatePhotorealToggleUI(true);
@@ -759,7 +771,7 @@ export function modeIcon(path: string): string {
   return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 }
 export const ICON_MAP = modeIcon('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>');
-export const ICON_SAT = modeIcon('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/>');
+export const ICON_SAT = modeIcon('<circle cx="12" cy="12" r="3.5"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-20 12 12)"/>');
 export const ICON_TERRAIN = modeIcon('<path d="m3 17 5-6 4 4 3-3 6 5"/><path d="M3 21h18"/>');
 export const ICON_3D = modeIcon('<path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 12v10"/>');
 export function makeModeButton(html: string, label: string, onClick: () => void): HTMLButtonElement {
@@ -823,6 +835,7 @@ export const settingsButton = document.createElement("button");
 settingsButton.type = "button";
 settingsButton.className = "settings-button";
 settingsButton.setAttribute("aria-label", "Open map settings");
+settingsButton.title = "Map settings";
 settingsButton.setAttribute("aria-expanded", "false");
 settingsButton.innerHTML = modeIcon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1Z"/>');
 basemapControl.appendChild(settingsButton);
@@ -2064,7 +2077,15 @@ export async function openPlaceInStudio(place: Place): Promise<void> {
 /* Right-click a place on the main map → quick actions, incl. editing it in
  * Map Studio. (Studio has its own context menu and handles its own clicks.) */
 export let mapPlaceMenu: HTMLElement | null = null;
-export function closeMapPlaceMenu(): void { mapPlaceMenu?.remove(); mapPlaceMenu = null; }
+let mapPlaceMenuDismiss: (() => void) | null = null;
+export function closeMapPlaceMenu(): void {
+  mapPlaceMenu?.remove();
+  mapPlaceMenu = null;
+  if (mapPlaceMenuDismiss) {
+    document.removeEventListener("click", mapPlaceMenuDismiss, true);
+    mapPlaceMenuDismiss = null;
+  }
+}
 map.on("contextmenu", (e) => {
   if (studioOpenFlag) return;
   const layers = ["places-points", "places-fill", "places-3d", "places-labels"].filter((id) => { try { return !!map.getLayer(id); } catch { return false; } });
@@ -2092,11 +2113,14 @@ map.on("contextmenu", (e) => {
   item(`Edit ${place.properties.common_name} in Map Studio…`, () => void openPlaceInStudio(place));
   item("Get directions", () => { selectPlace(place); openDirectionsForSelected(); });
   item("Copy coordinates", () => {
-    void navigator.clipboard?.writeText(`${place.properties.centroid_lat.toFixed(6)}, ${place.properties.centroid_lng.toFixed(6)}`).then(() => toast("Coordinates copied."));
+    void navigator.clipboard?.writeText(`${place.properties.centroid_lat.toFixed(6)}, ${place.properties.centroid_lng.toFixed(6)}`)
+      .then(() => toast("Coordinates copied."))
+      .catch(() => toast("Copy failed — clipboard unavailable."));
   });
   document.body.appendChild(menu);
   mapPlaceMenu = menu;
-  const dismiss = (): void => { closeMapPlaceMenu(); document.removeEventListener("click", dismiss, true); };
+  const dismiss = (): void => { closeMapPlaceMenu(); };
+  mapPlaceMenuDismiss = dismiss;
   document.addEventListener("click", dismiss, true);
 });
 /* --- Recenter a place's point onto its building footprint ------------------
@@ -2738,6 +2762,10 @@ export function showLocationDetails(pl: Place): void {
     : [p.centroid_lng, p.centroid_lat] as [number, number];
   selectedCoordinates = coords;
   selectedPlace = pl;
+  try {
+    (window as Window & { __UNILORIN_BUILDING_LAYER__?: { setSelectedFeatureId?: (id: string | null) => void } })
+      .__UNILORIN_BUILDING_LAYER__?.setSelectedFeatureId?.(p.id);
+  } catch { /* highlight is decorative; panel state already set */ }
   locationCategory.textContent = p.category.replace(/_/g, " ");
   locationCategory.dataset.category = p.category;
   locationTitle.textContent = p.common_name;
@@ -6030,6 +6058,10 @@ export function dismissTopmost(): boolean {
  *  the persistent sidebar/mobile-nav, and never while drawing in Studio
  *  or picking a spot in the survey editor (those map clicks mean drawing). */
 export function dismissForEmptyMapClick(): void {
+  try {
+    (window as Window & { __UNILORIN_BUILDING_LAYER__?: { setSelectedFeatureId?: (id: string | null) => void } })
+      .__UNILORIN_BUILDING_LAYER__?.setSelectedFeatureId?.(null);
+  } catch { /* optional */ }
   if (currentScreen.type === "place" || currentScreen.type === "saved") { navigateBack(); return; }
   if (currentScreen.type === "view" && (currentScreen.view === "places" || currentScreen.view === "directions" || currentScreen.view === "settings" || currentScreen.view === "layers")) {
     navigateBack();
@@ -8299,10 +8331,12 @@ zoomGroup.className = "map-tools__group";
 export const zoomInBtn = document.createElement("button");
 zoomInBtn.type = "button"; zoomInBtn.className = "map-tool"; zoomInBtn.innerHTML = UI_ICONS.plus;
 zoomInBtn.setAttribute("aria-label", "Zoom in");
+zoomInBtn.title = "Zoom in";
 zoomInBtn.addEventListener("click", () => map.zoomIn());
 export const zoomOutBtn = document.createElement("button");
 zoomOutBtn.type = "button"; zoomOutBtn.className = "map-tool"; zoomOutBtn.innerHTML = UI_ICONS.minus;
 zoomOutBtn.setAttribute("aria-label", "Zoom out");
+zoomOutBtn.title = "Zoom out";
 zoomOutBtn.addEventListener("click", () => map.zoomOut());
 zoomGroup.append(zoomInBtn, zoomOutBtn);
 export const locateBtn = document.createElement("button");
@@ -8478,12 +8512,16 @@ explorerBackBtn.addEventListener("click", () => navigateBack());
 export const photorealToggleBtn = document.createElement("button");
 photorealToggleBtn.type = "button";
 photorealToggleBtn.id = "photorealToggleBtn";
-photorealToggleBtn.className = "button button--secondary button--small";
+// Prominent home in the main basemap control cluster (next to Map/Satellite/
+// Terrain/3D), so it is always visible without opening 3D Explorer or settings.
+photorealToggleBtn.className = "basemap-option photoreal-toggle";
+photorealToggleBtn.innerHTML = `${ICON_3D}<span class="lbl lbl-full">Photorealistic Buildings</span><span class="lbl lbl-short">Photo 3D</span>`;
 photorealToggleBtn.addEventListener("click", () => {
   updateSetting("photoreal3d", !appSettings.photoreal3d);
   void applyPhotorealMode();
 });
-explorerBar.append(explorerBackBtn, pitchGroup, bearingGroup, viewpointGroup, explorerMode, photorealToggleBtn, explorerHint);
+basemapControl.insertBefore(photorealToggleBtn, settingsButton);
+explorerBar.append(explorerBackBtn, pitchGroup, bearingGroup, viewpointGroup, explorerMode, explorerHint);
 updatePhotorealToggleUI();
 document.body.appendChild(explorerBar);
 updatePhotorealToggleUI();
@@ -9281,6 +9319,37 @@ map.on("click", (e) => {
       if (lp) { hoverMarker.remove(); showLocationDetails(lp); return; }
     }
   }
+  // 1b) Photorealistic 3D meshes: MapLibre cannot query custom-layer geometry,
+  // and at pitch a click on a roof/wall projects off the flat footprint, so
+  // the vector queries above miss. Raycast the rendered 3D buildings instead
+  // and resolve the exact canonical record (no duplicate records created).
+  const photorealLayer = (window as Window & { __UNILORIN_BUILDING_LAYER__?: { pickAtPoint?: (p: { x: number; y: number }) => string | undefined } })
+    .__UNILORIN_BUILDING_LAYER__;
+  const pickedId = photorealLayer?.pickAtPoint?.(e.point);
+  if (pickedId) {
+    const pickedPlace = places.find((x) => x.properties.id === pickedId);
+    if (pickedPlace) { hoverMarker.remove(); showLocationDetails(pickedPlace); return; }
+    const inOverture = (overtureBuildingsData?.features ?? []).find((f) => (f.properties as Record<string, unknown> | undefined)?.id === pickedId);
+    const inContext = inOverture ? undefined : (contextBuildingsData?.features ?? []).find((f) => (f.properties as Record<string, unknown> | undefined)?.id === pickedId);
+    const det = inOverture ?? inContext;
+    if (det) {
+      const bp = placeFromBuildingFeature(
+        det as unknown as { geometry: Place["geometry"]; properties: Record<string, unknown> },
+        inOverture ? "overture-fill" : "context-fill",
+        e.lngLat.toArray() as [number, number],
+      );
+      if (bp) { hoverMarker.remove(); showLocationDetails(bp); return; }
+    }
+    const sf = studioFeatures.find((f) => f.id === pickedId && f.kind === "building");
+    if (sf) {
+      const bp = placeFromBuildingFeature(
+        { geometry: sf.geometry as Place["geometry"], properties: { ...sf.properties, id: sf.id } },
+        "custom-buildings-fill",
+        e.lngLat.toArray() as [number, number],
+      );
+      if (bp) { hoverMarker.remove(); showLocationDetails(bp); return; }
+    }
+  }
   // 2) Point places within a touch-friendly box; nearest wins.
   const pointLayers = layersPresent(["places-points", "survey-points"]);
   if (pointLayers.length > 0) {
@@ -9390,7 +9459,7 @@ export type FC = { type: "FeatureCollection"; features: unknown[] };
 
 // Accepts a normal GeoJSON file or newline-delimited features (one per line).
 export async function loadGeoJSON(url: string): Promise<FC> {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   const text = await res.text();
   try {
@@ -9545,7 +9614,16 @@ map.on("load", async () => {
     map.setLight({ anchor: "map", color: "#fff1dd", intensity: 1, position: [1.3, 225, 38] });
   } catch { /* light spec unsupported in this build — default extrusion shading remains */ }
   const styleLayers = map.getStyle().layers ?? [];
-  baseStyleLayerIds = styleLayers.map((layer) => layer.id);
+  // US highway-shield layers are irrelevant on this campus and their filters
+  // warn on null refs; hide them and keep them out of the basemap visibility
+  // toggle so satellite switching cannot resurrect them.
+  const US_SHIELD_LAYERS = new Set(["highway-shield-non-us", "highway-shield-us-interstate", "road_shield_us"]);
+  baseStyleLayerIds = styleLayers.map((layer) => layer.id).filter((id) => !US_SHIELD_LAYERS.has(id));
+  for (const shieldId of US_SHIELD_LAYERS) {
+    // Remove (not just hide): MapLibre still evaluates hidden layers' filters
+    // while parsing tiles, which is what emits the null-ref warnings.
+    try { if (map.getLayer(shieldId)) map.removeLayer(shieldId); } catch { /* layer already gone */ }
+  }
 
   // Configure Esri ArcGIS satellite imagery with API key from environment
   const arcgisKey = import.meta.env.VITE_ARCGIS_KEY;

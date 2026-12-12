@@ -39,6 +39,8 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
   private detail: "full" | "shell" = "shell";
   private forceFull = false;
   private qualitySig = "";
+  private selectedFeatureId: string | null = null;
+  private highlightBox: THREE.Box3Helper | null = null;
   private fpsLastT = 0;
   private fpsFrames = 0;
   private fpsAccumMs = 0;
@@ -77,7 +79,7 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
     this.sun = sun;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap was removed in current three; PCF is the supported equivalent
     this.scene.add(sun);
     this.scene.add(sun.target);
     const fill = new THREE.DirectionalLight(0xbfd4ff, 0.55);
@@ -159,11 +161,52 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
 
   /** Detail ceiling per profile: performance stays shell until very close,
    *  balanced respects full detail only from zoom 15.8, high always honours
-   *  the photorealistic force-full request. Colours/roofs render in all tiers. */
+   *  the photorealistic force-full request. Colours/roofs render in all tiers.
+   *  Hysteresis: once full, stay full until zoom drops 0.3 below the entry
+   *  threshold, so hovering at the boundary cannot thrash full rebuilds. */
   private wantedDetail(zoom: number): "full" | "shell" {
-    if (this.qualitySig.includes(":simplified:")) return zoom >= 17.2 ? "full" : "shell";
-    if (this.qualitySig.includes(":medium:")) return ((this.forceFull && zoom >= 15.8) || zoom >= FULL_DETAIL_ZOOM) ? "full" : "shell";
+    const wasFull = this.detail === "full";
+    if (this.qualitySig.includes(":simplified:")) {
+      return (wasFull ? zoom >= 16.9 : zoom >= 17.2) ? "full" : "shell";
+    }
+    if (this.qualitySig.includes(":medium:")) {
+      const enter = (this.forceFull && zoom >= 15.8) || zoom >= FULL_DETAIL_ZOOM;
+      const exit = zoom < 15.5;
+      return (wasFull && !exit) || enter ? "full" : "shell";
+    }
     return (this.forceFull || zoom >= FULL_DETAIL_ZOOM) ? "full" : "shell";
+  }
+
+  /** True 3D picking: raycast the rendered building meshes at a MapLibre
+   *  screen point (CSS px relative to the canvas). MapLibre's
+   *  queryRenderedFeatures cannot see custom-layer geometry, and at pitch a
+   *  click on a roof projects above the flat footprint, so vector queries
+   *  miss photoreal buildings. Returns the canonical featureId or undefined. */
+  pickAtPoint(point: { x: number; y: number }): string | undefined {
+    if (!this.map || this.groups.size === 0) return undefined;
+    const canvas = this.map.getCanvas();
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return undefined;
+    const ndc = new THREE.Vector2(((point.x / rect.width) * 2 - 1), -((point.y / rect.height) * 2 - 1));
+    this.scene.updateMatrixWorld(true);
+    const raycaster = new THREE.Raycaster();
+    // This layer's camera carries the whole geographic transform inside
+    // projectionMatrix (matrixWorld stays identity), so unproject through
+    // projectionMatrixInverse directly instead of setFromCamera.
+    const nearP = new THREE.Vector3(ndc.x, ndc.y, -1).applyMatrix4(this.camera.projectionMatrixInverse);
+    const farP = new THREE.Vector3(ndc.x, ndc.y, 1).applyMatrix4(this.camera.projectionMatrixInverse);
+    raycaster.set(nearP, farP.sub(nearP).normalize());
+    const targets: THREE.Object3D[] = [...this.groups.values()];
+    const hits = raycaster.intersectObjects(targets, true);
+    for (const hit of hits) {
+      let obj: THREE.Object3D | null = hit.object;
+      while (obj) {
+        const fid = obj.userData.featureId as string | undefined;
+        if (typeof fid === "string" && fid) return fid;
+        obj = obj.parent;
+      }
+    }
+    return undefined;
   }
 
   setShadowsEnabled(on: boolean): void {
@@ -175,6 +218,34 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
         for (const m of mats) m.needsUpdate = true;
       }
     });
+  }
+
+  /** Outline the selected building in the 3D scene (accent box following the
+   *  picked feature across LOD rebuilds). Materials are cache-shared, so a
+   *  helper box is used instead of mutating emissive on shared materials. */
+  setSelectedFeatureId(id: string | null): void {
+    if (this.selectedFeatureId === id) return;
+    this.selectedFeatureId = id;
+    this.refreshHighlightBox();
+    this.map?.triggerRepaint();
+  }
+
+  private refreshHighlightBox(): void {
+    if (this.highlightBox) {
+      this.scene.remove(this.highlightBox);
+      this.highlightBox.geometry.dispose();
+      (this.highlightBox.material as THREE.Material).dispose();
+      this.highlightBox = null;
+    }
+    if (!this.selectedFeatureId) return;
+    const group = this.groups.get(this.selectedFeatureId);
+    if (!group) return;
+    const box = new THREE.Box3().setFromObject(group);
+    if (box.isEmpty()) return;
+    this.highlightBox = new THREE.Box3Helper(box, 0xe63946);
+    (this.highlightBox.material as THREE.LineBasicMaterial).depthTest = false;
+    this.highlightBox.renderOrder = 999;
+    this.scene.add(this.highlightBox);
   }
 
   private clearGroups(): void {
@@ -226,6 +297,7 @@ export class BuildingModelMapLayer implements maplibregl.CustomLayerInterface {
         this.scene.add(featureGroup);
       }
     }
+    this.refreshHighlightBox();
     this.debug = { groups: this.groups.size, fullDetail: wanted === "full", entries: this.entries.length };
     if (this.renderer?.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
     this.onDebug?.(this.debug);

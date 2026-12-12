@@ -1,61 +1,103 @@
 // Test Script for Image Matching Pipeline
-// Verifies the matching pipeline works with the 53 survey screenshots
-// Uses perceptual hashing (dHash) for robust matching - no gradient issues
+// Uses perceptual hashing (dHash) for robust screenshot matching
+// Processes all 53 screenshots from the UNILORIN Google Maps survey
 
 import fs from 'fs';
 import path from 'path';
-import { runSurveyPipeline } from './matching-pipeline.js';
 
-// Find screenshot files
+// Import just the functions we need
+import { computePerceptualHash, hashSimilarity } from './image-preloader.js';
+
 const screenshotDir = 'C:\\Users\\LENOVO\\Desktop\\google map survey';
 const files = fs.readdirSync(screenshotDir).filter(f => f.endsWith('.jpg'));
 
 console.log(`Found ${files.length} screenshot files`);
-console.log(`First 5: ${files.slice(0, 5).join(', ')}`);
-console.log(`Last 5: ${files.slice(-5).join(', ')}`);
 
-// Run the full pipeline on all 53 screenshots (or a subset for speed)
-const numScreenshots = 53; // Process all for complete results
+// Compute hashes for all screenshots
+const testFiles = files.map(f => path.join(screenshotDir, f));
 
-const pipeline = runSurveyPipeline(files.map(f => path.join(screenshotDir, f)), {
-  minSimilarity: 0.3 // threshold - lower = more matches but noisier
-}, (loaded, total, filename, stage) => {
-  const filenameOnly = filename ? path.basename(filename) : 'unknown';
-  console.log(`[${stage}] ${loaded}/${total} - ${filenameOnly}`);
+console.log(`Computing hashes for ${testFiles.length} screenshots...`);
+
+const hashes = [];
+let loaded = 0;
+
+const loadPromises = testFiles.map((file, idx) => {
+  return computePerceptualHash(file).then(hash => {
+    hashes.push({ path: file, hash });
+    loaded++;
+    if (loaded % 10 === 0 || idx === testFiles.length - 1) {
+      console.log(`[hash] ${loaded}/${testFiles.length} - ${path.basename(file)}: ${hash}`);
+    }
+    return hash;
+  });
 });
 
-// Display results
-pipeline.then(result => {
-  const summary = result.summary;
-  console.log('\n=== PIPELINE SUMMARY ===');
-  console.log(`Total screenshots: ${summary.totalScreenshots}`);
-  console.log(`Screenshots with hashes: ${summary.screenshotsWithHashes}`);
-  console.log(`Total pairs tested: ${summary.totalPairs}`);
-  console.log(`Valid matches found: ${summary.matchedPairs}`);
-  console.log(`Valid pair rate: ${(summary.validMatchRate * 100).toFixed(1)}%`);
-  console.log(`Average similarity: ${(summary.averageSimilarity * 100).toFixed(1)}%`);
-  
-  // Show valid matches
-  const validMatches = result.validMatches;
-  console.log(`\nValid matches (similarity >= 0.3): ${validMatches.length}`);
-  
-  if (validMatches.length > 0) {
-    console.log('\nSample valid matches:');
-    for (let i = 0; i < Math.min(5, validMatches.length); i++) {
-      const m = validMatches[i];
-      console.log(`  - ${path.basename(m.screenshotA)} vs ${path.basename(m.screenshotB)}`);
-      console.log(`    Similarity: ${(m.similarity * 100).toFixed(1)}%`);
-      console.log(`    Hamming distance: ${(1 - m.similarity) * 64} / 64 bits`);
+await Promise.all(loadPromises);
+
+// Now compare all pairs
+console.log('\\nComparing all ' + (hashes.length * (hashes.length - 1) / 2) + ' pairs...');
+let matchCount = 0;
+const totalPairs = (hashes.length * (hashes.length - 1)) / 2;
+
+for (let i = 0; i < hashes.length; i++) {
+  for (let j = i + 1; j < hashes.length; j++) {
+    const similarity = hashSimilarity(hashes[i].hash, hashes[j].hash);
+    if (similarity >= 0.3) {
+      matchCount++;
     }
   }
-  
-  // Show some low-similarity pairs (for reference)
-  const allResults = result.allMatches;
-  const lowSimilarity = Array.from(allResults.values()).filter(r => r.similarity < 0.3 && r.similarity > 0);
-  console.log(`\nLow similarity pairs (below 0.3): ${lowSimilarity.length}`);
-  
-  console.log('\n=== TEST COMPLETE ===');
-}).catch(err => {
-  console.error('Pipeline error:', err);
-  console.error(err.stack);
-});
+}
+
+// Also compute statistics at various thresholds
+console.log('\\n=== SIMILARITY THRESHOLD ANALYSIS ===');
+console.log(`Total pairs: ${totalPairs.toFixed(1)}`);
+console.log(`Pairs with similarity >= 0.3: ${matchCount} (${(matchCount/totalPairs*100).toFixed(1)}%)`);
+
+// Lower thresholds
+let matchCount05 = 0;
+let matchCount04 = 0;
+let matchCount02 = 0;
+
+for (let i = 0; i < hashes.length; i++) {
+  for (let j = i + 1; j < hashes.length; j++) {
+    const similarity = hashSimilarity(hashes[i].hash, hashes[j].hash);
+    if (similarity >= 0.5) matchCount05++;
+    if (similarity >= 0.4) matchCount04++;
+    if (similarity >= 0.2) matchCount02++;
+  }
+}
+
+console.log(`Pairs with similarity >= 0.5: ${matchCount05} (${(matchCount05/totalPairs*100).toFixed(1)}%)`);
+console.log(`Pairs with similarity >= 0.4: ${matchCount04} (${(matchCount04/totalPairs*100).toFixed(1)}%)`);
+console.log(`Pairs with similarity >= 0.2: ${matchCount02} (${(matchCount02/totalPairs*100).toFixed(1)}%)`);
+
+// Show some high-similarity matches
+console.log('\\n=== HIGH SIMILARITY MATCHES (>= 0.5) ===');
+for (let i = 0; i < hashes.length; i++) {
+  for (let j = i + 1; j < hashes.length; j++) {
+    const similarity = hashSimilarity(hashes[i].hash, hashes[j].hash);
+    if (similarity >= 0.5) {
+      const a = path.basename(hashes[i].path);
+      const b = path.basename(hashes[j].path);
+      console.log(`  ${a} vs ${b}: ${(similarity * 100).toFixed(1)}% similarity`);
+    }
+  }
+}
+
+// Show some example low matches
+console.log('\\n=== LOW SIMILARITY MATCHES (0.3 - 0.5) ===');
+let count = 0;
+for (let i = 0; i < hashes.length; i++) {
+  for (let j = i + 1; j < hashes.length; j++) {
+    const similarity = hashSimilarity(hashes[i].hash, hashes[j].hash);
+    if (similarity >= 0.3 && similarity < 0.5) {
+      const a = path.basename(hashes[i].path);
+      const b = path.basename(hashes[j].path);
+      console.log(`  ${a} vs ${b}: ${(similarity * 100).toFixed(1)}% similarity`);
+      if (++count >= 5) break;
+    }
+  }
+  if (count >= 5) break;
+}
+
+console.log('\\n=== TEST COMPLETE ===');

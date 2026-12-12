@@ -777,6 +777,7 @@ export function renderStudioAuth(): void {
       // work, then pull the server-authoritative set (local + server merged by id).
       await app.pushStudioToServer();
       await app.pullStudioFromServer();
+      void hydrateBuildingModelsFromBackend();
     } catch (err) {
       app.toast(err instanceof Error ? err.message : "Sign-in failed. Is the backend running?");
     }
@@ -2647,7 +2648,15 @@ export function polygonsOfPlaceGeometry(geom: Place["geometry"]): FootprintRings
   return [];
 }
 
+/** Derived models are pure functions of (id, dims, category, name, override);
+ *  memoize so repeated syncs (pan/zoom/settings) don't re-clone templates and
+ *  re-tint every building. Callers treat returned models as read-only
+ *  (the editor path clones via modelForFeature). */
+const derivedModelCache = new Map<string, BuildingModel>();
 function derivedModelFor(id: string, name: string, levels: number | null | undefined, heightM: number | null | undefined, category?: string): BuildingModel {
+  const cacheKey = [id, name, levels ?? "", heightM ?? "", category ?? "", app.getBuildingOverride?.(id)?.material ?? "", app.getBuildingOverride?.(id)?.name ?? ""].join("|");
+  const cached = derivedModelCache.get(cacheKey);
+  if (cached) return cached;
   const floors = typeof levels === "number" && levels > 0 ? levels : 3;
   const h = typeof heightM === "number" && heightM > 0 ? heightM : floors * 3.2;
   let model = createDefaultModel(id, name, { floors, heightM: h, floorHeightM: h / Math.max(1, floors) });
@@ -2723,6 +2732,8 @@ function derivedModelFor(id: string, name: string, levels: number | null | undef
     const presetByMaterial: Record<string, string> = { concrete: "concrete", brick: "brick", glass: "glass", metal: "metal-roof", stone: "stone", plaster: "plaster", painted: "plaster" };
     model.materials.wall = { ...model.materials.wall, color: matDef.color, preset: (presetByMaterial[ovMat!] ?? "concrete") as typeof model.materials.wall.preset };
   }
+  if (derivedModelCache.size > 4000) derivedModelCache.clear();
+  derivedModelCache.set(cacheKey, model);
   return model;
 }
 
@@ -2739,7 +2750,7 @@ function ensureBuildingModelBackendSync(): void {
   if (buildingModelBackendWired) return;
   buildingModelBackendWired = true;
   buildingModelStore.setRemoteSync((featureId, model, versions) => {
-    if (!app.STUDIO_API_URL) return;
+    if (!app.STUDIO_API_URL || !app.serverToken) return; // unauthenticated pushes only 401; local cache keeps the model
     const prev = buildingModelPushTimers.get(featureId);
     if (prev) window.clearTimeout(prev);
     const timer = window.setTimeout(() => {
@@ -2753,14 +2764,21 @@ function ensureBuildingModelBackendSync(): void {
     }, 250);
     buildingModelPushTimers.set(featureId, timer);
   });
-  if (app.STUDIO_API_URL) {
-    void app.studioApiFetch("/api/studio/building-models").then(async (r) => {
-      if (!r.ok) return;
-      const data = await r.json().catch(() => null) as { models?: Array<{ featureId: string; model: BuildingModel; versions?: ModelVersionEntry[] }> } | null;
-      const changed = buildingModelStore.hydrateRemote(data?.models ?? []);
-      if (changed > 0) void syncBuildingModels(true);
-    }).catch(() => {});
-  }
+  if (app.STUDIO_API_URL && app.serverToken) void hydrateBuildingModelsFromBackend();
+}
+
+/** Fetch the backend-authored building-model set (newer wins). Only called
+ *  when signed in — the endpoint requires auth, so fetching while signed out
+ *  just produced a 401 on every Studio load. Re-run after sign-in. */
+async function hydrateBuildingModelsFromBackend(): Promise<void> {
+  if (!app.STUDIO_API_URL || !app.serverToken) return;
+  try {
+    const r = await app.studioApiFetch("/api/studio/building-models");
+    if (!r.ok) return;
+    const data = await r.json().catch(() => null) as { models?: Array<{ featureId: string; model: BuildingModel; versions?: ModelVersionEntry[] }> } | null;
+    const changed = buildingModelStore.hydrateRemote(data?.models ?? []);
+    if (changed > 0) void syncBuildingModels(true);
+  } catch { /* offline — local cache remains authoritative */ }
 }
 
 async function ensureBuildingLayer(): Promise<BuildingModelMapLayer> {

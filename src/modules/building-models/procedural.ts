@@ -66,19 +66,19 @@ function shade(hex: string, amount: number): string {
 }
 
 function makeTexture(spec: MaterialSpec): THREE.Texture | null {
-  const key = `${spec.preset}|${spec.color}`;
+  const key = `${spec.preset}|${spec.textureScale}`;
   if (textureCache.has(key)) return textureCache.get(key) ?? null;
   if (spec.preset === "glass" || spec.preset === "tinted-glass" || spec.preset === "aluminium") {
     textureCache.set(key, null);
     return null;
   }
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext("2d");
   if (!ctx) { textureCache.set(key, null); return null; }
-  ctx.scale(4, 4); // draw in the original 128-space; rasterize at 512 for sharper close-ups
-  ctx.fillStyle = spec.color;
+  ctx.scale(2, 2); // draw in the original 128-space at 256px
+  ctx.fillStyle = '#c9c9c9'; // neutral luminance pattern; material colour tints it
   ctx.fillRect(0, 0, 128, 128);
   const noise = (count: number, alpha: number, spread: number): void => {
     for (let i = 0; i < count; i++) {
@@ -88,7 +88,7 @@ function makeTexture(spec: MaterialSpec): THREE.Texture | null {
     }
   };
   if (spec.preset === "brick") {
-    ctx.strokeStyle = shade(spec.color, -45);
+    ctx.strokeStyle = shade('#8f8f8f', -45);
     ctx.lineWidth = 2;
     for (let row = 0; row < 8; row++) {
       const y = row * 16;
@@ -107,14 +107,14 @@ function makeTexture(spec: MaterialSpec): THREE.Texture | null {
     noise(180, 0.05, 2);
   } else if (spec.preset === "metal-roof") {
     for (let y = 0; y < 128; y += 16) {
-      ctx.fillStyle = shade(spec.color, y % 32 === 0 ? 12 : -14);
+      ctx.fillStyle = shade('#8f8f8f', y % 32 === 0 ? 12 : -14);
       ctx.fillRect(0, y, 128, 6);
     }
     noise(90, 0.04, 1);
   } else if (spec.preset === "ceramic-roof") {
     for (let y = 0; y < 128; y += 20) {
       for (let x = 0; x < 128; x += 20) {
-        ctx.fillStyle = shade(spec.color, ((x / 20 + y / 20) % 2 === 0) ? 9 : -9);
+        ctx.fillStyle = shade('#8f8f8f', ((x / 20 + y / 20) % 2 === 0) ? 9 : -9);
         ctx.beginPath();
         ctx.arc(x + 10, y + 18, 12, Math.PI, 2 * Math.PI);
         ctx.fill();
@@ -123,19 +123,19 @@ function makeTexture(spec: MaterialSpec): THREE.Texture | null {
     noise(60, 0.05, 1);
   } else if (spec.preset === "wood") {
     for (let x = 0; x < 128; x += 10) {
-      ctx.fillStyle = shade(spec.color, Math.sin(x) * 14);
+      ctx.fillStyle = shade('#8f8f8f', Math.sin(x) * 14);
       ctx.fillRect(x, 0, 5, 128);
     }
   } else if (spec.preset === "stone") {
     for (let y = 0; y < 128; y += 24) {
       for (let x = 0; x < 128; x += 32) {
-        ctx.fillStyle = shade(spec.color, ((x + y) / 8) % 3 === 0 ? -16 : Math.random() * 20);
+        ctx.fillStyle = shade('#8f8f8f', ((x + y) / 8) % 3 === 0 ? -16 : Math.random() * 20);
         ctx.fillRect(x + 1, y + 1, 30, 22);
       }
     }
     noise(160, 0.05, 3);
   } else if (spec.preset === "tiles") {
-    ctx.strokeStyle = shade(spec.color, -28);
+    ctx.strokeStyle = shade('#8f8f8f', -28);
     ctx.lineWidth = 2;
     for (let i = 0; i <= 128; i += 32) {
       ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.stroke();
@@ -153,7 +153,7 @@ function makeTexture(spec: MaterialSpec): THREE.Texture | null {
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 4;
   texture.repeat.set(spec.textureScale, spec.textureScale);
   textureCache.set(key, texture);
   return texture;
@@ -640,7 +640,6 @@ function addFacadeDetails(group: THREE.Group, model: BuildingModel, outer: Array
     const mesh = new THREE.Mesh(merged, getMaterial(spec));
     mesh.name = name;
     mesh.castShadow = true;
-    mesh.frustumCulled = false;
     mesh.receiveShadow = true;
     group.add(mesh);
   };
@@ -663,7 +662,6 @@ function addFacadeDetails(group: THREE.Group, model: BuildingModel, outer: Array
       const mesh = new THREE.Mesh(geom, getMaterial(model.materials.roof));
       mesh.name = "rooftop-unit";
       mesh.castShadow = true;
-    mesh.frustumCulled = false;
       group.add(mesh);
     }
   }
@@ -699,7 +697,6 @@ export function buildBuildingGroup(model: BuildingModel, footprint: FootprintRin
   const body = new THREE.Mesh(bodyGeom, getMaterial(model.materials.wall));
   body.name = "walls";
   body.castShadow = true;
-  body.frustumCulled = false;
   body.receiveShadow = true;
   group.add(body);
 
@@ -709,7 +706,6 @@ export function buildBuildingGroup(model: BuildingModel, footprint: FootprintRin
   const plinth = new THREE.Mesh(plinthGeom, getMaterial(model.materials.foundation));
   plinth.name = "foundation";
   plinth.receiveShadow = true;
-  plinth.frustumCulled = false;
   group.add(plinth);
 
   const roofGeom = buildRoofGeometry(model, projected.rings);
@@ -720,8 +716,7 @@ export function buildBuildingGroup(model: BuildingModel, footprint: FootprintRin
     const roof = new THREE.Mesh(roofGeom, roofMat);
     roof.name = "roof";
     roof.castShadow = true;
-    roof.frustumCulled = false;
-    roof.receiveShadow = true;
+      roof.receiveShadow = true;
     group.add(roof);
   }
   if (opts.detail !== "shell") {

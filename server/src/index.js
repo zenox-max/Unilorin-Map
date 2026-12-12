@@ -35,6 +35,9 @@ if (process.env.NODE_ENV === "production" && (!JWT_SECRET || JWT_SECRET === "dev
 }
 const { permissionsForRole, experienceForRole, requirePermission } = require("./rbac");
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
+if (process.env.NODE_ENV === "production" && CORS_ORIGIN === "*") {
+  console.warn("WARNING: CORS_ORIGIN is unset in production — all origins are allowed. Set CORS_ORIGIN to your deployed origin(s).");
+}
 const OSM_BBOX = "4.63,8.45,4.71,8.52";
 
 const pool = new Pool({
@@ -140,6 +143,11 @@ const authWindows = new Map();
 function rateLimitAuth(req, res, next) {
   const key = req.ip || "unknown";
   const now = Date.now();
+  // Bound the in-memory window map so long-running processes don't grow it
+  // without limit (expired entries are pruned opportunistically).
+  if (authWindows.size > 10000) {
+    for (const [k, v] of authWindows) if (now > v.resetAt) authWindows.delete(k);
+  }
   const win = authWindows.get(key) || { count: 0, resetAt: now + 60000 };
   if (now > win.resetAt) { win.count = 0; win.resetAt = now + 60000; }
   win.count += 1;
@@ -1231,6 +1239,9 @@ async function optionalAuth(req, _res, next) {
 const rateWindows = new Map();
 function rateHit(bucket, key, max, windowMs) {
   const now = Date.now();
+  if (rateWindows.size > 10000) {
+    for (const [rk, rv] of rateWindows) if (now > rv.resetAt) rateWindows.delete(rk);
+  }
   const k = `${bucket}:${key}`;
   let w = rateWindows.get(k);
   if (!w || now > w.resetAt) { w = { count: 0, resetAt: now + windowMs }; rateWindows.set(k, w); }
