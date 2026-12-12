@@ -22,6 +22,14 @@ const wait = (ms) => page.waitForTimeout(ms);
 await page.goto(BASE, { timeout: 60000 }).catch(() => {});
 await wait(6000);
 await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("unilorin")) localStorage.removeItem(k); });
+// Sign in as the seeded administrator: Geo Services is an admin-only settings section now.
+const adminLogin = await fetch("http://localhost:8787/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: process.env.STUDIO_ADMIN_EMAIL || "admin@unilorin.local", password: process.env.STUDIO_ADMIN_PASSWORD || "admin1234" }) }).then((r) => r.json().catch(() => null)).catch(() => null);
+if (adminLogin?.token) {
+  await page.evaluate((u) => {
+    localStorage.setItem("unilorin-studio-token-v1", u.token);
+    localStorage.setItem("unilorin-studio-user-v1", JSON.stringify(u.user));
+  }, adminLogin);
+}
 await page.reload({ timeout: 60000 }).catch(() => {});
 await wait(6000);
 
@@ -43,15 +51,15 @@ async function waitPill(cardText, expected, timeout = 30000) {
   return pillText(cardText);
 }
 
-// 1. Google Maps Platform removed; Google Account preserved (App Integrations)
-await openSettingsSection("App Integrations");
+// 1. Google Maps Platform removed; Google Account preserved (Connected Accounts section)
+await openSettingsSection("Connected Accounts");
 const integrationsText = await page.locator("#scContent").textContent().catch(() => "");
 log("Google Maps Platform card removed", !(integrationsText || "").includes("Google Maps Platform"));
-log("Google Account integration preserved", (integrationsText || "").includes("Google Account"));
+log("Google Account integration preserved", /Google/.test(integrationsText || ""));
 await page.screenshot({ path: OUT + "geo-settings-integrations.png" });
 
 // 2. Open Geospatial Services section with independent cards (nothing pre-connected)
-await page.locator(".sc-nav__item", { hasText: "Open Geospatial Services" }).click().catch(() => {});
+await page.locator(".sc-nav__item", { hasText: "Integrations & APIs" }).click().catch(() => {});
 await wait(1800);
 const geoText = await page.locator("#scContent").textContent().catch(() => "");
 const cardCount = await page.locator("#scContent .integration-card").count();

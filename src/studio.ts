@@ -17,6 +17,7 @@ import { haversineM } from "./core/geo-utils";
 import { findSameNamePairs, type DuplicateCandidate } from "./core/duplicate-detection";
 import { createDefaultModel, cloneModel as cloneBuildingModel, validateModel as validateBuildingModel, type BuildingModel, type FootprintRings, type ModelVersionEntry } from "./modules/building-models/types";;
 import { buildingModelStore } from "./modules/building-models/store";;
+import { isClosureActive, isClosureExpired } from "./modules/navigation-graph";
 import type { BuildingModelMapLayer, BuildingMapEntry } from "./modules/building-models/map-layer";;
 import type { BuildingModelEditor } from "./modules/building-models/editor";;
 
@@ -222,6 +223,7 @@ studioEl.innerHTML = `
     <button type="button" class="studio-rail__btn" data-panel="background" title="Background imagery" aria-label="Background imagery panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 4 3 3-2 3 3"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="mapdata" title="Map data & layers" aria-label="Map data panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="history" title="History, versions & sync status" aria-label="History panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 8v4.5l3 1.8"/></svg><span class="studio-rail__badge" id="studioSyncBadge" hidden>0</span></button>
+    <button type="button" class="studio-rail__btn" data-panel="navnet" title="Navigation network & closures" aria-label="Navigation network panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8"/></svg></button>
     <button type="button" class="studio-rail__btn" data-panel="help" title="Help & shortcuts" aria-label="Help panel" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.4c-.8.3-1.3 1-1.3 1.9v.4"/><path d="M11.6 17.4h.01"/></svg></button>
   </div>
   <div class="studio__panel" id="studioPanel" hidden>
@@ -288,6 +290,10 @@ studioEl.innerHTML = `
           <div id="studioSyncLog" class="studio-sync__log"></div>
         </div>
       </section>
+      <section data-panel-body="navnet" hidden>
+        <div class="studio__section-title">Navigation network</div>
+        <div id="studioNavNet"></div>
+      </section>
       <section data-panel-body="help" hidden>
         <div class="studio__section-title">Keyboard shortcuts</div>
         <div class="studio-help">
@@ -352,7 +358,7 @@ window.addEventListener("resize", () => { if (app.studioOpenFlag) syncStudioHead
 /* --- iD-style chrome: right rail + slide-over panels, sidebar collapse,
  *  segmented Add Feature bar, live search, Save badge, scale bar and
  *  live measurements ---------------------------------------------- */
-type StudioPanelName = "features" | "background" | "mapdata" | "validation" | "history" | "sync" | "help";
+type StudioPanelName = "features" | "background" | "mapdata" | "validation" | "history" | "sync" | "navnet" | "help";
 
 let studioActivePanel: StudioPanelName | null = null;
 
@@ -363,8 +369,92 @@ const STUDIO_PANEL_TITLES: Record<StudioPanelName, string> = {
   validation: "Validation",
   history: "History",
   sync: "Synchronization",
+  navnet: "Navigation Network",
   help: "Help",
 };
+
+function renderNavNetPanel(): void {
+  const host = studioEl.querySelector<HTMLElement>("#studioNavNet");
+  if (!host) return;
+  host.replaceChildren();
+  const graph = app.buildLocalNavGraph();
+  const st = graph.stats;
+  host.appendChild(app.mk("div", "studio__hint", `Pedestrian network: ${st.segments} segments · ${st.nodes} nodes · ${st.edges} edges · ${st.junctions} junctions · ${st.linkEdges} connector links. Directions routes on this graph when the routing service is unavailable, step-free is on, a closure applies, or you add intermediate stops.`));
+  const field = (label: string, control: HTMLElement): HTMLElement => {
+    const wrap = app.mk("label", "bm-field");
+    wrap.append(app.mk("span", "", label), control);
+    return wrap;
+  };
+  const segSel = app.mk("select", "form-field") as HTMLSelectElement;
+  for (const seg of [...graph.segments.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+    const o = app.mk("option", "", `${seg.name} (${seg.id})`);
+    o.value = seg.id;
+    segSel.appendChild(o);
+  }
+  const kindSel = app.mk("select", "form-field") as HTMLSelectElement;
+  for (const [v, l] of [["road_closure", "Road closure"], ["footpath_closure", "Footpath closure"], ["construction", "Construction zone"], ["restricted", "Restricted access"], ["diversion", "Temporary diversion"]] as Array<[string, string]>) {
+    const o = app.mk("option", "", l);
+    o.value = v;
+    kindSel.appendChild(o);
+  }
+  const reasonIn = app.mk("input", "form-field") as HTMLInputElement;
+  reasonIn.type = "text";
+  reasonIn.placeholder = "Reason (e.g. roadworks)";
+  const sourceIn = app.mk("input", "form-field") as HTMLInputElement;
+  sourceIn.type = "text";
+  sourceIn.placeholder = "Source (e.g. Works Dept notice)";
+  const startIn = app.mk("input", "form-field") as HTMLInputElement;
+  startIn.type = "date";
+  const endIn = app.mk("input", "form-field") as HTMLInputElement;
+  endIn.type = "date";
+  const isAdmin = app.studioRole === "administrator";
+  host.appendChild(app.mk("div", "studio__hint", isAdmin
+    ? "Closures apply to route calculations immediately on this device for every segment below. Expired closures stop applying automatically."
+    : "Only administrators can add or remove closures (switch role in the Studio header). You can still inspect the network."));
+  const addBtn = app.mk("button", "button button--primary button--small button--block", "Add closure");
+  addBtn.type = "button";
+  addBtn.disabled = !isAdmin;
+  addBtn.addEventListener("click", () => {
+    const seg = graph.segments.get(segSel.value);
+    app.addDirClosure({
+      id: `closure-${Date.now().toString(36)}`,
+      segmentId: segSel.value || null,
+      label: seg?.name ?? segSel.value,
+      kind: kindSel.value as "road_closure" | "footpath_closure" | "construction" | "restricted" | "diversion",
+      reason: reasonIn.value.trim(),
+      source: sourceIn.value.trim(),
+      startsAt: startIn.value ? new Date(`${startIn.value}T00:00:00`).toISOString() : new Date().toISOString(),
+      endsAt: endIn.value ? new Date(`${endIn.value}T23:59:59`).toISOString() : "",
+      geometry: seg ? seg.points.map((p) => [p[0], p[1]] as [number, number]) : null,
+      createdAt: new Date().toISOString(),
+    });
+    studioAudit("nav-closure-add", segSel.value);
+    renderNavNetPanel();
+    app.toast("Closure added — Directions now detours around this segment.");
+  });
+  host.append(
+    field("Segment", segSel),
+    field("Type", kindSel),
+    field("Reason", reasonIn),
+    field("Source", sourceIn),
+    field("Starts", startIn),
+    field("Expected reopening", endIn),
+    addBtn,
+  );
+  const now = Date.now();
+  for (const c of app.dirClosures) {
+    const status = isClosureExpired(c, now) ? "expired — review" : isClosureActive(c, now) ? "active" : "scheduled";
+    const row = app.mk("div", "studio-navnet-row");
+    const del = app.mk("button", "button button--secondary button--small", "Remove");
+    del.type = "button";
+    del.disabled = !isAdmin;
+    del.addEventListener("click", () => { app.removeDirClosure(c.id); studioAudit("nav-closure-remove", c.id); renderNavNetPanel(); });
+    row.appendChild(app.mk("span", "", `${c.label} · ${c.kind.replaceAll("_", " ")} · ${status}${c.endsAt ? ` · until ${c.endsAt.slice(0, 10)}` : ""}${c.reason ? ` · ${c.reason}` : ""}`));
+    row.appendChild(del);
+    host.appendChild(row);
+  }
+  if (app.dirClosures.length === 0) host.appendChild(app.mk("div", "studio__hint", "No closures recorded."));
+}
 
 function setStudioPanel(name: StudioPanelName | null): void {
   studioActivePanel = name;
@@ -381,7 +471,8 @@ function setStudioPanel(name: StudioPanelName | null): void {
   /* Every panel re-renders from live state when opened, so what the rail
    * button promises (badge counts, layer list, versions, sync log…) is
    * what the panel shows — never a stale placeholder from Studio entry. */
-  if (name === "features") renderFeatureList();
+  if (name === "navnet") renderNavNetPanel();
+  else if (name === "features") renderFeatureList();
   else if (name === "validation") renderValidation();
   else if (name === "history") { renderStudioHistory(); renderStudioVersions(); renderStudioAudit(); }
   else if (name === "sync") renderStudioSyncPanel();
@@ -2512,6 +2603,18 @@ function derivedModelFor(id: string, name: string, levels: number | null | undef
   const floors = typeof levels === "number" && levels > 0 ? levels : 3;
   const h = typeof heightM === "number" && heightM > 0 ? heightM : floors * 3.2;
   const model = createDefaultModel(id, name, { floors, heightM: h, floorHeightM: h / Math.max(1, floors) });
+  // Seat Out is an open-air seating canopy, not a building: render it as one
+  // low flat-roofed platform over its single square footprint (no walls of
+  // windows/doors, no tall extrusion).
+  if (id === "uil-main-seat-out") {
+    model.heightM = 3.2;
+    model.floors = 1;
+    model.floorHeightM = 3.2;
+    model.roof = { type: "flat", heightM: 0.3, overhangM: 0.3, ridgeDirectionDeg: 0, thicknessM: 0.25, curveSegments: 6 };
+    model.windows.enabled = false;
+    model.door.enabled = false;
+    model.components = { balconies: false, rooftopUnits: false, railings: false };
+  }
   // Category-appropriate derived appearance (still an estimate until the
   // building is modelled properly in the 3D editor).
   switch (category) {
@@ -2664,7 +2767,7 @@ export async function syncBuildingModels(force = false): Promise<void> {
     const polys = polygonsOfPlaceGeometry(pl.geometry);
     if (polys.length === 0) continue;
     const modelled = buildingModelStore.has(pl.properties.id);
-    if (!modelled) {
+    if (!modelled && pl.properties.id !== "uil-main-seat-out") {
       if (NON_BUILDING_PLACE_CATS.has(pl.properties.category ?? "")) continue;
       /* Every mapped building gets a derived procedural model regardless of
        * footprint size — no grey-extrusion leftovers. The render cap below
@@ -2674,7 +2777,9 @@ export async function syncBuildingModels(force = false): Promise<void> {
       featureId: pl.properties.id,
       polygons: polys,
       model: buildingModelStore.get(pl.properties.id) ?? derivedModelFor(pl.properties.id, pl.properties.common_name, pl.properties.levels, pl.properties.height_est_m, pl.properties.category),
-      modelled,
+      // Seat Out's canopy is an authored exception — modelled-first so the
+      // distance render cap below can never cut it.
+      modelled: modelled || pl.properties.id === "uil-main-seat-out",
     });
   }
   for (const f of app.studioFeatures) {

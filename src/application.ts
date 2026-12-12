@@ -5,6 +5,7 @@ import type { StudioFeature, StudioRole, StudioKind } from "./studio";
 import { loadServiceHealth, saveServiceHealth } from "./integrations";
 import type { FootprintRings } from "./modules/building-models/types";
 import { buildingModelStore } from "./modules/building-models/store";
+import { buildNavGraph, findAlternatives, resolveEntrances, optimizeStopOrder, isClosureActive, type NavClosure, type NavSegment, type NavGraph } from "./modules/navigation-graph";
 export type { StudioFeature, StudioRole, StudioKind } from "./studio";
 import { haversineM, levenshtein, normalizeText } from "./core/geo-utils";
 import { findNearbyDuplicates, isDuplicateOfAny, type DuplicateCandidate } from "./core/duplicate-detection";
@@ -245,7 +246,7 @@ export function applyMapQuality(force = false): void {
    ON: the procedural/GLB Three.js layer renders full-detail buildings
    (materials, windows, roofs) and MapLibre extrusions are hidden for the
    buildings it covers. OFF: lightweight extrusions only, no model load. */
-export const PLACES_3D_FILTER = ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "has_model"], true], ["!=", ["in", ["get", "category"], ["literal", ["grounds", "residential_area", "parking", "water", "recreation", "venue", "covered_walkway", "transport", "entrance", "other"]]], true]] as unknown as maplibregl.FilterSpecification;
+export const PLACES_3D_FILTER = ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "has_model"], true], ["any", ["!=", ["in", ["get", "category"], ["literal", ["grounds", "residential_area", "parking", "water", "recreation", "venue", "covered_walkway", "transport", "entrance", "other"]]], true], ["==", ["get", "id"], "uil-main-seat-out"]]] as unknown as maplibregl.FilterSpecification;
 const BUILDING_EXTRUSION_LAYERS = ["places-3d", "overture-3d", "context-3d"] as const;
 function applyExtrusionExclusions(covered: string[]): void {
   for (const layerId of BUILDING_EXTRUSION_LAYERS) {
@@ -2783,7 +2784,7 @@ export function showLocationDetails(pl: Place): void {
   locationMeta.appendChild(metaRow("Category", categoryLabel(p.category)));
   if (p.sources && p.sources.length > 0) {
     locationMeta.appendChild(metaRow("Data source", p.sources.join(", ")));
-  } else if (p.id.startsWith("osm-")) {
+  } else if ((p.id ?? "").startsWith("osm-")) {
     locationMeta.appendChild(metaRow("Data source", "OpenStreetMap"));
   }
   if (p.updated_at) {
@@ -2805,6 +2806,9 @@ export function showLocationDetails(pl: Place): void {
   if (p.aliases && p.aliases.length > 0) paras.push(`Also known as: ${p.aliases.join(", ")}.`);
   if (paras.length === 0) {
     paras.push(`This ${categoryLabel(p.category).toLowerCase()} is part of the surveyed University of Ilorin campus dataset. Coordinates and building details come from campus survey and open mapping data.`);
+  }
+  if (selectedPlace?.geometry.type === "Polygon" || selectedPlace?.geometry.type === "MultiPolygon") {
+    paras.push("Indoor navigation is not available inside this building — routes end at the nearest verified entrance.");
   }
   paras.forEach((t, i) => {
     const para = document.createElement("span");
@@ -5551,6 +5555,10 @@ export function buildStudioCtx() {
     applyFootprintVisibility,
     applyPhotorealMode,
     updateSetting,
+    buildLocalNavGraph,
+    get dirClosures() { return dirClosures; },
+    addDirClosure,
+    removeDirClosure,
     applyPlaceDetailsEnrichment,
     get applyingHistory() { return applyingHistory; },
     buildChipCategories,
@@ -5722,9 +5730,17 @@ export let bypassUnsavedGuard = false;
 export let pendingInitialScreen: NavScreen | null = null;
 export let suppressNextMapDismiss = false;
 
+export let pendingShareParams: { from: string; to: string; mode: string; stops: string[] } | null = null;
+// (typed above so assignments from screenFromHash widen correctly)
 export function screenFromHash(): NavScreen | null {
-  const seg = location.hash.replace(/^#\//, "");
+  const seg = location.hash.replace(/^#\//, "").split("?")[0];
   if (!seg) return null;
+  if (seg === "directions" && location.hash.includes("?")) {
+    try {
+      const q = new URLSearchParams(location.hash.slice(location.hash.indexOf("?") + 1));
+      if (q.get("to")) pendingShareParams = { from: q.get("from") ?? "", to: q.get("to") ?? "", mode: q.get("mode") ?? "foot", stops: (q.get("stops") ?? "").split("|").map((x) => x.trim()).filter(Boolean) };
+    } catch { /* malformed share hash */ }
+  }
   if (seg.startsWith("place/")) {
     const id = decodeURIComponent(seg.slice("place/".length));
     return id ? { type: "place", id, view: "home" } : null;
@@ -6639,6 +6655,166 @@ for (const [mode, icon, label] of [["foot", UI_ICONS.walk, "Walk"], ["car", UI_I
   modeButtons[mode] = b;
   dirModeWrap.appendChild(b);
 }
+/* Step-free + multi-stop + entrances + share/save (local-graph routing) */
+export const dirStepFreeLabel = document.createElement("label");
+dirStepFreeLabel.className = "dir-stepfree";
+const dirStepFreeInput = document.createElement("input");
+dirStepFreeInput.type = "checkbox";
+dirStepFreeInput.setAttribute("aria-label", "Step-free routes (avoid stairs)");
+dirStepFreeInput.addEventListener("change", () => {
+  dirStepFree = dirStepFreeInput.checked;
+  if (dirDestInput.value.trim()) void computeRoute();
+});
+dirStepFreeLabel.append(dirStepFreeInput, document.createTextNode("Step-free routes (avoid stairs)"));
+export const dirStopsWrap = document.createElement("div");
+dirStopsWrap.className = "dir-stops";
+export function addDirStopRow(value = ""): HTMLInputElement {
+  const row = document.createElement("div");
+  row.className = "dir-stop-row";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "form-field dir-stop-input";
+  input.placeholder = "Add stop";
+  input.setAttribute("aria-label", "Intermediate stop");
+  input.setAttribute("list", "placeOptions");
+  input.value = value;
+  input.addEventListener("input", resetDirGoBtn);
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "button button--secondary button--small";
+  remove.textContent = "✕";
+  remove.setAttribute("aria-label", "Remove stop");
+  remove.addEventListener("click", () => { row.remove(); resetDirGoBtn(); });
+  row.append(input, remove);
+  dirStopsWrap.appendChild(row);
+  return input;
+}
+export function dirStopInputs(): HTMLInputElement[] {
+  return [...dirStopsWrap.querySelectorAll<HTMLInputElement>(".dir-stop-input")];
+}
+export const dirAddStopBtn = document.createElement("button");
+dirAddStopBtn.type = "button";
+dirAddStopBtn.className = "button button--secondary button--small";
+dirAddStopBtn.textContent = "Add stop";
+dirAddStopBtn.addEventListener("click", () => { addDirStopRow(); });
+export const dirOptimizeBtn = document.createElement("button");
+dirOptimizeBtn.type = "button";
+dirOptimizeBtn.className = "button button--secondary button--small";
+dirOptimizeBtn.textContent = "Optimize order";
+dirOptimizeBtn.addEventListener("click", () => {
+
+  const inputs = dirStopInputs();
+  const items = inputs.map((el) => ({ el, name: el.value.trim() }));
+  const resolved = items.map((it) => {
+    const pl = findPlaceByName(it.name);
+    return pl ? { ...it, coord: [pl.properties.centroid_lng, pl.properties.centroid_lat] as [number, number] } : null;
+  });
+  const oPl = findPlaceByName(dirOriginInput.value);
+  const dPl = findPlaceByName(dirDestInput.value);
+  if (!oPl || !dPl || resolved.some((r) => !r)) { toast("Fill in every stop with a campus place first."); return; }
+  const seq = optimizeStopOrder([
+    { name: dirOriginInput.value, coord: [oPl.properties.centroid_lng, oPl.properties.centroid_lat] as [number, number] },
+    ...resolved.map((r) => ({ name: r!.name, el: r!.el, coord: r!.coord })),
+    { name: dirDestInput.value, coord: [dPl.properties.centroid_lng, dPl.properties.centroid_lat] as [number, number] },
+  ]);
+  dirStopInputs().forEach((el, i) => { el.value = seq[i + 1]?.name ?? el.value; });
+  void computeRoute();
+});
+export const dirEntranceWrap = document.createElement("div");
+dirEntranceWrap.className = "dir-entrance";
+dirEntranceWrap.hidden = true;
+let dirDestEntranceCoord: [number, number] | null = null;
+export const dirShareBtn = document.createElement("button");
+dirShareBtn.type = "button";
+dirShareBtn.className = "button button--secondary button--small";
+dirShareBtn.textContent = "Share route";
+dirShareBtn.dataset.shareUrl = "";
+dirShareBtn.addEventListener("click", () => {
+  const url = buildDirShareUrl();
+  dirShareBtn.dataset.shareUrl = url;
+  try { navigator.clipboard?.writeText(url).catch(() => { /* clipboard optional */ }); } catch { /* clipboard optional */ }
+  toast("Shareable route link copied.");
+});
+export function buildDirShareUrl(): string {
+  const params = new URLSearchParams({
+    from: dirOriginInput.value.trim(),
+    to: dirDestInput.value.trim(),
+    mode: dirMode,
+  });
+  const stops = dirStopInputs().map((i) => i.value.trim()).filter(Boolean);
+  if (stops.length) params.set("stops", stops.join("|"));
+  return `${location.origin}${location.pathname}#/directions?${params.toString()}`;
+}
+export const dirJourneyNameInput = document.createElement("input");
+dirJourneyNameInput.type = "text";
+dirJourneyNameInput.className = "form-field";
+dirJourneyNameInput.placeholder = "Name this journey";
+dirJourneyNameInput.setAttribute("aria-label", "Name this journey");
+export const DIR_SAVED_KEY = "unilorin-saved-journeys-v1";
+export interface SavedJourney { name: string; from: string; to: string; stops: string[]; mode: "foot" | "car"; at: string }
+export function loadSavedJourneys(): SavedJourney[] {
+  try {
+    const raw = localStorage.getItem(DIR_SAVED_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as SavedJourney[]) : [];
+  } catch { return []; }
+}
+export const dirSavedList = document.createElement("div");
+dirSavedList.className = "dir-saved-list";
+export const dirHistoryList = document.createElement("div");
+dirHistoryList.className = "dir-history-list";
+export function renderDirSavedAndHistory(): void {
+  dirSavedList.replaceChildren();
+  for (const j of loadSavedJourneys()) {
+    const row = mk("div", "dir-saved-row");
+    const label = mk("button", "dir-saved-row__main", `${j.name} — ${j.from || "Your location"} → ${j.to}`);
+    label.type = "button";
+    label.addEventListener("click", () => {
+      dirOriginInput.value = j.from;
+      dirDestInput.value = j.to;
+      dirStopsWrap.replaceChildren();
+      for (const s of j.stops) addDirStopRow(s);
+      void computeRoute();
+    });
+    const del = mk("button", "button button--secondary button--small", "Delete");
+    del.type = "button";
+    del.addEventListener("click", () => {
+      try { localStorage.setItem(DIR_SAVED_KEY, JSON.stringify(loadSavedJourneys().filter((x) => x.name !== j.name || x.at !== j.at))); } catch { /* optional */ }
+      renderDirSavedAndHistory();
+    });
+    row.append(label, del);
+    dirSavedList.appendChild(row);
+  }
+  dirHistoryList.replaceChildren();
+  const hist = loadNavHistory();
+  if (hist.length === 0) {
+    dirHistoryList.appendChild(mk("div", "studio__hint", "No navigation history yet"));
+  } else {
+    for (const h of hist.slice(0, 6)) dirHistoryList.appendChild(mk("div", "dir-saved-row", `${h.dest} · ${fmtRouteDistance(h.distanceM)}`));
+  }
+}
+export const dirSaveJourneyBtn = document.createElement("button");
+dirSaveJourneyBtn.type = "button";
+dirSaveJourneyBtn.className = "button button--secondary button--small";
+dirSaveJourneyBtn.textContent = "Save journey";
+dirSaveJourneyBtn.addEventListener("click", () => {
+  const name = dirJourneyNameInput.value.trim();
+  if (!name) { toast("Give this journey a name first."); return; }
+  const journeys = loadSavedJourneys();
+  journeys.unshift({ name, from: dirOriginInput.value.trim(), to: dirDestInput.value.trim(), stops: dirStopInputs().map((i) => i.value.trim()).filter(Boolean), mode: dirMode, at: new Date().toISOString() });
+  try { localStorage.setItem(DIR_SAVED_KEY, JSON.stringify(journeys.slice(0, 20))); } catch { /* optional */ }
+  dirJourneyNameInput.value = "";
+  renderDirSavedAndHistory();
+  toast(`Journey “${name}” saved on this device.`);
+});
+export const dirClearHistoryBtn = document.createElement("button");
+dirClearHistoryBtn.type = "button";
+dirClearHistoryBtn.className = "button button--secondary button--small";
+dirClearHistoryBtn.textContent = "Clear all history";
+dirClearHistoryBtn.addEventListener("click", () => {
+  try { localStorage.removeItem(NAV_HISTORY_KEY); } catch { /* optional */ }
+  renderDirSavedAndHistory();
+});
 export const dirUseLocationBtn = document.createElement("button");
 dirUseLocationBtn.type = "button";
 dirUseLocationBtn.className = "button button--secondary button--small button--block";
@@ -6652,7 +6828,8 @@ dirUseLocationBtn.addEventListener("click", () => {
   });
 });
 export const dirResultsEl = document.createElement("div");
-directionsPanelParts.body.append(dirInputsWrap, dirModeWrap, mk("div", "panel-section-title", "Route"), dirUseLocationBtn, dirResultsEl);
+directionsPanelParts.body.append(dirInputsWrap, dirStopsWrap, dirAddStopBtn, dirModeWrap, dirStepFreeLabel, dirOptimizeBtn, dirEntranceWrap, mk("div", "panel-section-title", "Route"), dirUseLocationBtn, dirShareBtn, dirResultsEl, mk("div", "panel-section-title", "Saved journeys & history"), dirJourneyNameInput, dirSaveJourneyBtn, dirSavedList, dirHistoryList, dirClearHistoryBtn);
+renderDirSavedAndHistory();
 export const dirGoBtn = document.createElement("button");
 dirGoBtn.type = "button";
 dirGoBtn.className = "button button--primary button--block";
@@ -6671,6 +6848,20 @@ dirOriginInput.addEventListener("input", resetDirGoBtn);
 dirDestInput.addEventListener("keydown", (e) => { if (e.key === "Enter") void computeRoute(); });
 directionsPanelParts.footer.hidden = false;
 directionsPanelParts.footer.appendChild(dirGoBtn);
+/* Shared-route links: #/directions?from=..&to=..&mode=foot&stops=A|B */
+try {
+  /* Params were captured by screenFromHash() before startup replaced the hash. */
+  const shareParams = pendingShareParams as { from: string; to: string; mode: string; stops: string[] } | null;
+  if (shareParams?.to) {
+    dirOriginInput.value = shareParams.from;
+    dirDestInput.value = shareParams.to;
+    if (shareParams.mode === "car" || shareParams.mode === "foot") {
+      dirMode = shareParams.mode;
+      for (const [m, b] of Object.entries(modeButtons)) b.classList.toggle("segmented__btn--active", m === dirMode);
+    }
+    for (const s of shareParams.stops) addDirStopRow(s);
+  }
+} catch { /* malformed share hash — ignore */ }
 
 export type OsrmStep = { name?: string; distance?: number; modifier?: string; maneuver?: { type?: string; modifier?: string } };
 export type OsrmRoute = { distance: number; duration: number; summary?: string; geometry?: { coordinates: [number, number][] }; legs?: Array<{ steps?: OsrmStep[] }> };
@@ -6732,6 +6923,84 @@ export function instructionText(step: OsrmStep): string {
  * duration at walking pace and flag it so the UI can say so honestly.
  * Throws when no route can be obtained (caller falls back gracefully).
  */
+/* --- Local pedestrian graph routing (offline fallback + step-free +
+ *     closures + multi-stop), built from published Studio roads/paths and
+ *     surveyed paths. OSRM remains primary when it can answer. --- */
+export const DIR_CLOSURES_KEY = "unilorin-nav-closures-v1";
+export let dirClosures: NavClosure[] = (() => {
+  try {
+    const raw = localStorage.getItem(DIR_CLOSURES_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as NavClosure[]) : [];
+  } catch { return []; }
+})();
+export function saveDirClosures(): void {
+  try { localStorage.setItem(DIR_CLOSURES_KEY, JSON.stringify(dirClosures)); } catch { /* optional */ }
+}
+export function addDirClosure(c: NavClosure): void {
+  dirClosures = [c, ...dirClosures.filter((x) => x.id !== c.id)];
+  saveDirClosures();
+}
+export function removeDirClosure(id: string): void {
+  dirClosures = dirClosures.filter((x) => x.id !== id);
+  saveDirClosures();
+}
+export let dirStepFree = false;
+function publishedStudioFeaturesForNav(): StudioFeature[] {
+  try {
+    const raw = localStorage.getItem(STUDIO_PUBLISHED_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as StudioFeature[]) : [];
+  } catch { return []; }
+}
+export function localNavSegments(): NavSegment[] {
+  const segs: NavSegment[] = [];
+  for (const sp of surveyPaths) {
+    if (!sp.points || sp.points.length < 2 || sp.status === "rejected") continue;
+    segs.push({ id: sp.id, name: sp.name || sp.id, kind: "path", points: sp.points, roadType: "footway", pedestrian: true, vehicle: false });
+  }
+  for (const f of publishedStudioFeaturesForNav()) {
+    if ((f.kind !== "road" && f.kind !== "path") || f.geometry.type !== "LineString") continue;
+    const pts = f.geometry.coordinates as [number, number][];
+    if (!pts || pts.length < 2) continue;
+    const p = f.properties as unknown as Record<string, unknown>;
+    segs.push({
+      id: f.id, name: (typeof p.name === "string" && p.name) || f.id, kind: f.kind,
+      points: pts, roadType: typeof p.road_type === "string" ? p.road_type : undefined,
+      surface: typeof p.surface === "string" ? p.surface : undefined,
+      pedestrian: p.pedestrian !== "no", vehicle: p.vehicle === "yes",
+      steps: p.road_type === "steps", wheelchair: typeof p.wheelchair === "string" ? p.wheelchair : undefined,
+    });
+  }
+  return segs;
+}
+export function buildLocalNavGraph(): NavGraph {
+  return buildNavGraph(localNavSegments());
+}
+function localNavRoutes(origin: [number, number], dest: [number, number]): OsrmRoute[] | null {
+  try {
+    const graph = buildLocalNavGraph();
+    const alts = findAlternatives(graph, origin, dest, { mode: dirMode, stepFree: dirStepFree, closures: dirClosures });
+    if (alts.length === 0) return null;
+    return alts.map((r) => ({
+      distance: r.distanceM,
+      duration: r.durationS,
+      summary: r.segmentIds.slice(0, 2).map((sid) => graph.segments.get(sid)?.name).filter(Boolean).join(" → "),
+      geometry: { coordinates: r.points },
+      legs: [{ steps: [] }],
+    }));
+  } catch { return null; }
+}
+function nearestEntrancesFor(destPlace: Place, destCoord: [number, number]) {
+  const entrancePlaces = [
+    ...places.filter((p) => p.properties.category === "entrance").map((p) => ({ id: p.properties.id, name: p.properties.common_name, coord: [p.properties.centroid_lng, p.properties.centroid_lat] as [number, number] })),
+    ...publishedStudioFeaturesForNav().filter((f) => f.kind === "place" && f.properties.category === "entrance").map((f) => ({ id: f.id, name: f.properties.name || f.id, coord: collectCoords(f.geometry)[0] as [number, number] })).filter((e) => Boolean(e.coord)),
+  ];
+  const footprint = (destPlace.geometry.type === "Polygon" || destPlace.geometry.type === "MultiPolygon")
+    ? collectCoords(destPlace.geometry)
+    : null;
+  return resolveEntrances(destCoord, footprint, entrancePlaces);
+}
 export async function fetchOsrmRoutes(origin: [number, number], dest: [number, number], mode: "foot" | "car"): Promise<{ routes: OsrmRoute[]; walkingPaceFallback: boolean }> {
   const profile = mode === "foot" ? "routed-foot" : "routed-car";
   const coordsParam = `${origin[0]},${origin[1]};${dest[0]},${dest[1]}`;
@@ -6765,30 +7034,124 @@ export async function fetchOsrmRoutes(origin: [number, number], dest: [number, n
   }
   throw lastError instanceof Error ? lastError : new Error("Routing failed.");
 }
+let routeComputeSeq = 0;
 export async function computeRoute(): Promise<void> {
+  const seq = ++routeComputeSeq;
+  /* Place-name resolution needs the dataset; after a reload it may still be
+   * in flight — wait briefly instead of failing with "choose a destination". */
+  for (let i = 0; i < 60 && places.length === 0; i++) await new Promise((r) => window.setTimeout(r, 100));
+  if (seq !== routeComputeSeq) return;
   const destPlace = findPlaceByName(dirDestInput.value);
   const originPlace = findPlaceByName(dirOriginInput.value);
-  const dest: [number, number] | null = destPlace ? [destPlace.properties.centroid_lng, destPlace.properties.centroid_lat] : resolvePoint(dirDestInput.value, false);
+  let dest: [number, number] | null = destPlace ? [destPlace.properties.centroid_lng, destPlace.properties.centroid_lat] : resolvePoint(dirDestInput.value, false);
   if (!dest) {
     dirResultsEl.innerHTML = `<div class="search-empty"><div class="search-empty__title">Choose a destination</div><div>Pick a campus place from the suggestions, or tap a place on the map and use Directions.</div></div>`;
     dirDestInput.focus();
     return;
   }
   const origin: [number, number] = originPlace ? [originPlace.properties.centroid_lng, originPlace.properties.centroid_lat] : (resolvePoint(dirOriginInput.value, true) ?? CAMPUS_CENTER);
+  /* Verified entrances for the destination building (picker shown when any exist). */
+  if (destPlace) {
+    const res = nearestEntrancesFor(destPlace, dest);
+    if (dirDestEntranceCoord && !res.verified.some((e) => haversineM(e.coord, dirDestEntranceCoord!) < 1)) dirDestEntranceCoord = null;
+    dirEntranceWrap.replaceChildren();
+    if (res.verified.length > 0) {
+      const label = mk("span", "dir-entrance__label", "Entrance");
+      const sel = mk("select", "form-field dir-entrance__select") as HTMLSelectElement;
+      const def = mk("option", "", dirDestEntranceCoord ? destPlace.properties.common_name : `${destPlace.properties.common_name} (main point)`);
+      def.value = "";
+      sel.appendChild(def);
+      res.verified.forEach((e, i) => {
+        const o = mk("option", "", e.name);
+        o.value = String(i);
+        sel.appendChild(o);
+      });
+      sel.value = dirDestEntranceCoord ? String(Math.max(0, res.verified.findIndex((e) => haversineM(e.coord, dirDestEntranceCoord!) < 1))) : "";
+      sel.addEventListener("change", () => {
+        dirDestEntranceCoord = sel.value === "" ? null : (res.verified[Number(sel.value)]?.coord ?? null);
+        void computeRoute();
+      });
+      dirEntranceWrap.append(label, sel);
+      dirEntranceWrap.hidden = false;
+      if (dirDestEntranceCoord) dest = dirDestEntranceCoord;
+    } else {
+      dirEntranceWrap.hidden = true;
+      dirDestEntranceCoord = null;
+    }
+  }
+  /* Intermediate stops (multi-stop journeys). */
+  const stopNames = dirStopInputs().map((i) => i.value.trim()).filter(Boolean);
+  const stopCoords: Array<{ name: string; coord: [number, number] }> = [];
+  for (const name of stopNames) {
+    const pl = findPlaceByName(name);
+    const c = pl ? [pl.properties.centroid_lng, pl.properties.centroid_lat] as [number, number] : resolvePoint(name, false);
+    if (!c) {
+      dirResultsEl.innerHTML = `<div class="search-empty"><div class="search-empty__title">Unknown stop</div><div>“${name}” was not found. Pick a campus place from the suggestions.</div></div>`;
+      return;
+    }
+    stopCoords.push({ name, coord: c });
+  }
   activeDestCoords = dest;
   activeOriginCoords = origin;
   dirResultsEl.replaceChildren();
   const loading = mk("div", "dir-loading");
   loading.innerHTML = `<span class="spinner"></span><span>Finding routes…</span>`;
   dirResultsEl.appendChild(loading);
-  try {
-    const { routes, walkingPaceFallback } = await fetchOsrmRoutes(origin, dest, dirMode);
-    lastRoutes = routes;
-    activeRouteIndex = 0;
-    if (walkingPaceFallback) {
-      dirResultsEl.appendChild(mk("div", "survey-hint", "Walking profile unavailable — duration estimated from the road route at walking pace."));
+  const activeClosuresNow = dirClosures.filter((c) => isClosureActive(c, Date.now()));
+  const renderClosureBanner = (): void => {
+    if (activeClosuresNow.length === 0) return;
+    const c = activeClosuresNow[0];
+    dirResultsEl.appendChild(mk("div", "dir-closure-banner", `Closure in effect: ${c.label}${c.reason ? ` — ${c.reason}` : ""}. Route detours around closed segments.`));
+  };
+  const renderStepsInto = (stepsWrap: HTMLElement, route: OsrmRoute): void => {
+    stepsWrap.replaceChildren();
+    const stepsHead = mk("div", "panel-subhead");
+    const stepsBack = mk("button", "back-btn");
+    stepsBack.type = "button";
+    stepsBack.setAttribute("aria-label", "Back to route options");
+    stepsBack.innerHTML = UI_ICONS.back;
+    stepsBack.addEventListener("click", () => {
+      stepsWrap.replaceChildren();
+      clearRouteLayer();
+      resetDirGoBtn();
+      dirDestInput.focus();
+    });
+    stepsHead.append(stepsBack, mk("div", "panel-section-title", "Turn by turn"));
+    stepsWrap.appendChild(stepsHead);
+    const ol = document.createElement("ol");
+    ol.className = "steps-list";
+    for (const leg of route.legs ?? []) {
+      for (const step of leg.steps ?? []) {
+        if (!step.maneuver && !step.name) continue;
+        const li = document.createElement("li");
+        li.className = "steps-list__item";
+        const txt = document.createElement("span");
+        txt.textContent = instructionText(step);
+        const dist = document.createElement("span");
+        dist.className = "steps-list__dist";
+        dist.textContent = step.distance ? fmtRouteDistance(step.distance) : "";
+        li.append(txt, dist);
+        ol.appendChild(li);
+      }
     }
-    dirResultsEl.replaceChildren();
+    if (ol.children.length === 0) ol.innerHTML = `<li class="steps-list__item">Straight route to your destination.</li>`;
+    stepsWrap.appendChild(ol);
+    const startBtn = document.createElement("button");
+    startBtn.type = "button";
+    startBtn.className = "button button--primary button--block";
+    startBtn.style.marginTop = "var(--space-3)";
+    startBtn.innerHTML = `${UI_ICONS.directions}<span>Start navigation</span>`;
+    startBtn.addEventListener("click", () => startNativeNavigation());
+    stepsWrap.appendChild(startBtn);
+  };
+  const toOsrm = (r: { distanceM: number; durationS: number; points: [number, number][]; segmentIds?: string[] }, graph?: ReturnType<typeof buildLocalNavGraph>): OsrmRoute => ({
+    distance: r.distanceM,
+    duration: r.durationS,
+    summary: graph && r.segmentIds ? r.segmentIds.slice(0, 2).map((sid) => graph.segments.get(sid)?.name).filter(Boolean).join(" → ") : undefined,
+    geometry: { coordinates: r.points },
+    legs: [{ steps: [] }],
+  });
+  const renderRouteCards = (routes: OsrmRoute[], stepsWrap: HTMLElement): void => {
     routes.slice(0, 3).forEach((route, i) => {
       const card = document.createElement("button");
       card.type = "button";
@@ -6800,59 +7163,76 @@ export async function computeRoute(): Promise<void> {
         activeRouteIndex = i;
         dirResultsEl.querySelectorAll(".route-card").forEach((el, j) => el.classList.toggle("route-card--active", j === i));
         drawRoutes(routes, i);
-        renderSteps(routes[i]);
+        renderStepsInto(stepsWrap, routes[i]);
       });
       dirResultsEl.appendChild(card);
     });
+  };
+  try {
+    dirShareBtn.dataset.shareUrl = buildDirShareUrl();
+    if (stopCoords.length > 0) {
+      /* Multi-stop: local graph per leg (OSRM cannot honour closures/step-free). */
+      const graph = buildLocalNavGraph();
+      const points = [origin, ...stopCoords.map((s) => s.coord), dest];
+      const legRoutes: OsrmRoute[] = [];
+      dirResultsEl.replaceChildren();
+      renderClosureBanner();
+      for (let li = 0; li + 1 < points.length; li++) {
+        const alts = findAlternatives(graph, points[li], points[li + 1], { mode: dirMode, stepFree: dirStepFree, closures: dirClosures });
+        if (alts.length === 0) throw new Error("No connecting campus path for one leg of this journey.");
+        legRoutes.push(toOsrm(alts[0], graph));
+        dirResultsEl.appendChild(mk("div", "panel-section-title", `Leg ${li + 1}`));
+        const stepsWrap = document.createElement("div");
+        stepsWrap.id = "routeSteps";
+        renderRouteCards(alts.map((r) => toOsrm(r, graph)), stepsWrap);
+        dirResultsEl.appendChild(stepsWrap);
+      }
+      if (dirStepFree) dirResultsEl.appendChild(mk("div", "survey-hint", "Step-free route — stairs avoided where the campus network allows."));
+      const combined: [number, number][] = [];
+      for (const lr of legRoutes) for (const pt of lr.geometry?.coordinates ?? []) { if (!combined.length || haversineM(combined[combined.length - 1], pt) > 0.05) combined.push(pt); }
+      lastRoutes = legRoutes;
+      activeRouteIndex = 0;
+      drawRoutes([{ distance: legRoutes.reduce((s, r) => s + r.distance, 0), duration: legRoutes.reduce((s, r) => s + r.duration, 0), geometry: { coordinates: combined }, legs: [{ steps: [] }] }], 0);
+      dirGoBtn.dataset.mode = "start";
+      dirGoBtn.textContent = "Start navigation";
+      return;
+    }
+    let routes: OsrmRoute[] | null = null;
+    let usedLocal = false;
+    if (dirMode === "foot" && dirStepFree) {
+      routes = localNavRoutes(origin, dest);
+      usedLocal = routes !== null;
+    }
+    if (!routes) {
+      try {
+        const res = await fetchOsrmRoutes(origin, dest, dirMode);
+        routes = res.routes;
+        if (res.walkingPaceFallback) dirResultsEl.appendChild(mk("div", "survey-hint", "Walking profile unavailable — duration estimated from the road route at walking pace."));
+      } catch (osrmErr) {
+        routes = localNavRoutes(origin, dest);
+        usedLocal = routes !== null;
+        if (!routes) throw osrmErr;
+      }
+    }
+    if (seq !== routeComputeSeq) return; // a newer request superseded this one
+    lastRoutes = routes;
+    activeRouteIndex = 0;
+    dirResultsEl.replaceChildren();
+    if (usedLocal) {
+      dirResultsEl.appendChild(mk("div", "survey-hint", "Offline campus routing — route found on the local pedestrian network."));
+      if (dirStepFree) dirResultsEl.appendChild(mk("div", "survey-hint", "Step-free route — stairs avoided where the campus network allows."));
+      renderClosureBanner();
+    }
     const stepsWrap = document.createElement("div");
     stepsWrap.id = "routeSteps";
+    renderRouteCards(routes, stepsWrap);
     dirResultsEl.appendChild(stepsWrap);
-    const renderSteps = (route: OsrmRoute) => {
-      stepsWrap.replaceChildren();
-      const stepsHead = mk("div", "panel-subhead");
-      const stepsBack = mk("button", "back-btn");
-      stepsBack.type = "button";
-      stepsBack.setAttribute("aria-label", "Back to route options");
-      stepsBack.innerHTML = UI_ICONS.back;
-      stepsBack.addEventListener("click", () => {
-        stepsWrap.replaceChildren();
-        clearRouteLayer();
-        resetDirGoBtn();
-        dirDestInput.focus();
-      });
-      stepsHead.append(stepsBack, mk("div", "panel-section-title", "Turn by turn"));
-      stepsWrap.appendChild(stepsHead);
-      const ol = document.createElement("ol");
-      ol.className = "steps-list";
-      for (const leg of route.legs ?? []) {
-        for (const step of leg.steps ?? []) {
-          if (!step.maneuver && !step.name) continue;
-          const li = document.createElement("li");
-          li.className = "steps-list__item";
-          const txt = document.createElement("span");
-          txt.textContent = instructionText(step);
-          const dist = document.createElement("span");
-          dist.className = "steps-list__dist";
-          dist.textContent = step.distance ? fmtRouteDistance(step.distance) : "";
-          li.append(txt, dist);
-          ol.appendChild(li);
-        }
-      }
-      if (ol.children.length === 0) ol.innerHTML = `<li class="steps-list__item">Straight route to your destination.</li>`;
-      stepsWrap.appendChild(ol);
-      const startBtn = document.createElement("button");
-      startBtn.type = "button";
-      startBtn.className = "button button--primary button--block";
-      startBtn.style.marginTop = "var(--space-3)";
-      startBtn.innerHTML = `${UI_ICONS.directions}<span>Start navigation</span>`;
-      startBtn.addEventListener("click", () => startNativeNavigation());
-      stepsWrap.appendChild(startBtn);
-    };
     drawRoutes(routes, 0);
-    renderSteps(routes[0]);
+    renderStepsInto(stepsWrap, routes[0]);
     dirGoBtn.dataset.mode = "start";
     dirGoBtn.textContent = "Start navigation";
   } catch (err) {
+    if (seq !== routeComputeSeq) return;
     lastRoutes = [];
     activeRouteIndex = 0;
     resetDirGoBtn();

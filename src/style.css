@@ -1527,6 +1527,18 @@ body.studio-open .settings-panel { display: none !important; }
   border-top: 1px solid var(--border);
 }
 .studio-inspector__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-2) 0 var(--space-3); }
+.dir-stepfree { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--ink-secondary); margin: var(--space-2) 0; cursor: pointer; }
+.dir-stepfree input { accent-color: var(--accent); }
+.dir-stops { display: flex; flex-direction: column; gap: var(--space-2); }
+.dir-stop-row { display: flex; gap: var(--space-2); align-items: center; }
+.dir-stop-row .dir-stop-input { flex: 1; min-width: 0; }
+.dir-entrance { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink-secondary); }
+.dir-entrance__select { flex: 1; min-width: 0; }
+.dir-closure-banner { border: 1px solid rgba(217, 119, 6, 0.5); background: rgba(217, 119, 6, 0.12); color: var(--ink); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); font-size: var(--text-xs); line-height: 1.5; margin: var(--space-2) 0; }
+.dir-saved-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; font-size: var(--text-sm); color: var(--ink-secondary); }
+.dir-saved-row__main { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dir-saved-row__main:hover { text-decoration: underline; }
+.studio-navnet-row { display: flex; align-items: center; gap: var(--space-2); justify-content: space-between; padding: var(--space-1) 0; font-size: var(--text-xs); color: var(--ink-secondary); border-bottom: 1px solid var(--border); }
 .bm-refphotos { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
 .bm-refphoto-row { display: flex; align-items: center; gap: var(--space-2); }
 .bm-refphoto-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface-elevated); }

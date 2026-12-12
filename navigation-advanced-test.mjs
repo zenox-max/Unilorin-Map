@@ -236,7 +236,7 @@ await goBtn.click().catch(() => {});
 await goBtn.click().catch(() => {});
 await wait(4500);
 const cardsConc = await page.locator(".route-card").count();
-log("10 concurrent route requests stay stable", cardsConc >= 1, `cards=${cardsConc}`);
+log("10 concurrent route requests stay stable", cardsConc >= 1, `cards=${cardsConc} results="${(await page.locator("#directionsPanel").textContent().catch(() => ""))?.replace(/\s+/g, " ").slice(0, 220)}"`);
 
 console.log(`SUMMARY: ${results.filter(Boolean).length}/${results.length} passed`);
 await ctx.close();
