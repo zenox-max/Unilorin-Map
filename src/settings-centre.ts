@@ -70,6 +70,16 @@ const scContentEl = settingsCentre.querySelector<HTMLElement>("#scContent");
 export const scSearchEl = settingsCentre.querySelector<HTMLInputElement>("#scSearch");
 const scBreadcrumbEl = settingsCentre.querySelector<HTMLElement>("#scBreadcrumb");
 settingsCentre.querySelector<HTMLButtonElement>("#scBackBtn")?.addEventListener("click", () => {
+  // With a search active, Back first clears the search (returning to the
+  // full section list) instead of closing Settings — on mobile the nav is
+  // hidden while searching, so this is the only way back to the list.
+  if ((scSearchEl?.value ?? "").trim()) {
+    scSearchEl!.value = "";
+    scIntegrationDetail = null;
+    renderScNav();
+    renderScContent();
+    return;
+  }
   if (scIntegrationDetail) { scIntegrationDetail = null; renderScContent(); return; }
   // Desktop two-pane: Back first returns to the section list. On narrow
   // (stacked) layouts the list stays visible, so Back closes Settings.
@@ -101,18 +111,32 @@ function applyScSearchHighlight(): void {
   const f = first as HTMLElement | null;
   if (f) window.setTimeout(() => { try { f.scrollIntoView({ block: "nearest", behavior: "auto" }); } catch { /* noop */ } }, 0);
 }
+/** Empty state for a settings search with no matching section: replaces
+ *  the content pane instead of leaving the previous section (with stale
+ *  highlights from an earlier query) on screen. */
+function renderScNoResults(): void {
+  if (!scContentEl) return;
+  scContentEl.replaceChildren();
+  document.body.classList.add("sc-detail-open");
+  const q = (scSearchEl?.value ?? "").trim();
+  scContentEl.appendChild(app.mk("div", "studio__hint", `No matching settings for “${q}” — try “3D”, “zoom”, “units” or “voice”.`));
+  renderScNav();
+}
 scSearchEl?.addEventListener("input", () => {
   renderScNav();
-  // Jump straight to the first matching section so its rows are visible
-  // (and highlighted) instead of leaving a blank content pane.
   const tokens = scQueryTokens();
-  if (tokens.length === 0) return;
+  if (tokens.length === 0) { renderScContent(); return; }
+  // Jump straight to the first matching section so its rows are visible
+  // (and highlighted) instead of leaving a blank content pane. Always
+  // re-render (even when the section is unchanged) so match highlights
+  // from a previous query never linger.
   const first = SETTINGS_SECTIONS.find((s) => s.area === scArea && scSectionMatches(s, tokens));
-  if (first && (first.id !== scSection || scIntegrationDetail)) {
+  if (first) {
     scSection = first.id;
     scIntegrationDetail = null;
-    document.body.classList.add("sc-detail-open");
     renderScContent();
+  } else {
+    renderScNoResults();
   }
 });
 scSearchEl?.addEventListener("keydown", (e) => { if (e.key === "Enter") { const first = scNavEl?.querySelector<HTMLButtonElement>(".sc-nav__item"); first?.click(); } });
