@@ -12,7 +12,7 @@ implemented non-destructively. The Node backend remains fully operational.
 | Backend | Node 20 + Express (`server/src/index.js`, single-file API ~large) in Docker (`docker-compose.yml` service `api`, port 8787). |
 | Database | PostgreSQL with PostGIS image (`postgis/postgis:16-3.4`, host port 5433), volume `unilorin-pgdata`. Schema is created by idempotent `CREATE TABLE IF NOT EXISTS` in Node `migrate()` — there are no migration files yet (Rust `migrate()` mirrors them; see §5). |
 | Routing | Self-hosted OSRM containers (`osrm-foot` :5001, `osrm-car` :5000) built from a campus-bbox OSM extract; app falls back to public OSRM demos. |
-| Tiles/imagery | OpenFreeMap Liberty (vector), Esri World Imagery (key via `VITE_ARCGIS_KEY`, browser-restricted), AWS Terrain Tiles DEM. |
+| Tiles/imagery | OpenFreeMap Liberty (vector), Esri World Imagery (key via `VITE_ARCGIS_KEY`, browser-restricted), Stadia Alidade Satellite imagery-only raster (domain auth, or `VITE_STADIA_API_KEY` fallback), AWS Terrain Tiles DEM. |
 | Auth | Backend accounts (bcrypt + JWT, roles viewer<editor<reviewer<administrator) **and** external OAuth (Google/Discord/Microsoft) with encrypted token storage. Map Studio enforces roles client- and server-side. |
 | Secrets | `.env` (backend creds incl. Google OAuth secret from the downloaded client JSON) and `.env.local` (frontend env incl. ArcGIS key) exist locally and are **gitignored** (`git ls-files` shows only `.env.example` files tracked). No secrets found in tracked files. `dist/`, `node_modules/` ignored. |
 

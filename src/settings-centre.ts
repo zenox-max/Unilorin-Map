@@ -335,7 +335,7 @@ function renderScAdminMap(host: HTMLDivElement | HTMLElement): void {
     `Survey pins: ${app.mapPreferences.surveyPins ? "on" : "off"}`,
     `Reduced detail: ${app.mapPreferences.reducedDetail ? "on" : "off"}`,
   ].join(" · ");
-  info.textContent = `Campus extent (OSM discovery bbox): ${app.OSM_BBOX}\nBasemap: OpenFreeMap vector styles · Imagery: Esri World Imagery (${import.meta.env.VITE_ARCGIS_KEY ? "referer-restricted key configured" : "public endpoint"}) · Terrain: AWS Terrain Tiles DEM\nRouting: OSRM foot/car · Geocoding: Photon · Elevation: OpenTopoData-compatible (backend proxy)\nLayers on this device: ${layers}`;
+  info.textContent = `Campus extent (OSM discovery bbox): ${app.OSM_BBOX}\nBasemap: OpenFreeMap vector styles · Imagery: Esri World Imagery (${import.meta.env.VITE_ARCGIS_KEY ? "referer-restricted key configured" : "public endpoint"}) and Stadia Alidade Satellite (${import.meta.env.VITE_STADIA_API_KEY ? "key configured" : "domain auth, localhost keyless"}) · Terrain: AWS Terrain Tiles DEM\nRouting: OSRM foot/car · Geocoding: Photon · Elevation: OpenTopoData-compatible (backend proxy)\nLayers on this device: ${layers}`;
   host.appendChild(scRow("Effective configuration", "Live renderer/provider summary for this deployment.", info));
   const wrap = document.createElement("div");
   wrap.className = "sc-inline";
@@ -509,7 +509,7 @@ function renderScMap(host: HTMLElement): void {
   host.appendChild(scToggleRow("Reduced-detail mode", "Caps zoom at 17 and disables 3D extrusions for weaker devices.", () => app.mapPreferences.reducedDetail, (v) => setMapBooleanPref("reducedDetail", v)));
   host.appendChild(scRangeRow("Default zoom", "Applied now and used as the opening zoom.", 12, 19, 0.5, () => app.appSettings.defaultZoom, (v) => { app.updateSetting("defaultZoom", v); app.map.setZoom(v); }, (v) => v.toFixed(1)));
   host.appendChild(scRangeRow("Default tilt", "Opening pitch in degrees (0 = top-down, 75 = oblique).", 0, 75, 1, () => app.appSettings.defaultPitch, (v) => { app.updateSetting("defaultPitch", v); app.map.easeTo({ pitch: v, duration: 400 }); }, (v) => `${Math.round(v)}°`));
-  host.appendChild(scRangeRow("Imagery opacity", "Satellite imagery transparency (Esri layer).", 0.2, 1, 0.05, () => app.appSettings.imageryOpacity, (v) => app.updateSetting("imageryOpacity", v), (v) => `${Math.round(v * 100)}%`));
+  host.appendChild(scRangeRow("Imagery opacity", "Satellite imagery transparency (active Esri or Stadia layer).", 0.2, 1, 0.05, () => app.appSettings.imageryOpacity, (v) => app.updateSetting("imageryOpacity", v), (v) => `${Math.round(v * 100)}%`));
   host.appendChild(scSelectRow("Coordinates", "Status-bar coordinate format.", [
     { value: "decimal", label: "Decimal degrees" }, { value: "dms", label: "Degrees · minutes · seconds" },
   ], () => app.appSettings.coordinateDisplay, (v) => { app.updateSetting("coordinateDisplay", v); app.updateStatusBar(); }));
@@ -518,11 +518,12 @@ function renderScMap(host: HTMLElement): void {
   modeWrap.className = "sc-inline";
   modeWrap.append(
     scButton("Street map", "Map", "secondary", () => app.roadButton.click()),
-    scButton("Satellite imagery (Esri)", "Satellite", "secondary", () => app.satelliteButton.click()),
+    scButton("Satellite imagery (Esri)", "Esri", "secondary", () => app.setBasemapMode("esri")),
+    scButton("Stadia Alidade Satellite", "Stadia", "secondary", () => app.setBasemapMode("stadia")),
     scButton("Terrain", "Terrain", "secondary", () => app.terrainButton.click()),
     scButton("3D buildings", "3D", "primary", () => app.threeDButton.click()),
   );
-  host.appendChild(scRow("Base style", "Switch the live basemap now (MapLibre styles + Esri imagery + DEM terrain).", modeWrap));
+  host.appendChild(scRow("Base style", "Switch the live basemap now (OpenFreeMap vector, Esri or Stadia imagery, DEM terrain). Stadia production domains must be registered in the Stadia dashboard.", modeWrap));
   host.appendChild(scResetRow("Map & Display", ["defaultZoom", "defaultPitch", "imageryOpacity", "coordinateDisplay", "rotationEnabled"], () => {
     app.mapPreferences.buildings3d = true; app.mapPreferences.terrain = false; app.mapPreferences.footprints = false;
     app.mapPreferences.placeLabels = true; app.mapPreferences.surveyPins = true; app.mapPreferences.reducedDetail = false;
@@ -655,6 +656,7 @@ function renderIntegrationsCatalog(host: HTMLElement): void {
     const conn = statusSvc ? connected(provider.id, statusSvc.id) : undefined;
     let configured = integrationCatalogCache?.configured?.[provider.id] ?? provider.builtin;
     if (provider.id === "esri") configured = Boolean(import.meta.env.VITE_ARCGIS_KEY);
+    if (provider.id === "stadia") configured = Boolean(import.meta.env.VITE_STADIA_API_KEY);
     const status = integrationStatusOf(provider, conn, configured);
     const pill = document.createElement("span");
     pill.className = `integration-status integration-status--${status.tone}`;
@@ -697,7 +699,7 @@ function renderIntegrationsCatalog(host: HTMLElement): void {
 type IntegrationProviderUI = IntegrationProviderDef;
 const INTEGRATION_PROVIDERS_UI = INTEGRATION_PROVIDERS;
 function integrationStatusOf(provider: IntegrationProviderUI, conn: IntegrationConnectionView | undefined, configured: boolean): { label: string; tone: string } {
-  const health = provider.id === "esri" || provider.id === "openstreetmap" || provider.id === "osrm-local" ? loadServiceHealth(provider.id) : undefined;
+  const health = provider.id === "esri" || provider.id === "stadia" || provider.id === "openstreetmap" || provider.id === "osrm-local" ? loadServiceHealth(provider.id) : undefined;
   const hasAnyGoogle = provider.id === "google" ? integrationConnectionsCache.some((c) => c.provider === "google") : false;
   return deriveProviderStatus(provider, conn, configured, health, hasAnyGoogle);
 }
@@ -740,6 +742,22 @@ export async function testBuiltinIntegration(provider: string): Promise<void> {
       const r = await fetch(url);
       scNetLog("Esri tile test", String(r.status));
       finish(r.ok, r.ok ? "Esri World Imagery verified (tile HTTP 200)." : `Esri tile HTTP ${r.status} — check the key is valid and this origin is referer-allowed in the Esri dashboard.`);
+      return;
+    }
+    if (provider === "stadia") {
+      const key = (import.meta.env.VITE_STADIA_API_KEY as string | undefined) || "";
+      const query = key ? `?api_key=${encodeURIComponent(key)}` : "";
+      const url = `https://tiles.stadiamaps.com/data/imagery/14/8404/7804.jpg${query}`;
+      const r = await fetch(url);
+      scNetLog("Stadia tile test", String(r.status));
+      finish(
+        r.ok,
+        r.ok
+          ? "Stadia Alidade Satellite verified (tile HTTP 200)."
+          : r.status === 401 || r.status === 403
+            ? `Stadia tile HTTP ${r.status} — this origin is not authorised. Add it in the Stadia dashboard (or set VITE_STADIA_API_KEY).`
+            : `Stadia tile HTTP ${r.status} — check network/terms and retry.`,
+      );
       return;
     }
     if (provider === "osrm-local") {

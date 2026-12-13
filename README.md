@@ -113,9 +113,9 @@ capture notes.
 
 ## Interactive map capabilities
 
-- **Basemaps:** OpenFreeMap Liberty vector styles, Esri World Imagery
-  satellite layer (controllable opacity), and AWS Terrain Tiles DEM with
-  adjustable exaggeration and hillshade.
+- **Basemaps:** OpenFreeMap Liberty vector styles, Esri World Imagery and
+  Stadia Maps Alidade Satellite imagery (selectable, imagery-only, controllable
+  opacity), and AWS Terrain Tiles DEM with adjustable exaggeration and hillshade.
 - **Layers:** toggleable 3D buildings, building footprints, place labels,
   facilities (survey pins) and terrain, with a reduced-detail mode for
   weaker devices.
@@ -378,6 +378,7 @@ tracked).
 | Frontend variable | Purpose |
 |---|---|
 | `VITE_ARCGIS_KEY` | Esri World Imagery key (optional; restrict by referer in the Esri dashboard) |
+| `VITE_STADIA_API_KEY` | Stadia Maps key fallback for Alidade Satellite. Prefer **domain authentication** (register the deployed origin in the Stadia dashboard); localhost works keyless. Never commit a real key |
 | `VITE_API_URL` | Backend API base — leave unset for local-only mode |
 | `VITE_HEX_BRIDGE_URL` | Local Hex voice bridge for voice search/typing (default `http://127.0.0.1:8799`; start with `npm run hex-bridge`) |
 | `VITE_OSRM_FOOT_URL` / `VITE_OSRM_CAR_URL` | Self-hosted OSRM instances (unset = public demo servers) |
@@ -423,10 +424,12 @@ implementation.
 ## Data sources and attribution
 
 Base map © OpenFreeMap / OpenMapTiles contributors · Imagery © Esri, Vantor,
-Earthstar Geographics · Buildings © Overture Maps & OpenStreetMap
-contributors · Terrain © AWS Terrain Tiles · Routing © OpenStreetMap/OSRM ·
-Geocoding © Photon contributors / OpenStreetMap contributors · Discovery
-© OpenStreetMap contributors (ODbL) · Elevation © OpenTopoData (SRTM).
+Earthstar Geographics · Stadia Alidade Satellite © CNES, Distribution Airbus
+DS, Airbus DS, PlanetObserver (Contains Copernicus Data), Stadia Maps ·
+Buildings © Overture Maps & OpenStreetMap contributors · Terrain © AWS Terrain
+Tiles · Routing © OpenStreetMap/OSRM · Geocoding © Photon contributors /
+OpenStreetMap contributors · Discovery © OpenStreetMap contributors (ODbL) ·
+Elevation © OpenTopoData (SRTM).
 
 ## Security considerations
 
@@ -449,9 +452,13 @@ Geocoding © Photon contributors / OpenStreetMap contributors · Discovery
   metadata before upload, stored outside GeoJSON records, and only
   served publicly after moderation approval.
 - **Browser keys:** the Esri key is a frontend variable and must be
-  referer-restricted in the Esri dashboard. The open geo services
-  (Photon, Overpass, OSRM, elevation) need no keys; self-host them via
-  the documented `VITE_*_URL` variables for production independence.
+  referer-restricted in the Esri dashboard. Stadia Maps should use domain
+  authentication (add the production origin in the Stadia dashboard); a
+  `VITE_STADIA_API_KEY` fallback must stay out of source control. Stadia
+  satellite imagery is used for map visualisation only: do not extract,
+  bulk-download, permanently cache or redistribute tiles. The open geo
+  services (Photon, Overpass, OSRM, elevation) need no keys; self-host them
+  via the documented `VITE_*_URL` variables for production independence.
 - Back up the PostgreSQL volume and the media directory volume when the
   backend is used; neither is covered by static `dist/` backups.
 

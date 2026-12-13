@@ -10,7 +10,7 @@ decision in [openglobus-evaluation.md](openglobus-evaluation.md).
 |---|---|
 | Frontend | Vanilla TypeScript + Vite 8 (`src/application.ts`, ~12.7k lines, imperative DOM; `src/main.ts` bootstrap loads the module registry). No framework (no React/Vue). |
 | Map renderer (2D + 3D extrusions) | **MapLibre GL JS** (`maplibre-gl` ^6.20 declared), worker bundled via `?url` import. Style: OpenFreeMap Liberty vector tiles. |
-| Satellite imagery | Esri World Imagery raster XYZ layer (`satellite-imagery`), opacity from settings, optional referer-restricted key (`VITE_ARCGIS_KEY`). |
+| Satellite imagery | Esri World Imagery (`satellite-imagery`) or Stadia Alidade Satellite (`stadia-imagery`), selectable per device, raster XYZ layers beneath app labels/buildings/routes. Opacity from settings; Esri key via `VITE_ARCGIS_KEY`, Stadia via domain authentication or `VITE_STADIA_API_KEY` fallback. |
 | Terrain | AWS Terrain Tiles (terrarium DEM) as MapLibre `raster-dem` source: hillshade layer + terrain exaggeration (preference, default 1.2). Point elevations via backend proxy to an OpenTopoData-compatible service, cached 30 days. |
 | 3D buildings (map) | MapLibre `fill-extrusion` layers (places, Overture, context, custom/imported buildings) coloured by category, heights from surveyed `levels × 3 m` / `height_est_m` where present. |
 | 3D building models | Three.js (r187): procedural model generator + editor (`src/modules/building-models/`), a MapLibre custom layer rendering models per building with version history; GLB/GLTF campus models via `src/modules/campus-models/` (separate lazy chunk). |

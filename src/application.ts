@@ -110,7 +110,13 @@ export let diagnosticsContent: HTMLPreElement | null = null;
 export let lastMapError = "None";
 export const sourceStatus = new Map<string, string>();
 export let satelliteLayerReady = false;
+export let stadiaLayerReady = false;
 export let baseStyleLayerIds: string[] = [];
+/** Optional Stadia Maps key (domain authentication is the recommended
+ *  production method; localhost works keyless). Never commit a real key. */
+export const STADIA_API_KEY: string = (import.meta.env.VITE_STADIA_API_KEY ?? "").trim();
+export const STADIA_IMAGERY_ATTRIBUTION =
+  "© CNES, Distribution Airbus DS, © Airbus DS, © PlanetObserver (Contains Copernicus Data) | © Stadia Maps © OpenMapTiles © OpenStreetMap";
 
 /* --- Building render colors ---------------------------------------------------
    Deterministic per-building tints derived from the existing category
@@ -530,8 +536,10 @@ export function applySettingsSideEffects(): void {
   document.body.classList.toggle("studio-density-compact", appSettings.studioDensity === "compact");
   document.body.classList.toggle("no-animations", !appSettings.animations || appSettings.perfBattery);
   try { map.dragRotate.enable(); if (!appSettings.rotationEnabled) map.dragRotate.disable(); } catch { /* map may not be ready during early calls */ }
-  if (map.getLayer("satellite-imagery")) {
-    try { map.setPaintProperty("satellite-imagery", "raster-opacity", appSettings.imageryOpacity); } catch { /* layer paint may vary */ }
+  for (const imageryLayer of ["satellite-imagery", "stadia-imagery"]) {
+    if (map.getLayer(imageryLayer)) {
+      try { map.setPaintProperty(imageryLayer, "raster-opacity", appSettings.imageryOpacity); } catch { /* layer paint may vary */ }
+    }
   }
   if (map.getLayer("route-line")) {
     try { map.setPaintProperty("route-line", "line-width", appSettings.navRouteWidth); } catch { /* optional */ }
@@ -727,7 +735,7 @@ export function refreshDiagnostics(): void {
   const center = map.getCenter();
   const failures = [...sourceStatus.entries()].map(([id, status]) => `${id}: ${status}`).join(" | ") || "No failures recorded";
   diagnosticsContent.textContent = [
-    "Provider: OpenFreeMap vector basemap, Esri World Imagery (maxzoom 18 overzoom), AWS Terrain Tiles DEM",
+    `Provider: OpenFreeMap vector basemap, Esri World Imagery + Stadia Alidade Satellite (imagery-only, z18 overzoom)${satelliteProvider === "stadia" ? " [Stadia selected]" : ""}, AWS Terrain Tiles DEM`,
     `Style: ${map.getStyle().name ?? "OpenFreeMap Liberty"}`,
     `Zoom: ${map.getZoom().toFixed(2)} | Pitch: ${map.getPitch().toFixed(1)}° | Center: ${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`,
     `Buildings: Overture ${map.getSource("overture") ? "loaded" : "pending"}; OSM ${map.getSource("context") ? "loaded" : "pending"}; named places ${places.length}`,
@@ -738,20 +746,55 @@ export function refreshDiagnostics(): void {
     `Last map error: ${lastMapError}`,
   ].join("\n");
 }
+export type SatelliteProvider = "esri" | "stadia";
+export type BasemapMode = "vector" | SatelliteProvider;
+export const SATELLITE_PROVIDER_KEY = "unilorin-satellite-provider-v1";
+function loadSatelliteProvider(): SatelliteProvider {
+  try {
+    return localStorage.getItem(SATELLITE_PROVIDER_KEY) === "stadia" ? "stadia" : "esri";
+  } catch {
+    return "esri";
+  }
+}
+export let satelliteProvider: SatelliteProvider = loadSatelliteProvider();
+export let basemapMode: BasemapMode = "vector";
 export let isSatellite = false;
-export function setBasemap(satellite: boolean): void {
-  if (satellite && !satelliteLayerReady) {
+let stadiaAuthWarned = false;
+export function setSatelliteProvider(provider: SatelliteProvider): void {
+  satelliteProvider = provider;
+  try { localStorage.setItem(SATELLITE_PROVIDER_KEY, provider); } catch { /* optional */ }
+  syncSatelliteMenu();
+}
+/** Switch the live basemap. "vector" is the default OpenFreeMap style;
+ *  "esri" and "stadia" are imagery-only rasters inserted beneath the app's
+ *  own places/buildings/route layers, so all campus data stays on top. */
+export function setBasemapMode(mode: BasemapMode): void {
+  if (mode === "esri" && !satelliteLayerReady) {
     toast("Satellite layer is still loading.");
     return;
   }
-  isSatellite = satellite;
+  if (mode === "stadia" && !stadiaLayerReady) {
+    toast("Stadia satellite layer is still loading.");
+    return;
+  }
+  basemapMode = mode;
+  if (mode !== "vector") setSatelliteProvider(mode);
+  isSatellite = mode !== "vector";
   for (const id of baseStyleLayerIds) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", satellite ? "none" : "visible");
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", isSatellite ? "none" : "visible");
   }
   if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", "none");
-  if (map.getLayer("satellite-imagery")) map.setLayoutProperty("satellite-imagery", "visibility", satellite ? "visible" : "none");
+  const visibleLayer = mode === "esri" ? "satellite-imagery" : mode === "stadia" ? "stadia-imagery" : null;
+  for (const id of ["satellite-imagery", "stadia-imagery"]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", id === visibleLayer ? "visible" : "none");
+  }
   syncModeButtons();
   refreshDiagnostics();
+}
+/** Backward-compatible wrapper used by Studio and older call sites:
+ *  `true` restores the last chosen satellite provider. */
+export function setBasemap(satellite: boolean): void {
+  setBasemapMode(satellite ? satelliteProvider : "vector");
 }
 export function syncModeButtons(): void {
   const is3d = mapPreferences.buildings3d && !mapPreferences.reducedDetail && map.getPitch() >= 25;
@@ -759,7 +802,12 @@ export function syncModeButtons(): void {
   threeDButton.classList.toggle("basemap-option--active", !isSatellite && !mapPreferences.terrain && is3d);
   satelliteButton.classList.toggle("basemap-option--active", isSatellite);
   terrainButton.classList.toggle("basemap-option--active", mapPreferences.terrain && !isSatellite);
+  const providerLabel = satelliteProvider === "stadia" ? "Stadia Alidade Satellite" : "Esri World Imagery";
+  satelliteButton.title = `Satellite imagery — ${providerLabel}`;
+  satelliteButton.setAttribute("aria-label", `Satellite imagery (${providerLabel})`);
+  syncSatelliteMenu();
   syncLayerBar();
+  syncMobileMapSheet();
   explorerBar.dataset.mode = isSatellite ? "satellite" : mapPreferences.terrain ? "terrain" : is3d ? "3d" : "2d";
 }
 export function setLayerGroupVisibility(ids: string[], visible: boolean): void {
@@ -830,7 +878,73 @@ themeButton.addEventListener("click", () => {
   try { localStorage.setItem("unilorin-map-theme", light ? "light" : "dark"); } catch { /* optional */ }
   syncThemeButton();
 });
-basemapControl.append(roadButton, satelliteButton, terrainButton, threeDButton, themeButton);
+/* Satellite provider picker: one tap on Satellite enables the last-used
+   provider; the caret exposes Esri vs Stadia explicitly (desktop). On
+   mobile the same choices live in the compact Map Layers sheet. */
+export const satelliteMenuBtn = document.createElement("button");
+satelliteMenuBtn.type = "button";
+satelliteMenuBtn.className = "basemap-sat-menu";
+satelliteMenuBtn.setAttribute("aria-label", "Choose satellite provider");
+satelliteMenuBtn.setAttribute("aria-haspopup", "menu");
+satelliteMenuBtn.setAttribute("aria-expanded", "false");
+satelliteMenuBtn.title = "Choose satellite imagery provider";
+satelliteMenuBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+export const satelliteMenu = document.createElement("div");
+satelliteMenu.className = "basemap-menu";
+satelliteMenu.setAttribute("role", "menu");
+satelliteMenu.setAttribute("aria-label", "Satellite imagery provider");
+satelliteMenu.hidden = true;
+function buildSatelliteMenuRow(provider: SatelliteProvider, name: string, desc: string): HTMLButtonElement {
+  const row = document.createElement("button");
+  row.type = "button";
+  row.className = "basemap-menu__row";
+  row.dataset.provider = provider;
+  row.setAttribute("role", "menuitemradio");
+  row.setAttribute("aria-checked", String(satelliteProvider === provider));
+  row.innerHTML = `<span class="basemap-menu__check" aria-hidden="true">✓</span><span class="basemap-menu__text"><strong>${name}</strong><small>${desc}</small></span>`;
+  row.addEventListener("click", () => {
+    setBasemapMode(provider);
+    closeSatelliteMenu();
+  });
+  return row;
+}
+satelliteMenu.append(
+  buildSatelliteMenuRow("esri", "Esri World Imagery", "Global high-resolution imagery (current default)."),
+  buildSatelliteMenuRow("stadia", "Stadia Alidade Satellite", "Sharp aerial imagery; z18 imagery-only tiles."),
+);
+const stadiaMenuNote = document.createElement("div");
+stadiaMenuNote.className = "basemap-menu__note";
+stadiaMenuNote.textContent = STADIA_API_KEY
+  ? "Stadia key configured (VITE_STADIA_API_KEY)."
+  : "Stadia production needs this domain added in the Stadia dashboard, or VITE_STADIA_API_KEY.";
+satelliteMenu.appendChild(stadiaMenuNote);
+basemapControl.append(satelliteMenu, roadButton, satelliteButton, satelliteMenuBtn, terrainButton, threeDButton, themeButton);
+export function syncSatelliteMenu(): void {
+  for (const row of satelliteMenu.querySelectorAll<HTMLElement>(".basemap-menu__row")) {
+    row.setAttribute("aria-checked", String(row.dataset.provider === satelliteProvider));
+  }
+  satelliteMenuBtn.classList.toggle("basemap-sat-menu--stadia", satelliteProvider === "stadia");
+}
+export function toggleSatelliteMenu(force?: boolean): void {
+  const open = force ?? satelliteMenu.hidden;
+  satelliteMenu.hidden = !open;
+  satelliteMenuBtn.setAttribute("aria-expanded", String(open));
+}
+export function closeSatelliteMenu(): void {
+  satelliteMenu.hidden = true;
+  satelliteMenuBtn.setAttribute("aria-expanded", "false");
+}
+satelliteMenuBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  toggleSatelliteMenu();
+});
+satelliteMenu.addEventListener("click", (event) => event.stopPropagation());
+document.addEventListener("pointerdown", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (!satelliteMenu.hidden && !target.closest(".basemap-control")) closeSatelliteMenu();
+});
+syncSatelliteMenu();
 export const settingsButton = document.createElement("button");
 settingsButton.type = "button";
 settingsButton.className = "settings-button";
@@ -1041,9 +1155,22 @@ diagnosticsToggle.addEventListener("click", () => {
 settingsPanel.append(diagnosticsToggle, diagnosticsPanel);
 map.on("moveend", () => { refreshDiagnostics(); syncModeButtons(); });
 map.on("error", (rawEvent) => {
-  const event = rawEvent as typeof rawEvent & { sourceId?: string; error?: Error };
+  const event = rawEvent as typeof rawEvent & { sourceId?: string; error?: Error & { status?: number; url?: string } };
   lastMapError = event.error?.message ?? "Unknown map error";
   sourceStatus.set(event.sourceId ?? "map-style", lastMapError);
+  const failedUrl = event.error?.url ?? "";
+  if (failedUrl.includes("tiles.stadiamaps.com/data/imagery")) {
+    const status = event.error?.status;
+    sourceStatus.set("Stadia imagery", status ? `tile error ${status}` : "tile error");
+    // 401/403 means domain authentication is not configured for this origin
+    // (or a key is missing). Never leave a blank basemap pretending to work.
+    if ((status === 401 || status === 403) && basemapMode === "stadia" && !stadiaAuthWarned) {
+      stadiaAuthWarned = true;
+      console.warn("[stadia] imagery not authorised for this origin; falling back to Esri.");
+      toast("Stadia satellite is not authorised for this domain — switch to Esri for now. Add this domain in the Stadia dashboard (or set VITE_STADIA_API_KEY) to enable it.");
+      setBasemapMode("esri");
+    }
+  }
   refreshDiagnostics();
   console.warn("Map resource error:", event.error);
 });
@@ -1294,7 +1421,44 @@ searchClear.addEventListener("click", () => {
   input.focus();
 });
 export const searchVoiceBtn = makeVoiceButton(input, { replace: true, className: "voice-btn voice-btn--search" });
-searchField.append(searchFieldIcon, input, searchVoiceBtn, searchClear, searchKbd);
+/* Mobile-only close affordance: collapses the focused search experience
+   and returns the keyboard, without clearing any typed text immediately. */
+export const searchMobileClose = document.createElement("button");
+searchMobileClose.type = "button";
+searchMobileClose.className = "search-mobile-close";
+searchMobileClose.setAttribute("aria-label", "Close search");
+searchMobileClose.innerHTML = UI_ICONS.x;
+searchMobileClose.hidden = true;
+export function expandMobileSearch(): void {
+  if (!window.matchMedia("(max-width: 860px)").matches) return;
+  document.body.classList.add("search-expanded");
+  searchMobileClose.hidden = false;
+  syncAppViewportHeight();
+}
+export function collapseMobileSearch(): void {
+  document.body.classList.remove("search-expanded");
+  searchMobileClose.hidden = true;
+  input.blur();
+}
+searchMobileClose.addEventListener("click", collapseMobileSearch);
+searchField.append(searchFieldIcon, input, searchVoiceBtn, searchClear, searchMobileClose, searchKbd);
+let lastAppViewportHeight = 0;
+
+/* Keyboard-aware viewport height. Android keyboards shrink the visual
+   viewport without resizing the layout viewport, which used to hide the
+   search field/results under the keyboard. `--app-vvh` keeps the results
+   list inside the visible area while the field stays pinned at the top. */
+export function syncAppViewportHeight(): void {
+  const height = Math.round(window.visualViewport?.height ?? window.innerHeight);
+  if (height === lastAppViewportHeight) return;
+  lastAppViewportHeight = height;
+  document.documentElement.style.setProperty("--app-vvh", `${height}px`);
+}
+window.visualViewport?.addEventListener("resize", syncAppViewportHeight);
+window.visualViewport?.addEventListener("scroll", syncAppViewportHeight);
+window.addEventListener("resize", syncAppViewportHeight);
+window.addEventListener("orientationchange", () => window.setTimeout(syncAppViewportHeight, 180));
+syncAppViewportHeight();
 export const list = document.createElement("ul");
 list.className = "search-results";
 list.id = "searchResults";
@@ -1366,6 +1530,7 @@ export function framePlaceForSelection(pl: Place): void {
 }
 export function selectPlace(pl: Place, fly = true): void {
   const p = pl.properties;
+  if (document.body.classList.contains("search-expanded")) collapseMobileSearch();
   pushRecentSearch(p.common_name);
   input.value = "";
   searchClear.hidden = true;
@@ -1550,7 +1715,10 @@ input.addEventListener("input", (e) => {
   if (searchTimeout !== null) clearTimeout(searchTimeout);
   searchTimeout = window.setTimeout(() => { filterSearch(v); }, 300);
 });
-input.addEventListener("focus", () => { if (places.length > 0) filterSearch(input.value); });
+input.addEventListener("focus", () => {
+  expandMobileSearch();
+  if (places.length > 0) filterSearch(input.value);
+});
 input.addEventListener("keydown", (e) => {
   const items = [...list.querySelectorAll<HTMLElement>(".search-result")];
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -1703,6 +1871,19 @@ export const searchPanel = document.createElement("div");
 searchPanel.className = "search-panel";
 searchPanel.append(searchField, list);
 topBar.append(searchPanel, chipBar);
+/* Mobile-only filter toggle: the category row is compact and can collapse
+   to give the map more vertical space. Desktop keeps the row always on. */
+export const chipToggle = document.createElement("button");
+chipToggle.type = "button";
+chipToggle.className = "chip-toggle";
+chipToggle.setAttribute("aria-label", "Show or hide category filters");
+chipToggle.setAttribute("aria-expanded", "true");
+chipToggle.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg>`;
+chipToggle.addEventListener("click", () => {
+  const collapsed = topBar.classList.toggle("chips-collapsed");
+  chipToggle.setAttribute("aria-expanded", String(!collapsed));
+});
+topBar.appendChild(chipToggle);
 document.body.appendChild(topBar);
 // --- field survey (add-a-place) state ---------------------------------------
 
@@ -5618,6 +5799,9 @@ export function buildStudioCtx() {
     requestUserLocation,
     resetAccessState,
     get satelliteLayerReady() { return satelliteLayerReady; },
+    get stadiaLayerReady() { return stadiaLayerReady; },
+    get satelliteProvider() { return satelliteProvider; },
+    setBasemapMode,
     saveMapPreferences,
     saveSurveyPaths,
     scheduleServerPush,
@@ -6037,6 +6221,8 @@ export function dismissTopmost(): boolean {
   const backdrop = document.querySelector(".modal-backdrop");
   if (backdrop) { backdrop.remove(); return true; }
   if (searchResultsOpen()) { closeSearchResults(); input.blur(); return true; }
+  if (document.body.classList.contains("search-expanded")) { collapseMobileSearch(); return true; }
+  if (document.body.classList.contains("mobile-map-sheet-open")) { closeMobileMapSheet(); return true; }
   if (studioMod?.studioPreview) { cancelStudioPreview(); return true; }
   if (studioMod?.buildingEditor) { closeBuildingEditor(); return true; }
   if (studioOpenFlag && draftPoints.length > 0) {
@@ -7324,6 +7510,7 @@ navHud.className = "nav-hud";
 navHud.hidden = true;
 navHud.setAttribute("aria-label", "Active navigation");
 navHud.innerHTML = `
+  <div class="nav-hud__handle" id="navHudHandle" role="button" tabindex="0" aria-label="Expand or collapse navigation details" aria-expanded="true"><span></span></div>
   <div class="nav-hud__head"><span class="nav-hud__badge">NAVIGATING</span><span class="nav-hud__dest" id="navHudDest"></span></div>
   <div class="nav-hud__instruction" id="navHudInstruction">Follow the route</div>
   <div class="nav-hud__stats">
@@ -7349,6 +7536,78 @@ export const navHudProgressFill = navHud.querySelector<HTMLElement>("#navHudProg
 export const navFollowBtn = navHud.querySelector<HTMLButtonElement>("#navFollowBtn");
 export const navCancelBtn = navHud.querySelector<HTMLButtonElement>("#navCancelBtn");
 export const navDoneBtn = navHud.querySelector<HTMLButtonElement>("#navDoneBtn");
+export const navHudHandle = navHud.querySelector<HTMLElement>("#navHudHandle");
+/* Mobile nav instructions are a draggable three-state bottom sheet:
+   collapsed (next turn + remaining/time), mid (progress) and expanded
+   (notes + follow/cancel). Desktop keeps the existing full card. */
+export type NavHudSheetState = "collapsed" | "mid" | "expanded";
+const NAV_HUD_STATES: NavHudSheetState[] = ["collapsed", "mid", "expanded"];
+export let navHudSheetState: NavHudSheetState = "mid";
+export function setNavHudState(state: NavHudSheetState): void {
+  navHudSheetState = state;
+  navHud.dataset.sheetState = state;
+  navHud.classList.toggle("nav-hud--collapsed", state === "collapsed");
+  navHud.classList.toggle("nav-hud--mid", state === "mid");
+  navHud.classList.toggle("nav-hud--expanded", state === "expanded");
+  navHudHandle?.setAttribute("aria-expanded", String(state !== "collapsed"));
+  navHudHandle?.setAttribute("aria-label", state === "collapsed" ? "Expand navigation details" : state === "expanded" ? "Collapse navigation details" : "Expand navigation details");
+  syncNavHudHeight();
+}
+/* Publish the live HUD height so the attribution and tool stack can sit
+   above it instead of being covered while navigation is running. */
+export function syncNavHudHeight(): void {
+  const height = navHud.hidden ? 0 : Math.ceil(navHud.getBoundingClientRect().height);
+  document.documentElement.style.setProperty("--nav-hud-h", `${height}px`);
+}
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(() => syncNavHudHeight()).observe(navHud);
+}
+function cycleNavHudState(delta: 1 | -1): void {
+  const idx = NAV_HUD_STATES.indexOf(navHudSheetState);
+  const next = Math.max(0, Math.min(NAV_HUD_STATES.length - 1, idx + delta));
+  setNavHudState(NAV_HUD_STATES[next]);
+}
+let navHudDragStartY: number | null = null;
+let navHudDragStartState: NavHudSheetState = "mid";
+navHudHandle?.addEventListener("pointerdown", (event) => {
+  navHudDragStartY = event.clientY;
+  navHudDragStartState = navHudSheetState;
+  navHud.classList.add("nav-hud--dragging");
+  try { navHudHandle.setPointerCapture(event.pointerId); } catch { /* older browsers */ }
+  event.preventDefault();
+});
+navHudHandle?.addEventListener("pointerup", (event) => {
+  navHud.classList.remove("nav-hud--dragging");
+  if (navHudDragStartY === null) return;
+  const dy = event.clientY - navHudDragStartY;
+  navHudDragStartY = null;
+  try { navHudHandle.releasePointerCapture(event.pointerId); } catch { /* optional */ }
+  if (Math.abs(dy) > 34) {
+    // Drag up = more detail, drag down = less detail, relative to the state
+    // at gesture start so a fast flick cannot skip past a state.
+    const idx = NAV_HUD_STATES.indexOf(navHudDragStartState);
+    const next = dy < 0 ? Math.min(NAV_HUD_STATES.length - 1, idx + 1) : Math.max(0, idx - 1);
+    setNavHudState(NAV_HUD_STATES[next]);
+    return;
+  }
+  cycleNavHudState(navHudDragStartState === "expanded" ? -1 : 1);
+});
+navHudHandle?.addEventListener("pointercancel", () => {
+  navHudDragStartY = null;
+  navHud.classList.remove("nav-hud--dragging");
+});
+navHudHandle?.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    cycleNavHudState(navHudSheetState === "expanded" ? -1 : 1);
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    cycleNavHudState(1);
+  } else if (event.key === "ArrowDown") {
+    event.preventDefault();
+    cycleNavHudState(-1);
+  }
+});
 navFollowBtn?.addEventListener("click", () => {
   navFollow = !navFollow;
   navFollowBtn.setAttribute("aria-pressed", String(navFollow));
@@ -7358,6 +7617,7 @@ navCancelBtn?.addEventListener("click", cancelNavigation);
 navDoneBtn?.addEventListener("click", () => {
   clearRouteLayer();
   navHud.hidden = true;
+  document.body.classList.remove("nav-active");
   navState = null;
   resetDirGoBtn();
 });
@@ -7531,6 +7791,7 @@ export function cancelNavigation(): void {
   stopNavWatch();
   navState = null;
   navHud.hidden = true;
+  document.body.classList.remove("nav-active");
   clearRouteLayer();
   resetDirGoBtn();
   toast("Navigation cancelled.");
@@ -7570,6 +7831,8 @@ export function startNativeNavigation(): void {
   showView("home");
   drawRoutes([route], 0);
   navHud.hidden = false;
+  document.body.classList.add("nav-active");
+  setNavHudState("mid");
   updateNavHud();
   const origin = userLocation ?? activeOriginCoords ?? coords[0];
   userMarker.setLngLat(origin).addTo(map);
@@ -8424,7 +8687,18 @@ fullscreenBtn.addEventListener("click", () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen?.();
 });
-mapTools.append(compassBtn, zoomGroup, locateBtn, campusTourBtn, fullscreenBtn);
+/* Compact phones keep the essential map controls; the two extra desktop
+   tools move into the mobile Map Layers sheet instead of being dropped. */
+campusTourBtn.classList.add("desktop-only-tool");
+fullscreenBtn.classList.add("desktop-only-tool");
+export const mobileLayersBtn = document.createElement("button");
+mobileLayersBtn.type = "button";
+mobileLayersBtn.className = "map-tool map-tool--round mobile-only-tool";
+mobileLayersBtn.innerHTML = UI_ICONS.layers;
+mobileLayersBtn.setAttribute("aria-label", "Map style and layers");
+mobileLayersBtn.title = "Map style & layers";
+mobileLayersBtn.addEventListener("click", () => openMobileMapSheet());
+mapTools.append(compassBtn, zoomGroup, locateBtn, mobileLayersBtn, campusTourBtn, fullscreenBtn);
 document.body.appendChild(mapTools);
 
 /* --- 3D Explorer bar ------------------------------------------------------ */
@@ -8453,7 +8727,7 @@ bearingInput.setAttribute("aria-label", "Map rotation");
 bearingInput.addEventListener("input", () => map.setBearing(Number(bearingInput.value)));
 bearingGroup.append(bearingLabel, bearingInput);
 export const explorerMode = document.createElement("div");
-explorerMode.className = "segmented";
+explorerMode.className = "segmented explorer-bar__modes";
 explorerMode.style.marginTop = "0";
 for (const [label, act] of [
   ["2D", () => { setBasemap(false); mapPreferences.buildings3d = false; mapPreferences.terrain = false; setTerrain(false); applyFootprintVisibility(); saveMapPreferences(); map.easeTo({ pitch: 0, duration: 450 }); syncModeButtons(); }],
@@ -8582,6 +8856,80 @@ layersMoreBtn.innerHTML = `<span>More</span>${svgIcon('<path d="m6 9 6 6 6-6"/>'
 layersMoreBtn.addEventListener("click", () => showView("layers"));
 layersBar.appendChild(layersMoreBtn);
 document.body.appendChild(layersBar);
+
+/* --- Consolidated mobile Map Style & Layers sheet --------------------------
+   Phones should not permanently show the desktop basemap row, the layers
+   bar and the 3D Explorer at once. One compact floating button opens this
+   sheet, which hosts the very same live controls (moved in, then restored)
+   so nothing is duplicated or lost. */
+export const mobileMapSheet = document.createElement("section");
+mobileMapSheet.className = "mobile-map-sheet";
+mobileMapSheet.hidden = true;
+mobileMapSheet.setAttribute("role", "dialog");
+mobileMapSheet.setAttribute("aria-modal", "true");
+mobileMapSheet.setAttribute("aria-label", "Map style and layers");
+mobileMapSheet.innerHTML = `
+  <div class="mobile-map-sheet__head">
+    <strong>Map style &amp; layers</strong>
+    <button type="button" class="mobile-map-sheet__close" aria-label="Close map style and layers">✕</button>
+  </div>
+  <div class="mobile-map-sheet__section">
+    <div class="mobile-map-sheet__label">Base style</div>
+    <div class="mobile-map-sheet__host" data-host="style"></div>
+  </div>
+  <div class="mobile-map-sheet__section">
+    <div class="mobile-map-sheet__label">3D &amp; view</div>
+    <div class="mobile-map-sheet__host" data-host="view"></div>
+  </div>
+  <div class="mobile-map-sheet__section">
+    <div class="mobile-map-sheet__label">Layers</div>
+    <div class="mobile-map-sheet__host" data-host="layers"></div>
+  </div>
+  <div class="mobile-map-sheet__section">
+    <div class="mobile-map-sheet__label">Contribute &amp; data</div>
+    <div class="mobile-map-sheet__host" data-host="contribute"></div>
+  </div>`;
+export const mobileMapSheetBackdrop = document.createElement("div");
+mobileMapSheetBackdrop.className = "mobile-map-sheet-backdrop";
+mobileMapSheetBackdrop.hidden = true;
+let explorerHiddenBeforeSheet = true;
+export function openMobileMapSheet(): void {
+  if (document.body.classList.contains("mobile-map-sheet-open")) return;
+  const host = (name: string) => mobileMapSheet.querySelector<HTMLElement>(`[data-host="${name}"]`);
+  host("style")?.appendChild(basemapControl);
+  explorerHiddenBeforeSheet = explorerBar.hidden !== false;
+  explorerBar.hidden = false;
+  host("view")?.appendChild(explorerBar);
+  host("layers")?.appendChild(layersBar);
+  host("contribute")?.appendChild(barRow);
+  mobileMapSheetBackdrop.hidden = false;
+  mobileMapSheet.hidden = false;
+  document.body.classList.add("mobile-map-sheet-open");
+  syncMobileMapSheet();
+  mobileMapSheet.querySelector<HTMLButtonElement>(".mobile-map-sheet__close")?.focus();
+}
+export function closeMobileMapSheet(): void {
+  if (!document.body.classList.contains("mobile-map-sheet-open")) return;
+  document.body.appendChild(basemapControl);
+  document.body.appendChild(explorerBar);
+  explorerBar.hidden = explorerHiddenBeforeSheet;
+  document.body.appendChild(layersBar);
+  dock.appendChild(barRow);
+  mobileMapSheetBackdrop.hidden = true;
+  mobileMapSheet.hidden = true;
+  document.body.classList.remove("mobile-map-sheet-open");
+  mobileLayersBtn.focus();
+}
+mobileMapSheetBackdrop.addEventListener("click", closeMobileMapSheet);
+mobileMapSheet.querySelector(".mobile-map-sheet__close")?.addEventListener("click", closeMobileMapSheet);
+/* Contribute actions live in the sheet on phones; close it so the survey
+   panel or saved-places list they open is immediately visible. */
+for (const action of [addBtn, listBtn, exportBtn, importBtn]) {
+  action.addEventListener("click", () => {
+    if (document.body.classList.contains("mobile-map-sheet-open")) closeMobileMapSheet();
+  });
+}
+document.body.append(mobileMapSheetBackdrop, mobileMapSheet);
 export function syncLayerBar(): void {
   const state: Record<string, boolean> = {
     buildings3d: mapPreferences.buildings3d && !mapPreferences.reducedDetail,
@@ -8591,6 +8939,44 @@ export function syncLayerBar(): void {
     terrain: mapPreferences.terrain,
   };
   for (const [key, on] of Object.entries(state)) layerToggles.get(key)?.setAttribute("aria-pressed", String(on));
+}
+
+/* --- Mobile map sheet sync ---------------------------------------------------
+   The compact Map Layers bar doubles as the mobile map sheet: it carries
+   the two satellite-provider choices (Esri / Stadia) so phone users can
+   switch imagery provider without the desktop caret menu. Built lazily
+   on first sync (syncModeButtons can run before the bar exists) and
+   kept in step with the live basemap mode. */
+let mobileSheetBuilt = false;
+export const mobileSatelliteToggles = new Map<SatelliteProvider, HTMLButtonElement>();
+export function syncMobileMapSheet(): void {
+  try { document.body.dataset.basemapMode = basemapMode; } catch { /* early call */ }
+  const bar = document.querySelector<HTMLElement>(".layers-bar");
+  if (!bar) return;
+  bar.dataset.mode = basemapMode;
+  if (!mobileSheetBuilt) {
+    mobileSheetBuilt = true;
+    for (const [provider, label] of [["esri", "Esri imagery"], ["stadia", "Stadia imagery"]] as Array<[SatelliteProvider, string]>) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "layer-toggle mobile-sat-toggle";
+      b.dataset.provider = provider;
+      b.setAttribute("aria-label", `${label} provider`);
+      b.title = provider === "stadia" ? "Stadia Alidade Satellite imagery provider" : "Esri World Imagery provider";
+      b.innerHTML = `<span class="layer-toggle__switch"></span><span>${label}</span>`;
+      b.addEventListener("click", () => {
+        setSatelliteProvider(provider);
+        if (isSatellite) setBasemapMode(provider);
+        syncMobileMapSheet();
+      });
+      mobileSatelliteToggles.set(provider, b);
+      bar.insertBefore(b, layersMoreBtn);
+    }
+  }
+  for (const [provider, b] of mobileSatelliteToggles) {
+    b.setAttribute("aria-pressed", String(basemapMode === provider));
+    b.classList.toggle("mobile-sat-toggle--visible", basemapMode === provider);
+  }
 }
 
 /* --- Status bar + overview minimap --------------------------------------- */
@@ -9625,6 +10011,10 @@ map.on("load", async () => {
     try { if (map.getLayer(shieldId)) map.removeLayer(shieldId); } catch { /* layer already gone */ }
   }
 
+  // Imagery is inserted beneath the first base-style symbol so the app's
+  // own labels, footprints, buildings and routes always render above it.
+  const imageryInsertBefore = styleLayers.find((layer) => layer.type === "symbol")?.id;
+
   // Configure Esri ArcGIS satellite imagery with API key from environment
   const arcgisKey = import.meta.env.VITE_ARCGIS_KEY;
   const satelliteTiles = arcgisKey
@@ -9644,9 +10034,34 @@ map.on("load", async () => {
     source: "satellite-imagery",
     layout: { visibility: "none" },
     paint: { "raster-fade-duration": 250 },
-  }, styleLayers.find((layer) => layer.type === "symbol")?.id);
-  if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", "none");
+  }, imageryInsertBefore);
   satelliteLayerReady = true;
+
+  /* Stadia Maps Alidade Satellite - imagery-only layer (512px JPEG tiles,
+     up to z18; MapLibre overzooms to the app's z19). The complete style
+     (styles/alidade_satellite.json) would replace the app's vector labels
+     and layer ordering, so the imagery-only endpoint is the correct fit
+     here: campus labels, footprints, buildings and routes stay on top.
+     Authentication: localhost is keyless; production should use domain
+     authentication in the Stadia dashboard, or VITE_STADIA_API_KEY. */
+  const stadiaKeyQuery = STADIA_API_KEY ? `?api_key=${encodeURIComponent(STADIA_API_KEY)}` : "";
+  map.addSource("stadia-imagery", {
+    type: "raster",
+    tiles: [`https://tiles.stadiamaps.com/data/imagery/{z}/{x}/{y}.jpg${stadiaKeyQuery}`],
+    tileSize: 512,
+    maxzoom: 18,
+    attribution: STADIA_IMAGERY_ATTRIBUTION,
+  });
+  map.addLayer({
+    id: "stadia-imagery",
+    type: "raster",
+    source: "stadia-imagery",
+    layout: { visibility: "none" },
+    paint: { "raster-fade-duration": 250 },
+  }, imageryInsertBefore);
+  stadiaLayerReady = true;
+  sourceStatus.set("Stadia imagery", STADIA_API_KEY ? "key configured" : "domain auth / localhost");
+  if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", "none");
   sourceStatus.set("OpenFreeMap style", "loaded");
   map.on("sourcedata", (event) => {
     if (event.sourceId) sourceStatus.set(event.sourceId, event.isSourceLoaded ? "loaded" : "loading");

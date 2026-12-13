@@ -314,6 +314,10 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
   mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
 }
 .category-chips::-webkit-scrollbar { display: none; }
+/* Mobile-only category-filter toggle (hidden on desktop, where the chip
+   row is always visible). Collapsing hides the chip row entirely. */
+.chip-toggle { display: none; }
+.top-search-bar.chips-collapsed .category-chips { display: none; }
 .chip {
   flex: 0 0 auto; height: 30px; padding: 0 var(--space-3);
   background: var(--surface); border: 1px solid var(--border);
@@ -384,6 +388,40 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 }
 .basemap-option:hover { color: var(--ink); background: var(--surface-hover); }
 .basemap-option--active { background: var(--accent); color: #fff; box-shadow: var(--shadow-sm); }
+/* Satellite provider caret + popup menu (sits inside .basemap-control) */
+.basemap-control { position: fixed; }
+.basemap-sat-menu {
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: 22px; height: 34px; margin-left: -4px;
+  border: 0; border-radius: var(--radius-pill); background: transparent;
+  color: var(--muted); cursor: pointer;
+}
+.basemap-sat-menu:hover { color: var(--ink); background: var(--surface-hover); }
+.basemap-sat-menu--stadia { color: var(--accent); }
+.basemap-menu {
+  position: absolute; top: calc(100% + 8px); right: 64px; z-index: 40;
+  width: 268px; max-width: calc(100vw - 24px);
+  padding: var(--space-2);
+  background: var(--surface-solid); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+}
+.basemap-menu[hidden] { display: none; }
+.basemap-menu__row {
+  display: flex; align-items: flex-start; gap: var(--space-2); width: 100%;
+  padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--ink-secondary); cursor: pointer; text-align: left;
+}
+.basemap-menu__row:hover { background: var(--surface-hover); }
+.basemap-menu__row .basemap-menu__check { width: 16px; flex: 0 0 auto; color: var(--accent); visibility: hidden; }
+.basemap-menu__row[aria-checked="true"] .basemap-menu__check { visibility: visible; }
+.basemap-menu__row[aria-checked="true"] { color: var(--ink); }
+.basemap-menu__text strong { display: block; font-size: var(--text-sm); }
+.basemap-menu__text small { display: block; font-size: var(--text-xs); color: var(--muted); margin-top: 1px; line-height: 1.45; }
+.basemap-menu__note { padding: var(--space-2) var(--space-3) var(--space-1); font-size: var(--text-xs); color: var(--muted); line-height: 1.5; }
+/* Mobile satellite provider toggles live inside the compact layers sheet.
+   They are hidden everywhere else so the desktop layers bar is unchanged. */
+.layers-bar > .mobile-sat-toggle { display: none; }
+.mobile-sat-toggle--visible { color: var(--accent); }
 .photoreal-toggle .lbl-short { display: none; }
 .photoreal-toggle[aria-busy="true"] { opacity: 0.65; pointer-events: none; }
 .settings-button, .theme-button {
@@ -682,6 +720,9 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 .nav-hud__progress-fill { height: 100%; width: 0%; background: var(--accent-blue); border-radius: 6px; transition: width var(--ease-slow); }
 .nav-hud__note { font-size: var(--text-xs); color: var(--accent-amber); line-height: 1.5; margin-bottom: var(--space-2); }
 .nav-hud__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+.nav-hud__handle { display: none; }
+.mobile-only-tool { display: none; }
+.search-mobile-close { display: none; }
 .spinner { width: 18px; height: 18px; flex: 0 0 auto; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -1856,6 +1897,282 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
   .layer-toggle > span:last-child { display: none; }
   .layers-bar__title span { display: none; }
   .layers-bar__title { padding-right: 0; }
+}
+
+/* ========================================================================
+   MOBILE COMPACTION (<=860px) — map-first layout: compact search + chips,
+   icon-only mode row, smaller tool stack, tighter bottom stack, shorter
+   bottom-sheet panels. Overrides the earlier 860px block (later wins).
+   ======================================================================== */
+@media (max-width: 860px) {
+  .top-search-bar { top: calc(var(--space-2) + env(safe-area-inset-top, 0px)); gap: var(--space-1); }
+  .search-field { height: 42px; padding-left: 38px; }
+  .search-input { padding-right: 74px; font-size: 16px; }
+  .voice-btn--search { right: 40px; }
+  .category-chips { padding: 0 2px 2px; }
+  .chip { height: 26px; padding: 0 var(--space-2); font-size: 11px; }
+  .chip-toggle {
+    display: inline-flex; align-items: center; gap: 5px; align-self: flex-end;
+    pointer-events: auto;
+    height: 24px; padding: 0 10px; margin-top: 1px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill); box-shadow: var(--shadow-sm);
+    color: var(--ink-secondary); font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .chip-toggle svg { width: 12px; height: 12px; }
+  .basemap-control { top: calc(var(--space-2) + env(safe-area-inset-top, 0px) + 112px); right: var(--space-2); padding: 3px; gap: 1px; }
+  .basemap-option { height: 32px; padding: 0 var(--space-2); }
+  .basemap-sat-menu { height: 32px; width: 18px; }
+  .settings-button, .theme-button { width: 32px; height: 32px; }
+  .basemap-menu { right: 8px; width: 248px; }
+  .welcome-card {
+    top: calc(var(--space-2) + env(safe-area-inset-top, 0px) + 160px);
+    left: var(--space-2); right: var(--space-2); width: auto;
+    padding: var(--space-3); max-height: 24vh;
+  }
+  .welcome-card__icon { width: 30px; height: 36px; }
+  .welcome-card__icon img { width: 30px; height: auto; }
+  .welcome-card__body { font-size: var(--text-xs); }
+  .map-tools { right: var(--space-2); bottom: 176px; gap: var(--space-1); }
+  .map-tools .map-tool { width: 36px; height: 36px; }
+  .mobile-nav {
+    inset: auto var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)) var(--space-2);
+    height: 52px;
+  }
+  .mobile-nav__item { min-width: 52px; font-size: 9px; }
+  .layers-bar { left: var(--space-2); right: var(--space-2); bottom: calc(60px + var(--space-2) + env(safe-area-inset-bottom, 0px)); padding: var(--space-1) var(--space-2); }
+  .survey-dock { left: var(--space-2); right: var(--space-2); bottom: calc(60px + var(--space-2) + 48px + env(safe-area-inset-bottom, 0px)); }
+  .explorer-bar { bottom: calc(60px + var(--space-2) + 48px + env(safe-area-inset-bottom, 0px)); left: var(--space-2); right: var(--space-2); padding: var(--space-1) var(--space-2); }
+  .nav-hud { bottom: calc(60px + var(--space-2) + 48px + env(safe-area-inset-bottom, 0px)); }
+  .app-panel, .location-panel, .settings-panel {
+    left: var(--space-2); right: var(--space-2);
+    bottom: calc(60px + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    max-height: 46vh;
+  }
+  .toast { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ========================================================================
+   MOBILE MAP-FIRST SHELL — one consolidated style/layers sheet, compact
+   search that expands on focus, keyboard-safe results, icon-only map
+   tools, safe-area bottom nav and a draggable navigation HUD.
+   ======================================================================== */
+.mobile-map-sheet-backdrop {
+  position: fixed; inset: 0; z-index: 44;
+  background: rgba(4, 6, 14, 0.45);
+  backdrop-filter: blur(1.5px);
+}
+.mobile-map-sheet-backdrop[hidden], .mobile-map-sheet[hidden] { display: none; }
+.mobile-map-sheet {
+  position: fixed; z-index: 45; left: 0; right: 0; bottom: 0;
+  max-height: min(80vh, calc(var(--app-vvh, 100vh) - 16px));
+  overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: 0 var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-solid);
+  border-top: 1px solid var(--border-strong);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 34px rgba(0, 0, 0, 0.4);
+  animation: slide-up var(--ease-smooth);
+}
+.mobile-map-sheet__head {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-solid);
+  border-bottom: 1px solid var(--border);
+}
+.mobile-map-sheet__head strong { font-size: var(--text-sm); }
+.mobile-map-sheet__close {
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: var(--surface-elevated); color: var(--ink-secondary);
+  display: grid; place-items: center; cursor: pointer; font-size: 13px;
+}
+.mobile-map-sheet__section { display: flex; flex-direction: column; gap: var(--space-2); }
+.mobile-map-sheet__label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.mobile-map-sheet__host { min-width: 0; }
+.mobile-map-sheet .basemap-control,
+.mobile-map-sheet .layers-bar,
+.mobile-map-sheet .explorer-bar {
+  position: static; display: flex; flex-wrap: wrap; width: 100%; max-width: none;
+  left: auto; right: auto; top: auto; bottom: auto; transform: none;
+  background: transparent; border: 0; box-shadow: none; padding: 0; gap: 6px;
+  border-radius: 0; overflow: visible;
+  -webkit-mask-image: none; mask-image: none;
+}
+.mobile-map-sheet .basemap-option { height: 36px; background: var(--surface-elevated); }
+.mobile-map-sheet .basemap-option--active { background: var(--accent); color: #fff; }
+.mobile-map-sheet .basemap-option span.lbl { display: inline; }
+.mobile-map-sheet .basemap-sat-menu { height: 36px; width: 22px; }
+.mobile-map-sheet .basemap-menu {
+  position: static; width: 100%; max-width: none; margin-top: 4px; right: auto;
+}
+.mobile-map-sheet .explorer-bar { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+.mobile-map-sheet .explorer-bar__modes { display: none; }
+.mobile-map-sheet .explorer-back-btn { display: none; }
+.mobile-map-sheet .photoreal-toggle .lbl-full { display: none !important; }
+.mobile-map-sheet .photoreal-toggle .lbl-short { display: inline !important; }
+.mobile-map-sheet .survey-toolbar {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 0;
+  background: transparent; border: 0; box-shadow: none;
+}
+.mobile-map-sheet .survey-toolbar .button { flex: 1 1 40%; }
+.mobile-map-sheet .explorer-bar__group { width: 100%; }
+.mobile-map-sheet .explorer-bar input[type="range"] { width: 100%; }
+.mobile-map-sheet .explorer-bar__hint { display: block; }
+.mobile-map-sheet .layer-toggle { background: var(--surface-elevated); }
+.mobile-map-sheet .mobile-sat-toggle { display: inline-flex; }
+.mobile-map-sheet .layers-bar > .mobile-sat-toggle { display: inline-flex; }
+.mobile-map-sheet .layer-toggle > span:last-child { display: inline; }
+.mobile-map-sheet .layers-bar__title span { display: inline; }
+.mobile-map-sheet .layers-bar__more { display: none; }
+
+@media (max-width: 860px) {
+  /* The large welcome/status cards are nonessential on phones and tablets;
+     the map, search and bottom nav carry the first-run experience. */
+  .welcome-card { display: none; }
+
+  /* Permanent desktop stacks are replaced by the single sheet button. */
+  .basemap-control, .layers-bar, .explorer-bar { display: none; }
+  /* The contribute/export toolbar moves into the sheet on phones. */
+  .survey-dock .survey-toolbar { display: none; }
+
+  /* Compact search — expands into a focused field with a close affordance. */
+  .search-field { border-radius: 14px; box-shadow: var(--shadow-sm); }
+  .search-mobile-close {
+    display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; border: 0; border-radius: 50%;
+    background: transparent; color: var(--ink-secondary); cursor: pointer;
+    place-items: center; z-index: 2;
+  }
+  body.search-expanded .search-mobile-close { display: grid; }
+  body.search-expanded .search-field {
+    border-radius: 14px; border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-md);
+  }
+  body.search-expanded .search-clear { right: 42px; }
+  body.search-expanded .voice-btn--search { display: none; }
+  body.search-expanded .search-input { padding-right: 82px; }
+  body.search-expanded .chip-toggle { display: none; }
+
+  .chip-toggle {
+    position: absolute; top: 46px; right: 0; z-index: 3;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 26px; padding: 0;
+    border: 1px solid var(--border); border-radius: var(--radius-pill);
+    background: var(--surface); color: var(--ink-secondary);
+    box-shadow: var(--shadow-sm); cursor: pointer;
+  }
+  .top-search-bar .category-chips { padding-right: 34px; }
+  .top-search-bar.chips-collapsed .category-chips { display: none; }
+
+  /* Suggestions overlay the map and stay inside the keyboard-safe viewport. */
+  .search-results {
+    max-height: calc(var(--app-vvh, 100vh) - 168px);
+    border-radius: 16px;
+  }
+
+  /* Map tools: essentials only, sitting just above the bottom navigation. */
+  .map-tools {
+    top: auto; bottom: calc(64px + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    transform: none; right: var(--space-2);
+  }
+  .mobile-only-tool { display: grid; }
+  .desktop-only-tool { display: none; }
+
+  /* Keep attribution and the tool stack clear of the navigation HUD. */
+  body.nav-active .maplibregl-ctrl-attrib {
+    bottom: calc(84px + var(--nav-hud-h, 149px) + env(safe-area-inset-bottom, 0px));
+  }
+  body.nav-active .map-tools {
+    bottom: calc(84px + var(--nav-hud-h, 149px) + env(safe-area-inset-bottom, 0px));
+  }
+  /* Short landscape screens cannot fit the tool stack above the nav HUD;
+     navigation itself keeps follow, progress and cancel reachable. */
+  @media (max-height: 520px) {
+    body.nav-active .map-tools { display: none; }
+    body.nav-active .maplibregl-ctrl-attrib {
+      top: calc(96px + env(safe-area-inset-top, 0px));
+      right: var(--space-2); left: auto; bottom: auto;
+    }
+  }
+
+  /* Navigation instructions: draggable bottom sheet above the bottom nav. */
+  .nav-hud {
+    left: var(--space-2); right: var(--space-2);
+    bottom: calc(60px + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    transform: none; width: auto; max-width: none;
+    max-height: min(62vh, calc(var(--app-vvh, 100vh) - 86px));
+    overflow-y: auto; padding: 0 var(--space-3) var(--space-3);
+    border-radius: 18px;
+    transition: max-height var(--ease-standard);
+  }
+  .nav-hud__handle {
+    display: flex; align-items: center; justify-content: center;
+    height: 22px; cursor: grab; touch-action: none;
+  }
+  .nav-hud__handle span {
+    width: 38px; height: 4px; border-radius: 4px;
+    background: var(--border-strong);
+  }
+  .nav-hud--dragging .nav-hud__handle { cursor: grabbing; }
+  .nav-hud__head { margin-top: 0; }
+  .nav-hud__instruction { font-size: var(--text-lg); }
+  .nav-hud[data-sheet-state="collapsed"] {
+    padding-bottom: var(--space-2);
+  }
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__head { margin-bottom: 2px; }
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__instruction {
+    font-size: var(--text-sm); margin-bottom: var(--space-1);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__progress,
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__note,
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__actions { display: none; }
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__stats {
+    gap: var(--space-4); margin-bottom: 0;
+  }
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__stats div:nth-child(3) { display: none; }
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__stats strong { font-size: var(--text-sm); }
+  .nav-hud[data-sheet-state="mid"] .nav-hud__note,
+  .nav-hud[data-sheet-state="mid"] .nav-hud__actions { display: none; }
+  .nav-hud[data-sheet-state="mid"] .nav-hud__stats { margin-bottom: var(--space-2); }
+
+  /* Attribution must stay legible above the bottom navigation. */
+  .maplibregl-ctrl-attrib {
+    display: block !important;
+    position: fixed !important; left: var(--space-2); right: auto;
+    bottom: calc(60px + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    float: none; z-index: 14;
+    box-sizing: border-box !important;
+    width: min(252px, calc(100vw - 108px)) !important;
+    max-width: none !important;
+    line-height: 1.35;
+    font-size: 10px;
+  }
+  .maplibregl-ctrl-attrib.maplibregl-compact { max-width: 30px; }
+
+  /* Reclaim the space the removed bars used to occupy. */
+  .survey-dock { bottom: calc(60px + var(--space-3) + env(safe-area-inset-bottom, 0px)); }
+  .data-error { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .campus-model-viewer-host { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 560px) {
+  .nav-hud__stats { gap: var(--space-3); }
+  .map-tools .map-tool { width: 34px; height: 34px; }
+}
+
+@media (max-width: 860px) and (max-height: 520px) {
+  /* Landscape phones: keep the sheet compact and the HUD out of the way. */
+  .mobile-map-sheet { max-height: calc(var(--app-vvh, 100vh) - 8px); }
+  .nav-hud { max-height: calc(var(--app-vvh, 100vh) - 78px); }
+  .nav-hud[data-sheet-state="expanded"] .nav-hud__stats div:nth-child(3) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

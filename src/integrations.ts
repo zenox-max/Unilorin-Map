@@ -48,6 +48,7 @@ export type ServiceHealth = { state: "unknown" | "ok" | "error"; at?: string; de
 
 const HEALTH_KEYS: Record<string, string> = {
   esri: "unilorin-health-esri-v1",
+  stadia: "unilorin-health-stadia-v1",
   openstreetmap: "unilorin-health-osm-v1",
   "osrm-local": "unilorin-health-osrm-v1",
   overpass: "unilorin-health-overpass-v1",
@@ -148,6 +149,22 @@ export const INTEGRATION_PROVIDERS: IntegrationProviderDef[] = [
     ],
   },
   {
+    id: "stadia",
+    name: "Stadia Maps",
+    monogram: "S",
+    color: "#1f9d8f",
+    tagline: "Alidade Satellite imagery as a selectable basemap (imagery-only; the app keeps its own labels, buildings and routes on top).",
+    category: "Mapping and Geographic Data",
+    builtin: true,
+    authMethod: "Domain authentication (recommended) or VITE_STADIA_API_KEY fallback; localhost is keyless",
+    docs: "https://docs.stadiamaps.com/authentication/",
+    requiredEnv: ["VITE_STADIA_API_KEY"],
+    services: [
+      { id: "imagery", label: "Alidade Satellite", desc: "Satellite raster tiles used by the Stadia basemap option. Visualisation only: no extraction, bulk download or permanent caching. Attribution: © CNES, Distribution Airbus DS, © Airbus DS, © PlanetObserver (Contains Copernicus Data), © Stadia Maps © OpenMapTiles © OpenStreetMap.", scopes: [], capabilities: ["Satellite tiles", "Tile health test"] },
+    ],
+    note: "Imagery terms: visualisation only. Do not extract, bulk-download, permanently cache or redistribute tiles.",
+  },
+  {
     id: "openstreetmap",
     name: "OpenStreetMap",
     monogram: "OSM",
@@ -192,6 +209,13 @@ export function deriveProviderStatus(
     if (health?.state === "ok") return { label: "Connected", tone: "ok" };
     if (health?.state === "error") return { label: "Configuration Error", tone: "error" };
     return { label: "Ready to Connect", tone: "warn" };
+  }
+  if (provider.id === "stadia") {
+    /* Domain authentication can work with no key at all, so "configured"
+       only reflects the optional key. Status comes from the tile test. */
+    if (health?.state === "ok") return { label: "Connected", tone: "ok" };
+    if (health?.state === "error") return { label: "Configuration Error", tone: "error" };
+    return configured ? { label: "Ready to Connect", tone: "warn" } : { label: "Domain auth / Not Tested", tone: "muted" };
   }
   if (provider.id === "openstreetmap") {
     if (health?.state === "ok") return { label: "Service Available", tone: "ok" };

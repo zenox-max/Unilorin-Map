@@ -57,6 +57,7 @@ templates are tracked.
 | Frontend variable | Purpose |
 |---|---|
 | `VITE_ARCGIS_KEY` | Esri World Imagery key (optional; restrict by referer in the Esri dashboard) |
+| `VITE_STADIA_API_KEY` | Stadia Alidade Satellite key fallback (optional). Prefer domain authentication in the Stadia dashboard; localhost is keyless. Never commit a real key |
 | `VITE_API_URL` | Backend API base — leave unset for local-only mode |
 | `VITE_OSRM_FOOT_URL` / `VITE_OSRM_CAR_URL` | Self-hosted OSRM instances (unset = public demo servers) |
 | `VITE_PHOTON_URL` | Geocoding for places outside campus (default: public Photon) |

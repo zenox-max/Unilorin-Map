@@ -249,7 +249,7 @@ studioEl.innerHTML = `
         <div id="studioBackground" class="studio-background">
           <label class="studio-bg-radio"><input type="radio" name="studio-bg-src" value="vector"><span>OpenStreetMap (vector)</span></label>
           <label class="studio-bg-radio"><input type="radio" name="studio-bg-src" value="osm-standard"><span>OpenStreetMap (Standard raster)</span></label>
-          <label class="studio-bg-radio"><input type="radio" name="studio-bg-src" value="satellite"><span>Esri World Imagery</span></label>
+          <label class="studio-bg-radio"><input type="radio" name="studio-bg-src" value="satellite"><span>Satellite imagery (Esri / Stadia)</span></label>
           <label class="studio-background__row">Opacity
             <input type="range" id="studioBgOpacity" min="10" max="100" value="100" aria-label="Background imagery opacity">
           </label>
@@ -524,7 +524,7 @@ function setStudioPanel(name: StudioPanelName | null): void {
   else if (name === "history") { renderStudioHistory(); renderStudioVersions(); renderStudioAudit(); }
   else if (name === "sync") renderStudioSyncPanel();
   else if (name === "mapdata") renderStudioLayersPanel();
-  else if (name === "background" && (studioBgState.source !== "satellite" || app.satelliteLayerReady)) applyStudioBackground(studioBgState.source, studioBgState.opacity);
+  else if (name === "background" && (studioBgState.source !== "satellite" || (app.satelliteProvider === "stadia" ? app.stadiaLayerReady : app.satelliteLayerReady))) applyStudioBackground(studioBgState.source, studioBgState.opacity);
   else if (name === "graphics") renderGraphicsPanel();
 }
 
@@ -1289,7 +1289,7 @@ function renderStudioLayersPanel(): void {
 const STUDIO_BG_INFO: Record<typeof studioBgState.source, string> = {
   vector: "OpenStreetMap vector basemap — © OpenStreetMap contributors / OpenFreeMap (ODbL). Tracing permitted.",
   "osm-standard": "OSM Standard raster — © OpenStreetMap contributors (CC BY-SA 2.0). Tracing permitted.",
-  satellite: "Esri World Imagery — © Esri, Maxar, Earthstar Geographics. Tracing: follow Esri community terms.",
+  satellite: "Satellite imagery (Esri World Imagery or Stadia Alidade, whichever provider is active) - attribution is shown on the map. Tracing: follow the active provider's terms; do not extract or bulk-download imagery.",
 };
 
 let osmStandardLayerReady = false;
@@ -1318,10 +1318,12 @@ function applyStudioBackground(source: typeof studioBgState.source, opacity = st
   studioEl.dataset.background = source;
   studioEl.dataset.bgOpacity = String(opacity);
   if (source === "satellite") {
-    if (!app.satelliteLayerReady) { app.toast("Satellite imagery is still loading."); return; }
+    const providerReady = app.satelliteProvider === "stadia" ? app.stadiaLayerReady : app.satelliteLayerReady;
+    if (!providerReady) { app.toast("Satellite imagery is still loading."); return; }
     app.setBasemap(true);
     if (app.map.getLayer("osm-standard")) app.map.setLayoutProperty("osm-standard", "visibility", "none");
-    if (app.map.getLayer("satellite-imagery")) app.map.setPaintProperty("satellite-imagery", "raster-opacity", opacity);
+    const activeLayer = app.satelliteProvider === "stadia" ? "stadia-imagery" : "satellite-imagery";
+    if (app.map.getLayer(activeLayer)) app.map.setPaintProperty(activeLayer, "raster-opacity", opacity);
   } else {
     app.setBasemap(false);
     ensureOsmStandardLayer();
