@@ -9637,17 +9637,38 @@ gpsBtn.addEventListener("click", () => {
    pixel tolerance. The selection highlight is set inside
    showLocationDetails so search, lists and map clicks stay in sync, and
    cleared by closeTopPanels. */
+let selectionHighlightDeferred = false;
+let pendingSelectionGeometry: Place["geometry"] | null | undefined;
 export function ensureSelectionHighlight(): void {
   if (map.getSource("selection-highlight")) return;
-  map.addSource("selection-highlight", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  map.addLayer({ id: "selection-highlight-fill", type: "fill", source: "selection-highlight", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#f59e0b", "fill-opacity": 0.3 } });
-  map.addLayer({ id: "selection-highlight-line", type: "line", source: "selection-highlight", filter: ["!=", ["geometry-type"], "Point"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f59e0b", "line-width": 3.5, "line-opacity": 0.95 } });
-  map.addLayer({ id: "selection-highlight-point", type: "circle", source: "selection-highlight", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 9, "circle-color": "rgba(245,158,11,0.35)", "circle-stroke-color": "#f59e0b", "circle-stroke-width": 2.5 } });
+  try {
+    map.addSource("selection-highlight", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "selection-highlight-fill", type: "fill", source: "selection-highlight", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#f59e0b", "fill-opacity": 0.3 } });
+    map.addLayer({ id: "selection-highlight-line", type: "line", source: "selection-highlight", filter: ["!=", ["geometry-type"], "Point"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f59e0b", "line-width": 3.5, "line-opacity": 0.95 } });
+    map.addLayer({ id: "selection-highlight-point", type: "circle", source: "selection-highlight", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 9, "circle-color": "rgba(245,158,11,0.35)", "circle-stroke-color": "#f59e0b", "circle-stroke-width": 2.5 } });
+  } catch {
+    /* Style not finished loading yet (e.g. selecting a place during a reload):
+       retry once the style is ready instead of throwing "Style is not done loading". */
+    if (!selectionHighlightDeferred) {
+      selectionHighlightDeferred = true;
+      map.once("load", () => {
+        selectionHighlightDeferred = false;
+        ensureSelectionHighlight();
+        if (pendingSelectionGeometry !== undefined) {
+          const g = pendingSelectionGeometry;
+          pendingSelectionGeometry = undefined;
+          setSelectionHighlight(g);
+        }
+      });
+    }
+  }
 }
 export function setSelectionHighlight(geometry: Place["geometry"] | null): void {
   ensureSelectionHighlight();
   const src = map.getSource("selection-highlight") as maplibregl.GeoJSONSource | undefined;
-  src?.setData({ type: "FeatureCollection", features: geometry ? [{ type: "Feature", geometry, properties: {} }] : [] } as maplibregl.GeoJSONSourceSpecification["data"]);
+  if (!src) { pendingSelectionGeometry = geometry; return; }
+  pendingSelectionGeometry = undefined;
+  src.setData({ type: "FeatureCollection", features: geometry ? [{ type: "Feature", geometry, properties: {} }] : [] } as maplibregl.GeoJSONSourceSpecification["data"]);
 }
 export function clearSelectionHighlight(): void {
   const src = map.getSource("selection-highlight") as maplibregl.GeoJSONSource | undefined;
