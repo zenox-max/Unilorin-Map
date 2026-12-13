@@ -2264,7 +2264,7 @@ export async function openPlaceInStudio(place: Place): Promise<void> {
       return;
     }
     selectStudioFeature(f.id, true);
-    toast(`Editing ${place.properties.common_name} in Map Studio — drag to move it, then Save changes.`);
+    toast(`Editing ${place.properties.common_name} in Map Studio — drag the ✥ handle to move it, drag dots to reshape, or Delete feature to remove it.`);
   }, 120);
 }
 /* Right-click a place on the main map → quick actions, incl. editing it in
@@ -2497,6 +2497,10 @@ export function startRepositionPlace(): void {
   const pl = selectedPlace;
   if (!pl) return;
   cleanupMoveEditor();
+  /* The editor lives in the Information tab — show it wherever this was
+     launched from (main actions, More menu) so the pin editor is never
+     hidden behind another tab on mobile. */
+  setPlaceTab("information");
   moveEditingPlaceId = pl.properties.id;
   moveEditingPlace = pl;
   const cur = currentPlacePoint(pl);
@@ -2584,10 +2588,52 @@ export function saveRepositionPlace(): void {
 export function showPlaceMoreMenu(): void {
   if (!selectedCoordinates || !selectedPlace) return;
   const [lng, lat] = selectedCoordinates;
+  const placeId = selectedPlace.properties.id;
+  const placeName = selectedPlace.properties.common_name;
+  const surveyItem = survey.find((s) => s.id === placeId);
+  const pinHidden = !!getBuildingOverride(placeId)?.hidden;
+  const refreshMapPins = (): void => {
+    refreshPlacesSource();
+    const src = map.getSource("places") as maplibregl.GeoJSONSource | undefined;
+    src?.setData({ type: "FeatureCollection", features: places.filter((p) => !getBuildingOverride(p.properties.id)?.hidden) } as never);
+  };
+  const confirmPinRemoval = (): void => {
+    if (pinHidden) {
+      setBuildingOverride(placeId, { hidden: false });
+      refreshMapPins();
+      toast(`"${placeName}" pin restored.`);
+      return;
+    }
+    showModal({
+      title: surveyItem ? "Delete this place?" : "Remove this pin?",
+      body: surveyItem
+        ? `Delete your saved place "${placeName}"? This removes it from the map and your My places list.`
+        : `Remove "${placeName}" from the map on this device? The campus record itself is unchanged — find the place again in search any time to restore its pin. To delete it permanently for everyone, use Map Studio's Delete feature.`,
+      actions: [{ label: surveyItem ? "Delete place" : "Remove pin", kind: "danger", onClick: () => {
+        if (surveyItem) {
+          survey = survey.filter((x) => x.id !== surveyItem.id);
+          saveSurvey();
+          refreshSurveyLayer();
+          updateCounts();
+          toast("Your place deleted.");
+        } else {
+          setBuildingOverride(placeId, { hidden: true });
+          refreshMapPins();
+          toast(`"${placeName}" pin removed on this device. Search for it any time to restore.`);
+        }
+        locationPanel.hidden = true;
+        placeMarker.remove();
+      } }],
+    });
+  };
   showModal({
-    title: selectedPlace.properties.common_name,
+    title: placeName,
     body: "More actions for this place.",
     actions: [
+      { label: "Move pin / rename…", kind: "primary", onClick: () => startRepositionPlace() },
+      pinHidden
+        ? { label: "Restore pin", kind: "secondary", onClick: confirmPinRemoval }
+        : { label: surveyItem ? "Delete this place…" : "Remove pin…", kind: "danger", onClick: confirmPinRemoval },
       { label: "Copy coordinates", kind: "secondary", onClick: () => {
         void navigator.clipboard?.writeText(`${lat.toFixed(6)}, ${lng.toFixed(6)}`).then(() => toast("Coordinates copied."));
       } },
@@ -2640,7 +2686,7 @@ export function renderLocationPhotoStrip(photos: string[]): void {
    localStorage and are applied everywhere (panel, search, labels, Studio
    draft), so buildings created later get the same section automatically. */
 export const BUILDING_OVERRIDES_KEY = "unilorin-building-overrides-v1";
-export type BuildingOverride = { name?: string; photo?: string; material?: string; lng?: number; lat?: number; updatedAt?: string };
+export type BuildingOverride = { name?: string; photo?: string; material?: string; lng?: number; lat?: number; hidden?: boolean; updatedAt?: string };
 export let buildingOverrides: Record<string, BuildingOverride> = (() => {
   try {
     const raw = localStorage.getItem(BUILDING_OVERRIDES_KEY);
@@ -2672,8 +2718,9 @@ export function setBuildingOverride(id: string, patch: Partial<BuildingOverride>
     if (Number.isFinite(patch.lng) && Number.isFinite(patch.lat)) { cur.lng = patch.lng; cur.lat = patch.lat; }
     else { delete cur.lng; delete cur.lat; }
   }
+  if (patch.hidden !== undefined) { if (patch.hidden) cur.hidden = true; else delete cur.hidden; }
   cur.updatedAt = new Date().toISOString();
-  if (cur.name || cur.photo || cur.material || cur.lng !== undefined) buildingOverrides[id] = cur;
+  if (cur.name || cur.photo || cur.material || cur.lng !== undefined || cur.hidden) buildingOverrides[id] = cur;
   else delete buildingOverrides[id];
   return saveBuildingOverrides();
 }
@@ -9298,6 +9345,7 @@ export function startEditSurvey(s: SurveyItem): void {
     setPending({ lng: s.lng, lat: s.lat, method: s.method, accuracy: s.accuracy_m });
     updateSaveState();
     surveySnapshot = captureSurveyForm();
+    toast("Drag the pin to its correct place (or tap the map), then Save changes. Use Delete in My places to remove it.");
   };
   // Switching the editor to another record must not silently drop a draft.
   if (adding && surveyDirty()) confirmDiscardSurvey(proceed);

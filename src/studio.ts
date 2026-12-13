@@ -2010,6 +2010,49 @@ function renderVertexMarkers(): void {
       });
     }
   }
+  /* Whole-feature move handle: drag the ✥ marker at the feature's centre to
+     translate the entire geometry (footprint/line/point) in one gesture —
+     previously only individual vertices could be dragged and everything else
+     needed numeric east/north offsets in the inspector. */
+  const allPts = featureRings(f).flatMap((r) => r.pts);
+  if (allPts.length > 0) {
+    const centre: [number, number] = [
+      allPts.reduce((a, p) => a + p[0], 0) / allPts.length,
+      allPts.reduce((a, p) => a + p[1], 0) / allPts.length,
+    ];
+    const el = document.createElement("div");
+    el.className = "studio-move-handle";
+    el.title = "Drag to move the whole feature";
+    el.setAttribute("aria-label", "Drag to move the whole feature");
+    el.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3M22 12l-3-3m3 3-3 3"/></svg>`;
+    const marker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(centre).addTo(app.map);
+    let origGeom: StudioFeature["geometry"] | null = null;
+    let startLL: [number, number] | null = null;
+    marker.on("dragstart", () => {
+      pushUndoSnapshot("Move feature");
+      vertexDragActive = true;
+      suppressStudioMapClickUntil = Date.now() + 800;
+      origGeom = JSON.parse(JSON.stringify(f.geometry)) as StudioFeature["geometry"];
+      const ll = marker.getLngLat();
+      startLL = [ll.lng, ll.lat];
+    });
+    marker.on("drag", () => {
+      if (!origGeom || !startLL) return;
+      const ll = marker.getLngLat();
+      const northM = (ll.lat - startLL[1]) * Math.PI / 180 * 6371000;
+      const eastM = (ll.lng - startLL[0]) * Math.PI / 180 * 6371000 * Math.cos(startLL[1] * Math.PI / 180);
+      f.geometry = mapGeometryCoords(origGeom, (pt) => translatePoints([pt], eastM, northM)[0] ?? pt);
+      f.updated_at = new Date().toISOString();
+      refreshStudioLayers();
+    });
+    marker.on("dragend", () => {
+      vertexDragActive = false;
+      f.updated_at = new Date().toISOString();
+      commitStudioChange();
+      renderVertexMarkers();
+    });
+    app.vertexMarkers.push(marker);
+  }
 }
 
 /* --- Right-click context menu (iD-style contextual actions) ----------- */
@@ -4206,7 +4249,11 @@ function removeSurveyPathById(id: string): boolean {
 
 export function refreshPlacesSource(): void {
   const src = app.map.getSource("places") as maplibregl.GeoJSONSource | undefined;
-  src?.setData({ type: "FeatureCollection", features: app.places } as maplibregl.GeoJSONSourceSpecification["data"]);
+  /* Device-local pin removals (BuildingOverride.hidden) drop the place from
+     the map layers on this device only; the record stays in app.places so
+     search/directions still find it and the pin can be restored. */
+  const visible = app.places.filter((p) => !app.getBuildingOverride?.(p.properties.id)?.hidden);
+  src?.setData({ type: "FeatureCollection", features: visible } as maplibregl.GeoJSONSourceSpecification["data"]);
 }
 
 function refreshSearchSurfaces(): void {

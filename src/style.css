@@ -1483,6 +1483,15 @@ body.studio-open .settings-panel { display: none !important; }
 .studio-vertex--mid:hover { background: #fff; border-color: var(--accent); box-shadow: 0 0 0 3px var(--surface-elevated); }
 .studio-vertex--mid.hover { background: #fff; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
 .studio-vertex:active { cursor: grabbing; }
+.studio-move-handle {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent); border: 2px solid #fff; color: #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.55); cursor: grab;
+  touch-action: none; z-index: 3;
+}
+.studio-move-handle:hover { outline: 2px solid #fff; outline-offset: 2px; }
+.studio-move-handle:active { cursor: grabbing; }
 .studio-vertex--draft { pointer-events: none; }
 .studio-vertex--first {
   width: 14px; height: 14px; border-radius: 3px; border-color: var(--accent-cyan);
