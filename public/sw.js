@@ -2,7 +2,7 @@
    visits and offline campus data. Cross-origin tiles (Esri/OpenFreeMap/AWS
    DEM) are deliberately NOT intercepted: they stay under each provider's
    HTTP caching/licensing terms. Bump CACHE_VERSION to invalidate. */
-const CACHE_VERSION = "unilorin-static-v1";
+const CACHE_VERSION = "unilorin-static-v2";
 const MAX_ENTRIES = 250;
 const STATIC_RE = /\.(js|mjs|css|geojson|json|jpg|jpeg|png|svg|ico|webp|woff2)$/i;
 
@@ -43,6 +43,22 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match("/")),
+    );
+    return;
+  }
+  if (url.pathname.endsWith(".geojson")) {
+    // Campus data updates must reach returning phones immediately:
+    // network-first, cache only as offline fallback.
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_VERSION).then((c) => c.put(request, copy)).catch(() => undefined);
+          }
+          return res;
+        })
+        .catch(() => caches.match(request)),
     );
     return;
   }

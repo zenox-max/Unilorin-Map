@@ -963,7 +963,7 @@
     "sources": [
      "OSM"
     ],
-    "description": "Block 7 — Chemical Engineering Laboratory."
+    "description": "Block 7 \u2014 Chemical Engineering Laboratory."
    },
    "geometry": {
     "type": "Polygon",
@@ -5561,7 +5561,7 @@
     "centroid_lat": 8.480776233333334,
     "status": "PROVISIONAL",
     "needs_review": true,
-    "review_note": "Renamed from Learning Gate to University Gate (single main-gate entry; the duplicate gate entries were removed). Pin at the main gate from owner phone photos approaching the gate (Dec 2026) — reposition with the Location point tools or drag in Map Studio to fine-tune.",
+    "review_note": "Renamed from Learning Gate to University Gate (single main-gate entry; the duplicate gate entries were removed). Pin at the main gate from owner phone photos approaching the gate (Dec 2026) \u2014 reposition with the Location point tools or drag in Map Studio to fine-tune.",
     "searchable": true,
     "osm_refs": [],
     "sources": [
@@ -6030,6 +6030,1978 @@
        8.4846508
       ]
      ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-geology-lecture-theatre",
+    "common_name": "Geology Lecture Theatre",
+    "osm_name": "",
+    "official_name": "Geology Lecture Theatre",
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67482,
+    "centroid_lat": 8.48136,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130604 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67482,
+     8.48136
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-geology",
+    "common_name": "Department of Geology",
+    "osm_name": "",
+    "official_name": "Department of Geology",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67562,
+    "centroid_lat": 8.48174,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130604 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67562,
+     8.48174
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-cbt-centre",
+    "common_name": "CBT centre",
+    "osm_name": "",
+    "official_name": "CBT centre",
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67608,
+    "centroid_lat": 8.48348,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130604 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67608,
+     8.48348
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-optometry-and-vision-sciences",
+    "common_name": "Department of Optometry and Vision Sciences",
+    "osm_name": "",
+    "official_name": "Department of Optometry and Vision Sciences",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67867,
+    "centroid_lat": 8.48129,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130604 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67867,
+     8.48129
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-nslt-2-new-science-lecture-theatre",
+    "common_name": "NSLT 2 (New Science Lecture Theatre)",
+    "osm_name": "",
+    "official_name": "NSLT 2 (New Science Lecture Theatre)",
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67888,
+    "centroid_lat": 8.4827,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130604 / 100126 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67888,
+     8.4827
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-life-sciences",
+    "common_name": "Faculty of Life Sciences",
+    "osm_name": "",
+    "official_name": "Faculty of Life Sciences",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67493,
+    "centroid_lat": 8.48124,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130557 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67493,
+     8.48124
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-microbiology",
+    "common_name": "Department of Microbiology",
+    "osm_name": "",
+    "official_name": "Department of Microbiology",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6739,
+    "centroid_lat": 8.48112,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130557 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing overture building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6739,
+     8.48112
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-crl-animal-house",
+    "common_name": "CRL Animal House",
+    "osm_name": "",
+    "official_name": "CRL Animal House",
+    "aliases": [],
+    "category": "laboratory",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67189,
+    "centroid_lat": 8.47988,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130557 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing overture building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67189,
+     8.47988
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-unilorin-central-research-laboratories",
+    "common_name": "Unilorin Central Research Laboratories",
+    "osm_name": "",
+    "official_name": "Unilorin Central Research Laboratories",
+    "aliases": [],
+    "category": "laboratory",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67168,
+    "centroid_lat": 8.48121,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130557 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67168,
+     8.48121
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-nlng-engineering-research-centre",
+    "common_name": "NLNG Engineering Research Centre",
+    "osm_name": "",
+    "official_name": "NLNG Engineering Research Centre",
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6764,
+    "centroid_lat": 8.48321,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130619 / 130507 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6764,
+     8.48321
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-chemical-engineering",
+    "common_name": "Department of Chemical Engineering",
+    "osm_name": "",
+    "official_name": "Department of Chemical Engineering",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67892,
+    "centroid_lat": 8.48326,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130619 / 100126 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67892,
+     8.48326
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-statistics",
+    "common_name": "Department of Statistics",
+    "osm_name": "",
+    "official_name": "Department of Statistics",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67599,
+    "centroid_lat": 8.48152,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130619 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67599,
+     8.48152
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-materials-and-metallurgical-engineering",
+    "common_name": "Department of Materials and Metallurgical Engineering",
+    "osm_name": "",
+    "official_name": "Department of Materials and Metallurgical Engineering",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67869,
+    "centroid_lat": 8.48194,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100126 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67869,
+     8.48194
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-agricultural-and-biosystems-engineering-central-workshop",
+    "common_name": "Agricultural and Biosystems Engineering Central Workshop",
+    "osm_name": "",
+    "official_name": "Agricultural and Biosystems Engineering Central Workshop",
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6751,
+    "centroid_lat": 8.4854,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100123 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to moved to unnamed workshop-sized building footprint near Faculty of Agriculture (30x17m, avoiding POS/SOC polygon) after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6751,
+     8.4854
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-surveying-and-geo-informatics",
+    "common_name": "Department of Surveying and Geo-informatics",
+    "osm_name": "",
+    "official_name": "Department of Surveying and Geo-informatics",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67803,
+    "centroid_lat": 8.49402,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100200 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67803,
+     8.49402
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-estate-management",
+    "common_name": "Department of Estate Management",
+    "osm_name": "",
+    "official_name": "Department of Estate Management",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67695,
+    "centroid_lat": 8.49174,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100200 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67695,
+     8.49174
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-katee-restaurant",
+    "common_name": "Katee Restaurant",
+    "osm_name": "",
+    "official_name": "Katee Restaurant",
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67301,
+    "centroid_lat": 8.48228,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130542 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67301,
+     8.48228
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-uba-bank",
+    "common_name": "UBA Bank",
+    "osm_name": "",
+    "official_name": "UBA Bank",
+    "aliases": [],
+    "category": "bank",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67368,
+    "centroid_lat": 8.4838,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130542 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing overture building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67368,
+     8.4838
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-zenith-bank",
+    "common_name": "Zenith Bank",
+    "osm_name": "",
+    "official_name": "Zenith Bank",
+    "aliases": [],
+    "category": "bank",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67433,
+    "centroid_lat": 8.48424,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130542 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing overture building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67433,
+     8.48424
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-polaris-bank",
+    "common_name": "Polaris Bank",
+    "osm_name": "",
+    "official_name": "Polaris Bank",
+    "aliases": [],
+    "category": "bank",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67414,
+    "centroid_lat": 8.48472,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130542 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing overture building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67414,
+     8.48472
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-unilorin-admissions-office",
+    "common_name": "Unilorin Admissions Office",
+    "osm_name": "",
+    "official_name": "Unilorin Admissions Office",
+    "aliases": [],
+    "category": "administration",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67455,
+    "centroid_lat": 8.48377,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130542 / 130551 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67455,
+     8.48377
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-guaranty-trust-bank-unilorin-branch",
+    "common_name": "Guaranty Trust Bank, Unilorin Branch",
+    "osm_name": "",
+    "official_name": "Guaranty Trust Bank, Unilorin Branch",
+    "aliases": [],
+    "category": "bank",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67432,
+    "centroid_lat": 8.48168,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130551 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67432,
+     8.48168
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-asuu-complex",
+    "common_name": "ASUU Complex",
+    "osm_name": "",
+    "official_name": "ASUU Complex",
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67401,
+    "centroid_lat": 8.48403,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130551 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing overture building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67401,
+     8.48403
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-adult-and-primary-education",
+    "common_name": "Department of Adult and Primary Education",
+    "osm_name": "",
+    "official_name": "Department of Adult and Primary Education",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66934,
+    "centroid_lat": 8.4833,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130551 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66934,
+     8.4833
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-management-science-lecture-theatre",
+    "common_name": "Management Science Lecture Theatre",
+    "osm_name": "",
+    "official_name": "Management Science Lecture Theatre",
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67622,
+    "centroid_lat": 8.48591,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130507 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing campus building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67622,
+     8.48591
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-agronomy-nursery",
+    "common_name": "Agronomy nursery",
+    "osm_name": "",
+    "official_name": "Agronomy nursery",
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67693,
+    "centroid_lat": 8.48435,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130507 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67693,
+     8.48435
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-agriculture",
+    "common_name": "Faculty of Agriculture",
+    "osm_name": "",
+    "official_name": "Faculty of Agriculture",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67478,
+    "centroid_lat": 8.48406,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130507 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67478,
+     8.48406
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-aglt-agriculture-lecture-theatre",
+    "common_name": "AGLT (Agriculture Lecture Theatre)",
+    "osm_name": "",
+    "official_name": "AGLT (Agriculture Lecture Theatre)",
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67581,
+    "centroid_lat": 8.48373,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130507 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67581,
+     8.48373
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-social-science-lecture-theatre",
+    "common_name": "Social Science Lecture Theatre",
+    "osm_name": "",
+    "official_name": "Social Science Lecture Theatre",
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67449,
+    "centroid_lat": 8.48546,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130513 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67449,
+     8.48546
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-management-science",
+    "common_name": "Faculty of Management Science",
+    "osm_name": "",
+    "official_name": "Faculty of Management Science",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6751,
+    "centroid_lat": 8.4854,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130513 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing campus building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6751,
+     8.4854
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-social-sciences",
+    "common_name": "Faculty of Social Sciences",
+    "osm_name": "",
+    "official_name": "Faculty of Social Sciences",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67598,
+    "centroid_lat": 8.4842,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130513 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67598,
+     8.4842
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-teal-studio",
+    "common_name": "TEAL Studio",
+    "osm_name": "",
+    "official_name": "TEAL Studio",
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67428,
+    "centroid_lat": 8.48295,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130513 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67428,
+     8.48295
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-lecture-theatre-4",
+    "common_name": "Lecture Theatre 4",
+    "osm_name": "",
+    "official_name": "Lecture Theatre 4",
+    "aliases": [],
+    "category": "lecture_hall",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67402,
+    "centroid_lat": 8.48276,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 130513 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67402,
+     8.48276
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-unilorin-multi-purpose-hall",
+    "common_name": "Unilorin Multi-Purpose Hall",
+    "osm_name": "",
+    "official_name": "Unilorin Multi-Purpose Hall",
+    "aliases": [],
+    "category": "venue",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66861,
+    "centroid_lat": 8.47301,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100346 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66861,
+     8.47301
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-unilorin-fitness-centre",
+    "common_name": "Unilorin Fitness Centre",
+    "osm_name": "",
+    "official_name": "Unilorin Fitness Centre",
+    "aliases": [],
+    "category": "recreation",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66852,
+    "centroid_lat": 8.47402,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100346 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66852,
+     8.47402
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-education",
+    "common_name": "Faculty of Education",
+    "osm_name": "",
+    "official_name": "Faculty of Education",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66747,
+    "centroid_lat": 8.47526,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100346 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66747,
+     8.47526
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-unilorin-badminton-club",
+    "common_name": "Unilorin Badminton Club",
+    "osm_name": "",
+    "official_name": "Unilorin Badminton Club",
+    "aliases": [],
+    "category": "recreation",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66897,
+    "centroid_lat": 8.47521,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100346 / 100338 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66897,
+     8.47521
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-department-of-educational-technology",
+    "common_name": "Department of Educational Technology",
+    "osm_name": "",
+    "official_name": "Department of Educational Technology",
+    "aliases": [],
+    "category": "department_building",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66773,
+    "centroid_lat": 8.4763,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100346 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66773,
+     8.4763
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-maracana-field-2",
+    "common_name": "Maracana Field 2",
+    "osm_name": "",
+    "official_name": "Maracana Field 2",
+    "aliases": [],
+    "category": "recreation",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66855,
+    "centroid_lat": 8.47682,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100346 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66855,
+     8.47682
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-university-basketball-court",
+    "common_name": "University Basketball Court",
+    "osm_name": "",
+    "official_name": "University Basketball Court",
+    "aliases": [],
+    "category": "recreation",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66969,
+    "centroid_lat": 8.47654,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100338 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66969,
+     8.47654
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-chapel-hostel",
+    "common_name": "Chapel Hostel",
+    "osm_name": "",
+    "official_name": "Chapel Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67114,
+    "centroid_lat": 8.47379,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100358 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67114,
+     8.47379
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-chapel-of-the-light-unilorin",
+    "common_name": "Chapel of the Light, Unilorin",
+    "osm_name": "",
+    "official_name": "Chapel of the Light, Unilorin",
+    "aliases": [],
+    "category": "worship",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67343,
+    "centroid_lat": 8.4757,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100358 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67343,
+     8.4757
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-stac-hostel",
+    "common_name": "STAC Hostel",
+    "osm_name": "",
+    "official_name": "STAC Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67452,
+    "centroid_lat": 8.47617,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100358 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67452,
+     8.47617
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-faculty-of-pharmaceutical-sciences",
+    "common_name": "Faculty of Pharmaceutical Sciences",
+    "osm_name": "",
+    "official_name": "Faculty of Pharmaceutical Sciences",
+    "aliases": [],
+    "category": "faculty",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67012,
+    "centroid_lat": 8.48096,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100317 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to moved off Lagos Female Hostel polygon to nearest building east (satellite check) after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67012,
+     8.48096
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-pepsi-village",
+    "common_name": "Pepsi Village",
+    "osm_name": "",
+    "official_name": "Pepsi Village",
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66801,
+    "centroid_lat": 8.48209,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100317 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66801,
+     8.48209
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-cooperative-union-hostel",
+    "common_name": "Cooperative Union Hostel",
+    "osm_name": "",
+    "official_name": "Cooperative Union Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66672,
+    "centroid_lat": 8.48178,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100317 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66672,
+     8.48178
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-unilorin-roundabout-fountain",
+    "common_name": "Unilorin Roundabout/Fountain",
+    "osm_name": "",
+    "official_name": "Unilorin Roundabout/Fountain",
+    "aliases": [],
+    "category": "facility",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67156,
+    "centroid_lat": 8.4793,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100324 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to snapped to satellite-checked building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67156,
+     8.4793
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-nutri-c-locale-social-hotspot",
+    "common_name": "Nutri C Locale Social Hotspot",
+    "osm_name": "",
+    "official_name": "Nutri C Locale Social Hotspot",
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.67052,
+    "centroid_lat": 8.48012,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100324 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.67052,
+     8.48012
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-international-hostel",
+    "common_name": "International Hostel",
+    "osm_name": "",
+    "official_name": "International Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66824,
+    "centroid_lat": 8.47998,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100324 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66824,
+     8.47998
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-queens-hostel",
+    "common_name": "Queens Hostel",
+    "osm_name": "",
+    "official_name": "Queens Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66896,
+    "centroid_lat": 8.48543,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100257 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing campus building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66896,
+     8.48543
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-arafims-1-hostel",
+    "common_name": "Arafims 1 Hostel",
+    "osm_name": "",
+    "official_name": "Arafims 1 Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66953,
+    "centroid_lat": 8.48475,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100257 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing overture building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66953,
+     8.48475
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-albanic-hostel",
+    "common_name": "Albanic Hostel",
+    "osm_name": "",
+    "official_name": "Albanic Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66883,
+    "centroid_lat": 8.48475,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100257 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66883,
+     8.48475
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-ushis-restaurant",
+    "common_name": "Ushi's Restaurant",
+    "osm_name": "",
+    "official_name": "Ushi's Restaurant",
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.6691,
+    "centroid_lat": 8.4845,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100257 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.6691,
+     8.4845
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-abuja-hostel",
+    "common_name": "Abuja Hostel",
+    "osm_name": "",
+    "official_name": "Abuja Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66972,
+    "centroid_lat": 8.48428,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100257 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66972,
+     8.48428
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-item7-go-restaurant",
+    "common_name": "Item7 Go Restaurant",
+    "osm_name": "",
+    "official_name": "Item7 Go Restaurant",
+    "aliases": [],
+    "category": "commercial",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66982,
+    "centroid_lat": 8.48368,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100257 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66982,
+     8.48368
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-disodex-hostel",
+    "common_name": "Disodex Hostel",
+    "osm_name": "",
+    "official_name": "Disodex Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66921,
+    "centroid_lat": 8.49149,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100230 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune. Position corrected to centered on containing campus building footprint after satellite check (Dec 2026).",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66921,
+     8.49149
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-easy-and-quiet-hostel",
+    "common_name": "Easy and Quiet Hostel",
+    "osm_name": "",
+    "official_name": "Easy and Quiet Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66924,
+    "centroid_lat": 8.49234,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100230 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66924,
+     8.49234
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "uil-main-gulf-pearl-hostel",
+    "common_name": "Gulf Pearl Hostel",
+    "osm_name": "",
+    "official_name": "Gulf Pearl Hostel",
+    "aliases": [],
+    "category": "hostel",
+    "campus": "main",
+    "levels": 1,
+    "height_est_m": null,
+    "height_method": null,
+    "footprint_count": 0,
+    "footprint_area_m2": null,
+    "centroid_lng": 4.66941,
+    "centroid_lat": 8.49091,
+    "status": "PROVISIONAL",
+    "needs_review": true,
+    "review_note": "Added from Google Map Survey V2.0 screenshot 100230 (Dec 2026); coordinates georeferenced from the screenshot pin against known campus anchors - drag in Map Studio to fine-tune.",
+    "searchable": true,
+    "osm_refs": [],
+    "sources": [
+     "Google Map Survey V2.0 (Dec 2026)"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.66941,
+     8.49091
     ]
    }
   }

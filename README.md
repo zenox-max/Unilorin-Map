@@ -39,6 +39,8 @@
 
 ## About UNILORIN Maps
 
+Campus survey by **Popoola Francis**.
+
 UNILORIN Maps is a dark, interactive 2D/3D/satellite map of the University of
 Ilorin campus built on MapLibre GL, surveyed campus GeoJSON data, Esri World
 Imagery and AWS terrain tiles. It combines place discovery, turn-by-turn

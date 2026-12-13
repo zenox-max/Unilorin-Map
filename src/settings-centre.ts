@@ -1306,7 +1306,7 @@ function renderScAbout(host: HTMLElement): void {
   host.appendChild(scHead("About UNILORIN Maps", "Your campus. In your hands."));
   const about = document.createElement("div");
   about.className = "settings-about";
-  about.innerHTML = `<img class="settings-logo" src="/logo.png" alt="University of Ilorin crest"><strong>UNILORIN Maps</strong><br>Version 1.0 · University of Ilorin campus mapping platform<br>Explore · Navigate · Discover<br><br><span style="color:var(--muted)">MapLibre GL renderer · Imagery © Esri · Base map © OpenFreeMap/OpenMapTiles · Buildings © Overture Maps &amp; OpenStreetMap contributors (ODbL) · Terrain © AWS Terrain Tiles · Routing © OpenStreetMap/OSRM (local instances preferred) · Geocoding © Photon/OpenStreetMap contributors · Elevation © OpenTopoData/SRTM</span>`;
+  about.innerHTML = `<img class="settings-logo" src="/logo.png" alt="University of Ilorin crest"><strong>UNILORIN Maps</strong><br>Version 1.0 · University of Ilorin campus mapping platform<br>Explore · Navigate · Discover<br>Campus survey by <strong>Popoola Francis</strong><br><br><span style="color:var(--muted)">MapLibre GL renderer · Imagery © Esri · Base map © OpenFreeMap/OpenMapTiles · Buildings © Overture Maps &amp; OpenStreetMap contributors (ODbL) · Terrain © AWS Terrain Tiles · Routing © OpenStreetMap/OSRM (local instances preferred) · Geocoding © Photon/OpenStreetMap contributors · Elevation © OpenTopoData/SRTM</span>`;
   host.appendChild(about);
   const status = document.createElement("div");
   status.className = "sc-history";
