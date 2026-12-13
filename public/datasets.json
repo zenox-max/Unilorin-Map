@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
-  "version": "62a8f1beff49",
-  "generatedAt": "2026-12-13T01:00:02.396Z",
+  "version": "adb9ec7d79b6",
+  "generatedAt": "2026-12-13T01:02:49.537Z",
   "files": [
     {
       "name": "campus_buildings.geojson",
@@ -20,22 +20,22 @@
     {
       "name": "overture_buildings.geojson",
       "served": true,
-      "bytes": 4707584,
-      "sha256": "593343044765bd7ba9a35306da3150dc18166afc2bfb43a64d3bfce6f6e9867b",
+      "bytes": 4698856,
+      "sha256": "96de57e684313b5cbab020e9dfcbca208a60d8e00d7a6ccfbc6a66f62225d135",
       "features": 8728
     },
     {
       "name": "place-details.json",
       "served": true,
-      "bytes": 4296,
-      "sha256": "bba421a94817b8636635dcdbf9df4c7c4d7b6a29ae24992bbe0da59d990a7c74",
+      "bytes": 4161,
+      "sha256": "5dc7c978d144a4a316287fa6932df14e933d24b98a25c2efca648b7352fed77a",
       "features": null
     },
     {
       "name": "places.geojson",
       "served": true,
-      "bytes": 111389,
-      "sha256": "8ba68a3ac2b8cbaabc8fd012d8faa8a5679a70dc9e140cdbcd5e884007cd0d46",
+      "bytes": 105352,
+      "sha256": "94ccc5d56acab2050887773ea3fe934fa0de0cc60531819ddad4d32e996aec65",
       "features": 79
     },
     {
@@ -56,8 +56,8 @@
       "name": "overture_buildings.geojson",
       "served": false,
       "sourceOnly": "data/overture_buildings.geojson",
-      "bytes": 4707584,
-      "sha256": "593343044765bd7ba9a35306da3150dc18166afc2bfb43a64d3bfce6f6e9867b",
+      "bytes": 4698856,
+      "sha256": "96de57e684313b5cbab020e9dfcbca208a60d8e00d7a6ccfbc6a66f62225d135",
       "features": 8728
     }
   ]

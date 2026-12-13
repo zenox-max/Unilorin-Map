@@ -13,6 +13,12 @@ const PUBLIC_DIR = path.join(ROOT, "public");
 const OUT = path.join(PUBLIC_DIR, "datasets.json");
 const checkOnly = process.argv.includes("--check");
 
+/** Hash LF-normalized text so the manifest is identical on Windows (CRLF
+ *  working tree) and Linux CI (LF checkout) — raw bytes differ by platform. */
+function normalizedBuffer(buf) {
+  return Buffer.from(buf.toString("utf8").replace(/\r\n/g, "\n"), "utf8");
+}
+
 function featureCount(text) {
   try {
     const data = JSON.parse(text);
@@ -29,7 +35,7 @@ async function buildManifest() {
     .sort();
   for (const name of names) {
     const filePath = path.join(PUBLIC_DIR, name);
-    const buf = fs.readFileSync(filePath);
+    const buf = normalizedBuffer(fs.readFileSync(filePath));
     entries.push({
       name,
       served: true,
@@ -40,7 +46,7 @@ async function buildManifest() {
   }
   const rawPath = path.join(ROOT, "data", "overture_buildings.geojson");
   if (fs.existsSync(rawPath)) {
-    const buf = fs.readFileSync(rawPath);
+    const buf = normalizedBuffer(fs.readFileSync(rawPath));
     entries.push({
       name: "overture_buildings.geojson",
       served: false,
