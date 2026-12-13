@@ -1,0 +1,50 @@
+name: Deploy to Cloudflare Pages
+
+# Auto-deploy on every push to main — once enabled (see below).
+# Until enabled, this workflow stays dormant (the job is skipped).
+#
+# To enable (one-time, ~2 minutes):
+#   1. Cloudflare dashboard → My Profile → API Tokens → Create Token
+#      (template "Edit Cloudflare Workers" or custom token with
+#       Account → Cloudflare Pages → Edit). Copy the token.
+#   2. GitHub repo → Settings → Secrets and variables → Actions:
+#        Secret  CLOUDFLARE_API_TOKEN = <token>
+#        Secret  CLOUDFLARE_ACCOUNT_ID = <account id from wrangler whoami
+#                                          or the dashboard overview page>
+#        Variable CLOUDFLARE_DEPLOY_ENABLED = true
+#   3. Push to main (or run this workflow manually from the Actions tab).
+#
+# Alternative without tokens: connect the repo in the Cloudflare Pages
+# dashboard (Workers & Pages → Create → Pages → Connect to Git) and
+# delete this workflow — Cloudflare then builds/deploys on every push itself.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          VITE_ARCGIS_KEY: ${{ secrets.VITE_ARCGIS_KEY }}
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_STUDIO_API_URL: ${{ vars.VITE_STUDIO_API_URL }}
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=unilorin-map --branch=main --commit-dirty=true
+      - name: Dataset manifest check
+        run: node scripts/dataset-manifest.mjs --check
