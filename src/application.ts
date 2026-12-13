@@ -1863,6 +1863,18 @@ for (const item of mobileItems) {
 }
 document.body.appendChild(mobileNav);
 
+/* Mobile brand crest: the desktop sidebar (which carries the logo) is hidden
+   on phones, so without this the app has no visible identity there. A small
+   crest chip sits beside the search bar; tapping it returns Home. */
+export const mobileBrand = document.createElement("button");
+mobileBrand.type = "button";
+mobileBrand.className = "mobile-brand";
+mobileBrand.setAttribute("aria-label", "UNILORIN Maps — go to Home");
+mobileBrand.title = "UNILORIN Maps";
+mobileBrand.innerHTML = `<img src="/logo.png" alt="" width="30" height="35">`;
+mobileBrand.addEventListener("click", () => showView("home"));
+document.body.appendChild(mobileBrand);
+
 // --- top search & category chips bar -----------------------------------------
 
 export const topBar = document.createElement("div");

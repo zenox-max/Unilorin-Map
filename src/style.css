@@ -723,6 +723,7 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 .nav-hud__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
 .nav-hud__handle { display: none; }
 .mobile-only-tool { display: none; }
+.mobile-brand { display: none; }
 .search-mobile-close { display: none; }
 .spinner { width: 18px; height: 18px; flex: 0 0 auto; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -2060,6 +2061,20 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
 
   /* Compact search — expands into a focused field with a close affordance. */
   .search-field { border-radius: 14px; box-shadow: var(--shadow-sm); }
+
+  /* Mobile brand crest beside the search bar (sidebar/logo is desktop-only). */
+  .mobile-brand {
+    display: grid; place-items: center;
+    position: fixed; z-index: 20;
+    top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    left: var(--space-2);
+    width: 42px; height: 42px; padding: 0;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 14px; box-shadow: var(--shadow-sm); cursor: pointer;
+  }
+  .mobile-brand img { height: 32px; width: auto; display: block; }
+  .top-search-bar { left: calc(var(--space-2) + 50px); }
+  body.studio-open .mobile-brand { display: none; }
   .search-mobile-close {
     display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
     width: 32px; height: 32px; border: 0; border-radius: 50%;
