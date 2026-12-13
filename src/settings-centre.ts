@@ -565,6 +565,7 @@ function renderScMap(host: HTMLElement): void {
     scButton("3D buildings", "3D", "primary", () => app.threeDButton.click()),
   );
   host.appendChild(scRow("Base style", "Switch the live basemap now (OpenFreeMap vector, Esri or Stadia imagery, DEM terrain). Stadia production domains must be registered in the Stadia dashboard.", modeWrap));
+  host.appendChild(scRow("Hard refresh & optimize", "Scan for the newest deployed build, clear the offline cache/service worker and reload — use when the app feels stuck, slow or out of date.", scButton("Hard refresh now", "Hard refresh", "primary", () => { void app.hardRefreshApp(); })));
   host.appendChild(scResetRow("Map & Display", ["defaultZoom", "defaultPitch", "imageryOpacity", "coordinateDisplay", "rotationEnabled"], () => {
     app.mapPreferences.buildings3d = true; app.mapPreferences.terrain = false; app.mapPreferences.footprints = false;
     app.mapPreferences.placeLabels = true; app.mapPreferences.surveyPins = true; app.mapPreferences.reducedDetail = false;

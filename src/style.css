@@ -484,6 +484,7 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
   border: 1px solid var(--border-strong); box-shadow: var(--shadow-md);
 }
 .map-tool--active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.map-tool--busy svg { animation: spin 0.8s linear infinite; }
 /* Numeric readouts use tabular figures (focus outlines: see base rules). */
 .status-bar, .meta-row__value, .route-card__time { font-variant-numeric: tabular-nums; }
 .compass-needle { display: block; transition: transform 0.1s linear; }

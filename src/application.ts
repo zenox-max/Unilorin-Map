@@ -8935,6 +8935,56 @@ fullscreenBtn.addEventListener("click", () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen?.();
 });
+/* --- Hard refresh / optimize ---------------------------------------------
+   One-tap recovery when the app feels stuck or slow, or seems to be running
+   an older build (the service worker caches static assets cache-first):
+   stop any stuck voice/tour session, scan the server for a newer deployed
+   entry bundle than the one loaded, clear Cache Storage, unregister the
+   service worker, then hard-reload with a cache-busting URL (hash route
+   preserved). Works on phone and desktop; also exposed in Settings. */
+let hardRefreshBusy = false;
+export async function hardRefreshApp(): Promise<void> {
+  if (hardRefreshBusy) return;
+  hardRefreshBusy = true;
+  hardRefreshBtn.classList.add("map-tool--busy");
+  hardRefreshBtn.setAttribute("aria-busy", "true");
+  try { cancelCampusTour(); } catch { /* tour may not be running */ }
+  try { if (voiceSession) stopVoiceSession(false); } catch { /* no voice session */ }
+  toast("Hard refresh: scanning for updates and clearing cache…");
+  let updateFound = false;
+  try {
+    const freshHtml = await fetch(`${location.pathname}?_refresh_scan=${Date.now()}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
+      .then((r) => (r.ok ? r.text() : ""))
+      .catch(() => "");
+    const freshEntry = freshHtml.match(/assets\/index-[A-Za-z0-9_-]+\.js/)?.[0];
+    const loadedSrc = Array.from(document.scripts).map((s) => s.src).find((src) => /\/assets\/index-[^/]+\.js/.test(src)) ?? "";
+    const loadedEntry = loadedSrc.match(/assets\/index-[A-Za-z0-9_-]+\.js/)?.[0];
+    updateFound = Boolean(freshEntry && loadedEntry && freshEntry !== loadedEntry);
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+      try { await reg?.update(); } catch { /* update check is best-effort */ }
+    }
+    if ("caches" in window) {
+      const names = await caches.keys().catch(() => [] as string[]);
+      await Promise.all(names.map((n) => caches.delete(n).catch(() => false)));
+    }
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations().catch(() => [] as ServiceWorkerRegistration[]);
+      await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+    }
+  } catch { /* clearing is best-effort — the reload below still runs */ }
+  toast(updateFound ? "New version found — reloading the latest build…" : "Reloading a fresh copy…");
+  const url = new URL(location.href);
+  url.searchParams.set("_refresh", String(Date.now()));
+  location.replace(url.toString());
+}
+export const hardRefreshBtn = document.createElement("button");
+hardRefreshBtn.type = "button";
+hardRefreshBtn.className = "map-tool map-tool--round hard-refresh-btn";
+hardRefreshBtn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`;
+hardRefreshBtn.setAttribute("aria-label", "Hard refresh — scan for updates, clear cache and reload");
+hardRefreshBtn.title = "Hard refresh & optimize — scan for updates, clear cache, reload";
+hardRefreshBtn.addEventListener("click", () => { void hardRefreshApp(); });
 /* Compact phones keep the essential map controls; the two extra desktop
    tools move into the mobile Map Layers sheet instead of being dropped. */
 campusTourBtn.classList.add("desktop-only-tool");
@@ -8946,7 +8996,7 @@ mobileLayersBtn.innerHTML = UI_ICONS.layers;
 mobileLayersBtn.setAttribute("aria-label", "Map style and layers");
 mobileLayersBtn.title = "Map style & layers";
 mobileLayersBtn.addEventListener("click", () => openMobileMapSheet());
-mapTools.append(compassBtn, zoomGroup, locateBtn, mobileLayersBtn, campusTourBtn, fullscreenBtn);
+mapTools.append(compassBtn, zoomGroup, locateBtn, hardRefreshBtn, mobileLayersBtn, campusTourBtn, fullscreenBtn);
 document.body.appendChild(mapTools);
 
 /* --- 3D Explorer bar ------------------------------------------------------ */
