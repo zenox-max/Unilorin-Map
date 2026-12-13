@@ -1,0 +1,42 @@
+# Fly.io app config for the UNILORIN Maps Rust API.
+# Deploy (from this directory):  flyctl deploy
+# Prerequisites: flyctl auth login; a Postgres app attached (sets DATABASE_URL);
+# secrets JWT_SECRET / INTEGRATION_ENC_KEY / GOOGLE_* set via `flyctl secrets set`.
+app = "unilorin-api"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8787"
+  RUST_LOG = "info"
+  MEDIA_DIR = "/app/media"
+  FRONTEND_URL = "https://unilorin-map.pages.dev/"
+  CORS_ORIGIN = "https://unilorin-map.pages.dev"
+  PUBLIC_API_URL = "https://unilorin-api.fly.dev"
+  ELEVATION_URL = "https://api.opentopodata.org/v1/srtm90m"
+  MEDIA_MAX_IMAGE_MB = "15"
+  MEDIA_MAX_VIDEO_MB = "100"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+[[mounts]]
+  source = "api_media"
+  destination = "/app/media"
+
+[[checks]]
+  name = "api-health"
+  type = "http"
+  port = 8787
+  grace_period = "30s"
+  interval = "30s"
+  timeout = "10s"
+  method = "GET"
+  path = "/api/health"
