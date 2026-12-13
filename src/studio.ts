@@ -2941,15 +2941,20 @@ export async function syncBuildingModels(force = false): Promise<void> {
    * Three.js set (too large, non-building categories, beyond the render cap)
    * keep the extrusion. */
   const threeIds = new Set(entries.map((e) => e.featureId));
+  layer.sync(entries);
+  if (force) layer.forceRebuild();
+  /* Fallback guarantee: only suppress the MapLibre extrusion when the
+   * Three.js layer actually built meshes. If the mesh build produced no
+   * groups (WebGL failure, empty rebuild), every building keeps its plain
+   * 3D extrusion instead of vanishing — every building stays 3D. */
+  const meshBuilt = (layer.debug?.groups ?? 0) > 0;
   let hasModelChanged = false;
   for (const pl of app.places) {
-    const shouldHideExtrusion = threeIds.has(pl.properties.id);
+    const shouldHideExtrusion = meshBuilt && threeIds.has(pl.properties.id);
     if (pl.properties.has_model !== shouldHideExtrusion) { pl.properties.has_model = shouldHideExtrusion; hasModelChanged = true; }
   }
   if (hasModelChanged) refreshPlacesSource();
-  lastCoveredIds = entries.map((e) => e.featureId);
-  layer.sync(entries);
-  if (force) layer.forceRebuild();
+  lastCoveredIds = meshBuilt ? entries.map((e) => e.featureId) : [];
 }
 
 async function openBuildingEditor(): Promise<void> {

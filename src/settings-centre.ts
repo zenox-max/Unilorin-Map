@@ -24,11 +24,11 @@ const SETTINGS_SECTIONS: Array<{ id: SettingsSectionId; label: string; desc: str
   // --- User Settings ---
   { id: "account", label: "Account", desc: "Profile, sign-in session and account security", keywords: "account profile email sign in session password security display name", area: "user", group: "Account" },
   { id: "personalization", label: "Appearance", desc: "Theme, accent, density, sidebar, animations", keywords: "appearance theme dark light accent density sidebar animation personalization", area: "user", group: "Appearance" },
-  { id: "general", label: "General & Profiles", desc: "Units, landing page, configuration profiles & backup", keywords: "general theme units landing language profile backup", area: "user", group: "Appearance" },
-  { id: "map", label: "Map Preferences", desc: "Styles, 3D, terrain, labels, zoom, imagery", keywords: "map preferences display 3d terrain labels zoom satellite rotation opacity coordinates layers", area: "user", group: "Map Preferences" },
-  { id: "navigation", label: "Navigation", desc: "Travel mode, rerouting, voice, arrival, history", keywords: "navigation route walk drive voice reroute arrival directions", area: "user", group: "Map Preferences" },
-  { id: "location", label: "Location", desc: "GPS accuracy, follow mode, location permission & history", keywords: "location gps follow accuracy history permission", area: "user", group: "Map Preferences" },
-  { id: "performance", label: "Performance", desc: "3D quality, bandwidth, battery, device diagnostics", keywords: "performance 3d quality bandwidth battery labels cache", area: "user", group: "Map Preferences" },
+  { id: "general", label: "General & Profiles", desc: "Units, landing page, configuration profiles & backup", keywords: "general theme units landing language profile backup scale meter metres meters kilometre kilometers distance measurement imperial metric", area: "user", group: "Appearance" },
+  { id: "map", label: "Map Preferences", desc: "Styles, 3D, terrain, labels, zoom, imagery", keywords: "map preferences display 3d buildings photorealistic photoreal terrain elevation footprints place labels survey pins reduced detail default zoom tilt pitch rotation opacity coordinates layers imagery satellite scale", area: "user", group: "Map Preferences" },
+  { id: "navigation", label: "Navigation", desc: "Travel mode, rerouting, voice, arrival, history", keywords: "navigation route walk drive voice guidance reroute rerouting alternatives arrival directions travel mode", area: "user", group: "Map Preferences" },
+  { id: "location", label: "Location", desc: "GPS accuracy, follow mode, location permission & history", keywords: "location gps follow accuracy high accuracy history permission my location follow me", area: "user", group: "Map Preferences" },
+  { id: "performance", label: "Performance", desc: "3D quality, bandwidth, battery, device diagnostics", keywords: "performance 3d quality graphics bandwidth low bandwidth battery animations cache diagnostics device cores saver", area: "user", group: "Map Preferences" },
   { id: "notifications", label: "Notifications", desc: "Announcements and review/contribution notifications", keywords: "notifications announcements updates reviews contributions alerts", area: "user", group: "Notifications" },
   { id: "privacy", label: "Privacy", desc: "History controls, connected apps, personal data", keywords: "privacy history cache revoke personal data sessions export", area: "user", group: "Privacy" },
   { id: "integrations", label: "Connected Accounts", desc: "Your Google, Discord, Microsoft and other connected services", keywords: "connected accounts integrations google account discord esri microsoft oauth connect photos services permissions", area: "user", group: "Connected Accounts" },
@@ -71,10 +71,50 @@ export const scSearchEl = settingsCentre.querySelector<HTMLInputElement>("#scSea
 const scBreadcrumbEl = settingsCentre.querySelector<HTMLElement>("#scBreadcrumb");
 settingsCentre.querySelector<HTMLButtonElement>("#scBackBtn")?.addEventListener("click", () => {
   if (scIntegrationDetail) { scIntegrationDetail = null; renderScContent(); return; }
-  if (document.body.classList.contains("sc-detail-open")) { document.body.classList.remove("sc-detail-open"); return; }
+  // Desktop two-pane: Back first returns to the section list. On narrow
+  // (stacked) layouts the list stays visible, so Back closes Settings.
+  if (document.body.classList.contains("sc-detail-open") && window.matchMedia("(min-width: 701px)").matches) { document.body.classList.remove("sc-detail-open"); return; }
   app.closeSettingsUI();
 });
-scSearchEl?.addEventListener("input", () => renderScNav());
+export function scQueryTokens(): string[] {
+  return (scSearchEl?.value ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+function scSectionMatches(s: (typeof SETTINGS_SECTIONS)[number], tokens: string[]): boolean {
+  if (tokens.length === 0) return true;
+  const hay = `${s.label} ${s.desc} ${s.keywords} ${s.group}`.toLowerCase();
+  return tokens.every((t) => hay.includes(t));
+}
+/** After rendering a section under an active search, highlight the rows
+ *  whose text matches every query token and scroll the first into view —
+ *  search now reaches the settings themselves, not just section titles. */
+function applyScSearchHighlight(): void {
+  const tokens = scQueryTokens();
+  if (tokens.length === 0 || !scContentEl) return;
+  let first: Element | null = null;
+  scContentEl.querySelectorAll(".sc-row, .sc-btn-row, .sc-history").forEach((el) => {
+    const txt = (el.textContent ?? "").toLowerCase();
+    if (tokens.every((t) => txt.includes(t))) {
+      el.classList.add("sc-row--match");
+      if (!first) first = el;
+    }
+  });
+  const f = first as HTMLElement | null;
+  if (f) window.setTimeout(() => { try { f.scrollIntoView({ block: "nearest", behavior: "auto" }); } catch { /* noop */ } }, 0);
+}
+scSearchEl?.addEventListener("input", () => {
+  renderScNav();
+  // Jump straight to the first matching section so its rows are visible
+  // (and highlighted) instead of leaving a blank content pane.
+  const tokens = scQueryTokens();
+  if (tokens.length === 0) return;
+  const first = SETTINGS_SECTIONS.find((s) => s.area === scArea && scSectionMatches(s, tokens));
+  if (first && (first.id !== scSection || scIntegrationDetail)) {
+    scSection = first.id;
+    scIntegrationDetail = null;
+    document.body.classList.add("sc-detail-open");
+    renderScContent();
+  }
+});
 scSearchEl?.addEventListener("keydown", (e) => { if (e.key === "Enter") { const first = scNavEl?.querySelector<HTMLButtonElement>(".sc-nav__item"); first?.click(); } });
 export function openSettingsCentre(section: SettingsSectionId = "general", area?: SettingsArea): void {
   const meta = SETTINGS_SECTIONS.find((s) => s.id === section);
@@ -105,7 +145,7 @@ function renderScNav(): void {
   let lastGroup = "";
   for (const s of SETTINGS_SECTIONS) {
     if (s.area !== scArea) continue;
-    if (q && !(s.label.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.keywords.includes(q) || s.group.toLowerCase().includes(q))) continue;
+    if (q && !scSectionMatches(s, scQueryTokens())) continue;
     if (!q && s.group !== lastGroup) {
       lastGroup = s.group;
       scNavEl.appendChild(app.mk("div", "sc-nav__group", s.group));
@@ -123,7 +163,7 @@ function renderScNav(): void {
     });
     scNavEl.appendChild(b);
   }
-  if (q && scNavEl.children.length === 0) scNavEl.appendChild(app.mk("div", "studio__hint", "No matching sections."));
+  if (q && scNavEl.children.length === 0) scNavEl.appendChild(app.mk("div", "studio__hint", "No matching settings — try “3D”, “zoom”, “units” or “voice”."));
 }
 export function scHead(title: string, desc: string): HTMLDivElement {
   const wrap = document.createElement("div");
@@ -237,6 +277,7 @@ function scResetRow(label: string, keys: Array<keyof app.AppSettings>, extra?: (
 function setMapBooleanPref(key: "footprints" | "placeLabels" | "surveyPins" | "buildings3d" | "terrain" | "reducedDetail", value: boolean): void {
   if (key === "footprints") { app.setFootprintsVisible(value); app.mapPreferences.footprints = value; }
   else app.mapPreferences[key] = value;
+  if (key === "buildings3d" && value) app.mapPreferences.reducedDetail = false;
   if (key === "terrain") app.setTerrain(value);
   if (key === "reducedDetail") app.map.setMaxZoom(value ? 17 : 19);
   if (key === "placeLabels") {
@@ -288,7 +329,7 @@ function renderScAccount(host: HTMLElement): void {
   host.appendChild(scRow("Password & authentication", "Password and authentication options.", pwNote));
   const hexNote = document.createElement("div");
   hexNote.className = "sc-history";
-  hexNote.textContent = `Voice search & typing transcribe locally via Hex at ${app.HEX_BRIDGE_URL}. Start the bridge on this PC with "npm run hex-bridge" (tools/hex-bridge.mjs); audio never leaves this machine. Keep the Hex app listening for fast (~1s) dictation — otherwise the slower file-transcription fallback is used.`;
+  hexNote.textContent = `Voice search works for visitors through their browser's built-in speech recognition when available (Chrome, Edge, Safari and current desktop browsers; some browsers send audio to their vendor's service unless a local model is installed). On this PC it can instead use the local Hex bridge at ${app.HEX_BRIDGE_URL}: start it with "npm run hex-bridge" (tools/hex-bridge.mjs). Keep the Hex app listening for fast (~1s) dictation — otherwise the slower file-transcription fallback is used.`;
   const hexCheck = scButton("Check Hex bridge", "Check bridge", "secondary", () => {
     void fetch(`${app.HEX_BRIDGE_URL}/health`)
       .then(async (r) => {
@@ -299,7 +340,7 @@ function renderScAccount(host: HTMLElement): void {
   });
   const hexWrap = document.createElement("div");
   hexWrap.append(hexNote, hexCheck);
-  host.appendChild(scRow("Voice input (Hex)", "Voice search and voice typing, transcribed locally on this PC.", hexWrap));
+  host.appendChild(scRow("Voice input", "Voice search and typing via this browser's speech service; local Hex bridge on this PC when running.", hexWrap));
 }
 function renderScNotifications(host: HTMLElement): void {
   host.appendChild(scHead("Notifications", "Device-level notification preferences. UNILORIN Maps has no push service — these stored preferences control in-app announcements and contribution prompts on this device."));
@@ -928,6 +969,7 @@ export function renderScContent(): void {
     case "developer": renderScDeveloper(scContentEl); break;
     case "about": renderScAbout(scContentEl); break;
   }
+  applyScSearchHighlight();
 }
 
 function storageBytes(): number {

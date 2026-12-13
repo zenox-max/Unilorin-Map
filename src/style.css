@@ -1820,11 +1820,36 @@ body.studio-open .settings-panel { display: none !important; }
 body.density-compact { --space-3: 9px; --space-4: 12px; --space-5: 16px; }
 body.no-animations *, body.no-animations *::before, body.no-animations *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 body.studio-density-compact .studio__left { padding: var(--space-2); }
+.sc-row--match {
+  background: var(--accent-soft, rgba(16, 185, 129, 0.14));
+  box-shadow: inset 3px 0 0 var(--accent);
+  border-radius: var(--radius-sm);
+  padding-left: var(--space-2); padding-right: var(--space-2);
+}
 @media (max-width: 700px) {
+  /* Compact stacked settings: section nav becomes a horizontal chip strip
+     on top, content always visible full-width below it (no blank pane,
+     no hidden content), with tighter rows and header. */
   .settings-centre { width: 100vw; }
-  .sc-nav { width: 150px; }
-  body.sc-detail-open .sc-nav { display: none; }
-  body:not(.sc-detail-open) .sc-content { display: none; }
+  .sc-header { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .sc-search { order: 3; flex: 1 1 100%; max-width: none; margin-left: 0; height: 36px; }
+  .sc-body { flex-direction: column; }
+  .sc-nav {
+    width: 100%; flex: 0 0 auto; flex-direction: row; flex-wrap: nowrap;
+    overflow-x: auto; overflow-y: hidden; padding: 8px 10px; gap: 6px;
+    border-right: 0; border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .sc-nav::-webkit-scrollbar { display: none; }
+  .sc-nav__group { display: none; }
+  .sc-nav__item { white-space: nowrap; padding: 6px 11px; font-size: 13px; border-radius: var(--radius-pill); }
+  .sc-content { padding: 10px 14px 20px; flex: 1 1 auto; }
+  .sc-head { margin-bottom: 8px; }
+  .sc-head__title { font-size: 18px; }
+  .sc-head__desc { font-size: 12px; line-height: 1.4; }
+  .sc-row { padding: 8px 0; gap: 10px; }
+  .sc-row__title { font-size: 14px; }
+  .sc-row__desc { font-size: 12px; line-height: 1.35; }
   .sc-select { width: 150px; }
   .sc-range input[type="range"] { width: 110px; }
 }

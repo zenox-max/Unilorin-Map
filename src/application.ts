@@ -249,13 +249,15 @@ export function applyMapQuality(force = false): void {
     const target = eff === "saver" ? 1 : eff === "high" ? Math.min(dpr, 2.5) : Math.min(dpr, 2);
     try { map.setPixelRatio(target); } catch { /* older renderer */ }
     if (eff === "saver") {
-      mapPreferences.reducedDetail = true;
+      // Saver mode must NOT disable 3D buildings: extrusions are cheap GPU
+      // fills, and the photoreal mesh set is capped by quality (120 nearest
+      // buildings in syncBuildingModels). Auto quality therefore never
+      // flips/persists reducedDetail — that stays a manual user override.
       try { map.setMaxZoom(17); } catch { /* map not ready */ }
       if (mapPreferences.terrain) {
         mapPreferences.terrain = false;
         try { setTerrain(false); } catch { /* map not ready */ }
       }
-      saveMapPreferences();
     }
   } catch { /* map/settings may not be ready yet */ }
 }
@@ -301,8 +303,21 @@ export async function applyPhotorealMode(): Promise<void> {
     }
     const m = await ensureStudio().catch(() => null);
     if (!m) { toast("Photorealistic 3D unavailable — studio chunk failed to load."); return; }
+    // Seamless ON: photoreal implies the Buildings 3D layer itself — enable
+    // it, clear any legacy reduced-detail override, and pitch the camera so
+    // the models are actually visible (incl. over Satellite basemap).
+    mapPreferences.buildings3d = true;
+    mapPreferences.reducedDetail = false;
+    applyFootprintVisibility();
+    saveMapPreferences();
+    if (map.getPitch() < 35) map.easeTo({ pitch: 55, duration: 550 });
     await m.syncBuildingModels(true);
-    applyExtrusionExclusions(m.getCoveredBuildingIds());
+    // Only hide extrusions under meshes that sync actually covered; an
+    // empty cover list (mesh build failed) keeps plain 3D extrusions, so
+    // every building stays 3D either way.
+    const covered = m.getCoveredBuildingIds();
+    if (covered.length > 0) applyExtrusionExclusions(covered);
+    syncModeButtons();
   } finally {
     updatePhotorealToggleUI(false);
   }
@@ -337,13 +352,16 @@ function loadMapPreferences(): MapPreferences {
         buildings3d: value.buildings3d !== false,
         terrain: value.terrain === true,
         terrainExaggeration: typeof value.terrainExaggeration === "number" ? Math.max(0.5, Math.min(2.5, value.terrainExaggeration)) : 1.2,
-        reducedDetail: value.reducedDetail === true,
+        // Legacy migration: auto-saver used to persist reducedDetail=true,
+        // silently hiding all 3D buildings for returning users. Ignore the
+        // stored flag; reduced-detail is now manual-only (Settings toggle).
+        reducedDetail: false,
       };
     }
   } catch {
     // Use defaults when browser storage is unavailable or invalid.
   }
-  return { footprints: false, placeLabels: true, surveyPins: true, buildings3d: true, terrain: false, terrainExaggeration: 1.2, reducedDetail: isLowEndDevice() };
+  return { footprints: false, placeLabels: true, surveyPins: true, buildings3d: true, terrain: false, terrainExaggeration: 1.2, reducedDetail: false };
 }
 export const mapPreferences = loadMapPreferences();
 export function saveMapPreferences(): void {
@@ -490,7 +508,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sidebarAutoCollapse: false,
   animations: true,
   debugMode: false,
-  photoreal3d: false,
+  photoreal3d: true,
   mapQuality: "auto",
   featureFlags: { studioRouterPack: true, osmLiveFetch: true, experimentalStudioTools: true },
 };
@@ -1069,7 +1087,7 @@ export async function installImportedBuildings(): Promise<void> {
     map.addSource("custom-buildings", { type: "geojson", data: data as maplibregl.GeoJSONSourceSpecification["data"] });
     map.addLayer({ id: "custom-buildings-fill", type: "fill", source: "custom-buildings", paint: { "fill-color": "#22d3ee", "fill-opacity": 0.15 } });
     map.addLayer({ id: "custom-buildings-outline", type: "line", source: "custom-buildings", paint: { "line-color": "#22d3ee", "line-width": 1.5 } });
-    map.addLayer({ id: "custom-buildings-3d", type: "fill-extrusion", source: "custom-buildings", minzoom: 15, paint: {
+    map.addLayer({ id: "custom-buildings-3d", type: "fill-extrusion", source: "custom-buildings", minzoom: 14, paint: {
       "fill-extrusion-color": ["coalesce", ["get", "render_color"], ["case", ["==", ["get", "height_method"], "measured"], "#4fae94", "#6fb6c9"]],
       "fill-extrusion-vertical-gradient": true,
       "fill-extrusion-height": ["case", [">", ["to-number", ["coalesce", ["get", "height_est_m"], 0]], 0], ["to-number", ["get", "height_est_m"]], [">", ["to-number", ["coalesce", ["get", "levels"], 0]], 0], ["*", ["to-number", ["get", "levels"]], 3.2], 4],
@@ -1215,9 +1233,22 @@ document.body.appendChild(settingsPanel);
    cursor. If the bridge is not running the button says so honestly. */
 export const HEX_BRIDGE_URL = (((import.meta.env.VITE_HEX_BRIDGE_URL as string | undefined) ?? "http://127.0.0.1:8799")).replace(/\/$/, "");
 export type VoiceTarget = HTMLInputElement | HTMLTextAreaElement;
+type SpeechRecog = {
+  lang: string; interimResults: boolean; maxAlternatives: number; continuous: boolean;
+  processLocally?: boolean;
+  start: () => void; stop: () => void; abort: () => void;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; [i: number]: { transcript: string } }> }) => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+};
+type SpeechRecogCtor = (new () => SpeechRecog) & {
+  available?: (options: { langs: string[]; processLocally: boolean }) => Promise<string>;
+  install?: (options: { langs: string[]; processLocally: boolean }) => Promise<boolean>;
+};
 export type VoiceSession =
   | { mode: "file"; target: VoiceTarget; button: HTMLButtonElement; recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; finished: boolean }
-  | { mode: "dictation"; target: VoiceTarget; button: HTMLButtonElement };
+  | { mode: "dictation"; target: VoiceTarget; button: HTMLButtonElement }
+  | { mode: "speech"; target: VoiceTarget; button: HTMLButtonElement; recognition: SpeechRecog; finalText: string; interimText: string; cancelled: boolean; errorShown: boolean };
 export let voiceSession: VoiceSession | null = null;
 export function hexBridgeHint(): string {
   return `Hex voice bridge unavailable at ${HEX_BRIDGE_URL}. Start it on this PC with: npm run hex-bridge (see tools/hex-bridge.mjs).`;
@@ -1261,8 +1292,13 @@ export function stopVoiceSession(transcribeIt: boolean): void {
   if (!session) return;
   voiceSession = null;
   session.button.classList.remove("voice-btn--recording");
-  session.button.setAttribute("aria-label", "Voice input (Hex) — start recording");
-  session.button.title = "Voice input (Hex) — record, transcribe locally, insert text";
+  session.button.setAttribute("aria-label", "Voice input — start recording");
+  session.button.title = "Voice input — tap, speak, tap again to insert text";
+  if (session.mode === "speech") {
+    session.cancelled = !transcribeIt;
+    try { if (transcribeIt) session.recognition.stop(); else session.recognition.abort(); } catch { /* already ended */ }
+    return;
+  }
   if (session.mode === "dictation") {
     const { target, button } = session;
     if (!transcribeIt) {
@@ -1286,7 +1322,7 @@ export function stopVoiceSession(transcribeIt: boolean): void {
       } finally {
         window.clearInterval(busyTimer);
         button.classList.remove("voice-btn--busy");
-        button.title = "Voice input (Hex) — record, transcribe locally, insert text";
+        button.title = "Voice input — tap, speak, tap again to insert text";
       }
     })();
     return;
@@ -1307,7 +1343,7 @@ export function stopVoiceSession(transcribeIt: boolean): void {
     void transcribeWithHex(blob)
       .then((text) => insertTranscript(target, text, button.dataset.voiceReplace === "1"))
       .catch((err) => toast(err instanceof Error ? err.message : "Voice transcription failed."))
-      .finally(() => { window.clearInterval(busyTimer); button.classList.remove("voice-btn--busy"); button.title = "Voice input (Hex) — record, transcribe locally, insert text"; });
+      .finally(() => { window.clearInterval(busyTimer); button.classList.remove("voice-btn--busy"); button.title = "Voice input — tap, speak, tap again to insert text"; });
   };
   recorder.onstop = finish;
   // If the recorder already stopped on its own (mic track ended), stop()
@@ -1346,6 +1382,111 @@ export function toggleVoiceRecording(target: VoiceTarget, button: HTMLButtonElem
       toast("Listening via Hex — speak, then click the microphone again.");
       return;
     }
+    // Browser-native fallback (phones/production): the Web Speech API needs
+    // no PC bridge — 127.0.0.1:8799 on a phone is the phone itself, so the
+    // Hex paths above can never work there. Chrome/Brave on Android and
+    // desktop Chrome support this over HTTPS (audio goes to the browser
+    // vendor's speech service; local Hex stays preferred when reachable).
+    const w = window as unknown as { SpeechRecognition?: SpeechRecogCtor; webkitSpeechRecognition?: SpeechRecogCtor };
+    const SR = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (SR && window.isSecureContext) {
+      try {
+        const recognition = new SR();
+        recognition.lang = navigator.language || "en-US";
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
+        const session: Extract<VoiceSession, { mode: "speech" }> = { mode: "speech", target, button, recognition, finalText: "", interimText: "", cancelled: false, errorShown: false };
+        recognition.onresult = (e) => {
+          let interim = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const r = e.results[i];
+            const txt = r?.[0]?.transcript ?? "";
+            if (r?.isFinal) session.finalText += txt;
+            else interim += txt;
+          }
+          session.interimText = (session.finalText + interim).trim();
+          if (button.dataset.voiceReplace === "1" && session.interimText) {
+            target.value = session.interimText;
+            target.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        };
+        recognition.onerror = (e) => {
+          if (session.cancelled || session.errorShown) return;
+          const kind = e.error ?? "";
+          if (kind === "aborted") return;
+          session.errorShown = true;
+          toast(kind === "not-allowed" || kind === "service-not-allowed"
+            ? "Microphone permission denied — allow mic access for this site to use voice search."
+            : kind === "audio-capture" ? "No microphone found — connect one or type your search instead."
+            : kind === "no-speech" ? "No speech detected — try again closer to the microphone."
+            : kind === "network" ? "Voice search needs a network connection in this browser (or install its speech model)."
+            : kind === "language-not-supported" ? "This browser doesn't support voice recognition for your language yet — try Chrome, Edge or Safari, or type instead."
+            : "Voice search isn't available in this browser — try Chrome, Edge or Safari, or type your search.");
+        };
+        recognition.onend = () => {
+          if (voiceSession === session) voiceSession = null;
+          button.classList.remove("voice-btn--recording", "voice-btn--busy");
+          button.setAttribute("aria-label", "Voice input — start recording");
+          button.title = "Voice input — tap, speak, tap again to insert text";
+          if (session.cancelled) return;
+          // Browsers often end recognition on their own after a pause —
+          // keep the transcript either way, not only on a manual stop.
+          const text = session.finalText.trim() || session.interimText || (button.dataset.voiceReplace === "1" ? target.value.trim() : "");
+          if (text) insertTranscript(target, text, button.dataset.voiceReplace === "1");
+          else if (!session.errorShown) toast("No speech detected — try again closer to the microphone.");
+        };
+        voiceSession = session;
+        // On-device first where the browser supports the newer checks:
+        // an already-installed pack is used locally; Brave/Firefox desktop
+        // (no cloud service) are offered their one-time model install from
+        // this click. Everywhere else the browser's default service runs.
+        try {
+          if (typeof SR.available === "function") {
+            const availability = await SR.available({ langs: [recognition.lang], processLocally: true });
+            if (availability === "available") {
+              recognition.processLocally = true;
+            } else if ((availability === "downloadable" || availability === "downloading") && typeof SR.install === "function") {
+              const nav = navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
+              const isBrave = /Brave/i.test(navigator.userAgent) || (typeof nav.brave?.isBrave === "function" ? await nav.brave.isBrave().catch(() => false) : false);
+              const isFirefoxDesktop = /Firefox/i.test(navigator.userAgent);
+              if ((isBrave || isFirefoxDesktop) && voiceSession === session && !session.cancelled) {
+                button.classList.add("voice-btn--busy");
+                button.title = "Downloading speech model…";
+                toast("Downloading this browser's speech model (one-time)…");
+                const installed = await SR.install({ langs: [recognition.lang], processLocally: true }).catch(() => false);
+                button.classList.remove("voice-btn--busy");
+                if (installed) recognition.processLocally = true;
+              }
+            }
+          }
+        } catch { /* availability checks are best-effort; default service may still work */ }
+        if (session.cancelled || voiceSession !== session) return;
+        button.classList.add("voice-btn--recording");
+        button.setAttribute("aria-label", "Stop recording");
+        button.title = "Listening… click to stop";
+        recognition.start();
+        toast("Listening — speak, then click the microphone again.");
+        return;
+      } catch (err) {
+        if (voiceSession?.button === button) voiceSession = null;
+        button.classList.remove("voice-btn--recording", "voice-btn--busy");
+        console.info("[voice] browser speech recognition could not start here:", err);
+        toast("Voice search isn't available in this browser — try Chrome, Edge or Safari, or type your search.");
+        return;
+      }
+    }
+    // No usable browser speech engine: the loopback Hex bridge can only
+    // work when this page itself runs on the same machine (localhost dev),
+    // never from a phone/production visitor whose 127.0.0.1 is themselves.
+    const bridgeIsLoopback = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/.test(HEX_BRIDGE_URL);
+    const pageIsLocal = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
+    if (bridgeIsLoopback && !pageIsLocal) {
+      toast(!window.isSecureContext
+        ? "Voice search needs HTTPS — open the site over https:// (or use typing) in this browser."
+        : "Voice search isn't supported in this browser — try Chrome, Edge or Safari, or type your search.");
+      return;
+    }
     // Fallback: record in the browser and send the audio file to the bridge
     // (works with Hex stopped, but each call reloads the model — slower).
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
@@ -1379,8 +1520,8 @@ export function makeVoiceButton(target: VoiceTarget, opts: { replace?: boolean; 
   b.type = "button";
   b.className = opts.className ?? "voice-btn";
   b.innerHTML = UI_ICONS.mic;
-  b.setAttribute("aria-label", "Voice input (Hex) — start recording");
-  b.title = "Voice input (Hex) — record, transcribe locally, insert text";
+  b.setAttribute("aria-label", "Voice input — start recording");
+  b.title = "Voice input — tap, speak, tap again to insert text (local Hex on this PC when available)";
   if (opts.replace) b.dataset.voiceReplace = "1";
   b.addEventListener("click", (e) => { e.preventDefault(); toggleVoiceRecording(target, b); });
   return b;
@@ -1555,7 +1696,10 @@ export function scorePlace(p: Place, rawQuery: string): number {
   if (name === q || osmName === q) score = Math.max(score, 100);
   if (aliases.includes(q)) score = Math.max(score, 95);
   if (name.startsWith(q) || osmName.startsWith(q)) score = Math.max(score, 90);
-  if (aliases.some((a) => a.startsWith(q))) score = Math.max(score, 85);
+  // Alias prefix ranks BELOW a name substring match: otherwise a place whose
+  // hidden alias merely starts with the query (e.g. Block 7, alias "Chemical
+  // Engineering Laboratory") outranks the place actually named by the query.
+  if (aliases.some((a) => a.startsWith(q))) score = Math.max(score, 72);
   if (name.includes(q) || osmName.includes(q)) score = Math.max(score, 75);
   if (aliases.some((a) => a.includes(q))) score = Math.max(score, 70);
   // Acronym: initials of the name's words, e.g. "uol" → University of Ilorin
@@ -1573,12 +1717,17 @@ export function scorePlace(p: Place, rawQuery: string): number {
     if (altName.startsWith(altQ) || altOsm.startsWith(altQ)) score = Math.max(score, 90);
     if (altName.includes(altQ) || altOsm.includes(altQ)) score = Math.max(score, 75);
   }
-  // Every query token present somewhere in the name/aliases
+  // Every query token present as a whole word (or word prefix) in the
+  // name/aliases. Substring matching let short tokens like "of"/"i" match
+  // inside unrelated words, flooding results with nearby irrelevant places.
   const haystack = [name, osmName, ...aliases].join(" ");
   const qTokens = q.split(" ").filter(Boolean);
-  if (qTokens.length > 1 && qTokens.every((t) => haystack.includes(t))) score = Math.max(score, 66);
+  const haystackWords = haystack.split(" ").filter(Boolean);
+  const tokenPresent = (token: string, words: string[]): boolean =>
+    token.length === 1 ? words.includes(token) : words.some((w) => w === token || w.startsWith(token));
+  if (qTokens.length > 1 && qTokens.every((t) => tokenPresent(t, haystackWords))) score = Math.max(score, 66);
   const altHaystack = romanNorm(haystack);
-  if (altHaystack !== haystack && altQ.split(" ").filter(Boolean).every((t) => altHaystack.includes(t))) score = Math.max(score, 66);
+  if (altHaystack !== haystack && altQ.split(" ").filter(Boolean).every((t) => tokenPresent(t, altHaystack.split(" ").filter(Boolean)))) score = Math.max(score, 66);
   // Category discovery: searching "hostel" or "library" finds that category
   if (category === q || category.includes(q)) score = Math.max(score, 60);
   // Typo tolerance: close token matches
@@ -1588,7 +1737,9 @@ export function scorePlace(p: Place, rawQuery: string): number {
       if (qt.length < 3) continue;
       const limit = qt.length >= 6 ? 2 : 1;
       if (nameTokens.some((nt) => levenshtein(qt, nt) <= limit)) { score = Math.max(score, 50); break; }
-      if (nameTokens.some((nt) => nt.startsWith(qt) || qt.startsWith(nt))) { score = Math.max(score, 55); break; }
+      // Require 3+ chars on BOTH sides: a 1-char name token ("i" in NSLT I,
+      // "c" in Nutri C) otherwise prefix-matches almost any query token.
+      if (nameTokens.some((nt) => nt.length >= 3 && (nt.startsWith(qt) || qt.startsWith(nt)))) { score = Math.max(score, 55); break; }
     }
   }
   return score;
@@ -8885,7 +9036,14 @@ export function makeLayerToggle(key: string, label: string, get: () => boolean, 
 }
 makeLayerToggle("buildings3d", "Buildings", () => mapPreferences.buildings3d && !mapPreferences.reducedDetail, () => {
   mapPreferences.buildings3d = !mapPreferences.buildings3d;
-  if (mapPreferences.buildings3d) map.easeTo({ pitch: 55, duration: 500 });
+  if (mapPreferences.buildings3d) {
+    // Turning Buildings on is an explicit request for 3D: clear the manual
+    // reduced-detail override that would otherwise keep every layer hidden,
+    // and (in photoreal mode) sync the detailed meshes to match.
+    mapPreferences.reducedDetail = false;
+    map.easeTo({ pitch: 55, duration: 500 });
+    if (appSettings.photoreal3d) void applyPhotorealMode();
+  }
   applyFootprintVisibility(); saveMapPreferences(); syncModeButtons();
 });
 makeLayerToggle("footprints", "Footprints", () => footprintsVisible, () => {
@@ -9985,7 +10143,7 @@ export async function addOvertureBuildings(): Promise<void> {
       id: "overture-3d",
       type: "fill-extrusion",
       source: "overture",
-      minzoom: 15,
+      minzoom: 14,
       paint: {
         "fill-extrusion-color": ["case", ["get", "low_confidence"], "#9aa7b5", ["coalesce", ["get", "render_color"], "#7d8894"]],
         "fill-extrusion-vertical-gradient": true,
@@ -10034,7 +10192,7 @@ export async function addOvertureBuildings(): Promise<void> {
       id: "context-3d",
       type: "fill-extrusion",
       source: "context",
-      minzoom: 15,
+      minzoom: 14,
       paint: {
         "fill-extrusion-color": ["coalesce", ["get", "render_color"], "#8b95a1"],
         "fill-extrusion-vertical-gradient": true,
