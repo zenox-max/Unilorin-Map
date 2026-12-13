@@ -73,7 +73,7 @@ preserved. Server-side submission checks remain server-side by design.
 ## Phase 7 — 2D/3D experience improvements · in progress
 
 Done: signature **globe-to-campus tour** in MapLibre (optional,
-cancellable, reduced-motion aware; `globe-tour-test.mjs` 6/6); existing
+cancellable, reduced-motion aware; `tests/manual/globe-tour-test.mjs` 6/6); existing
 label prioritisation/collision behaviour of MapLibre symbol layers;
 procedural Three.js models already use real footprints + verified
 levels/heights (windows, roofs, floors) without fabricated detail.
@@ -167,8 +167,8 @@ stabilises.
   detection. Explicit user settings always win after first save.
   Runtime re-detection mid-session is not implemented.
 - Regression suite on every renderer-adjacent change: `npm run build`,
-  `navigation-test.mjs`, `geo-sync-test.mjs`, `globe-tour-test.mjs`,
-  `place-community-test.mjs`, `open-geo-test.mjs`.
+  `tests/manual/navigation-test.mjs`, `tests/manual/geo-sync-test.mjs`, `tests/manual/globe-tour-test.mjs`,
+  `tests/manual/place-community-test.mjs`, `tests/manual/open-geo-test.mjs`.
 
 ## Future idea — Android app · planned (not started)
 

@@ -86,8 +86,8 @@ capture notes.
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/04-navigation.jpg" alt="Directions panel with origin, destination and Walk or Drive modes" width="780">
-  <br><em>Navigation — internal routing panel (Walk/Drive, never leaves the app)</em>
+  <img src="docs/assets/screenshots/04-navigation.jpg" alt="Directions panel with a computed walking route from University Library to University Stadium, fastest route card and Start navigation" width="780">
+  <br><em>Navigation — computed walk routes with alternatives (never leaves the app)</em>
 </p>
 
 <p align="center">

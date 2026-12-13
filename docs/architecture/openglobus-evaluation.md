@@ -143,7 +143,7 @@ campus (zoom 15.5, pitch 52). It is cancellable by any pointer/wheel
 interaction, clears its active state on completion/cancel, and takes a
 single short transition under `prefers-reduced-motion`. Direct entry
 into the campus map remains the default. Verified by
-`globe-tour-test.mjs` (6/6: presence/label, mid-flight position,
+`tests/manual/globe-tour-test.mjs` (6/6: presence/label, mid-flight position,
 completion + state clearing, cancellation, reduced-motion, zero page
 errors). Supporting polish in the same change: always-visible
 `:focus-visible` outlines and tabular numerals for status/meta readouts.

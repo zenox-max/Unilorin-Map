@@ -165,10 +165,10 @@ navigable automatically.
 | `npm --prefix server start` | Backend API in production mode |
 
 Standalone end-to-end check scripts live at the repo root
-(`navigation-test.mjs`, `geo-sync-test.mjs`, `geo-sync-review-test.mjs`,
-`studio-id-test.mjs`, `studio-overhaul-test.mjs`,
-`place-community-test.mjs`, `place-community-api-test.mjs`,
-`open-geo-test.mjs`). They expect the dev server at
+(`tests/manual/navigation-test.mjs`, `tests/manual/geo-sync-test.mjs`, `tests/manual/geo-sync-review-test.mjs`,
+`tests/manual/studio-id-test.mjs`, `tests/manual/studio-overhaul-test.mjs`,
+`tests/manual/place-community-test.mjs`, `tests/manual/place-community-api-test.mjs`,
+`tests/manual/open-geo-test.mjs`). They expect the dev server at
 `http://127.0.0.1:5173`; install browsers once with
 `npx playwright install chromium`. Media/community checks additionally
 need the backend running.

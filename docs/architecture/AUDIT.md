@@ -135,9 +135,9 @@ real cost, to be benchmarked in Phase 9.
 ## 6. Tests & build (as found)
 
 - Standalone Node/Playwright check scripts at repo root
-  (`navigation-test.mjs`, `geo-sync-test.mjs`, `geo-sync-review-test.mjs`,
-  `place-community-test.mjs`, `place-community-api-test.mjs`,
-  `studio-id-test.mjs`, `studio-overhaul-test.mjs`, `open-geo-test.mjs`):
+  (`tests/manual/navigation-test.mjs`, `tests/manual/geo-sync-test.mjs`, `tests/manual/geo-sync-review-test.mjs`,
+  `tests/manual/place-community-test.mjs`, `tests/manual/place-community-api-test.mjs`,
+  `tests/manual/studio-id-test.mjs`, `tests/manual/studio-overhaul-test.mjs`, `tests/manual/open-geo-test.mjs`):
   they assume a dev server at `http://127.0.0.1:5173` (hard-coded BASE) and,
   for API checks, a running backend.
 - `playwright.config.ts` is **stale/vestigial**: its `testDir: ./src` contains

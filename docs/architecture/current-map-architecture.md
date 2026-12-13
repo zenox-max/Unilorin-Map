@@ -30,7 +30,7 @@ copied into `dist/`):
 | `context_buildings.geojson` | 94 | Polygon | Surrounding context footprints |
 | `data/overture_buildings.geojson` | 8,728 | Polygon | Raw Overture/Google Open Buildings source the campus file was derived from. **Not fetched by the app** (verified: no reference in `src/`); moved out of `public/` into `data/` (see `data/README.md`) so it is retained for provenance/reprocessing but no longer shipped in `dist/` |
 | `place-details.json` | keyed by place ID | — | Curated descriptions/photographs without code changes |
-| `unilorin_survey_*.geojson` | — | mixed | Bundled field-survey exports, merged at load |
+| `data/survey/unilorin_survey_*.geojson` | — | mixed | Bundled field-survey exports, merged at load |
 
 Runtime/browser stores (all `localStorage`, versioned keys): map
 preferences, settings + profiles, recent searches, field survey + paths,
