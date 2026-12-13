@@ -58,6 +58,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/ready", get(routes::health::ready))
         .route("/api/health", get(routes::health::api_health))
         .route("/api/geo/elevation", get(routes::geo::elevation))
+        .route("/api/geocode/api", get(routes::geo::geocode))
+        .route("/api/geocode/api/", get(routes::geo::geocode))
         .route("/api/public/features", get(routes::places::public_features))
         .route("/api/places", get(routes::places::list_places))
         .route("/api/places/{id}", get(routes::places::get_place))
