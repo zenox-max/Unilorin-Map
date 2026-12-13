@@ -36,7 +36,8 @@ Write-Host "Backend healthy."
 $cloudflared = "C:\Program Files (x86)\cloudflared\cloudflared.exe"
 if (-not (Test-Path $cloudflared)) { ($cloudflared = (Get-Command cloudflared).Source) }
 $log = Join-Path $env:TEMP "cloudflared-tunnel.log"
-Start-Process $cloudflared -ArgumentList "tunnel", "--url", "http://127.0.0.1:8787", "--no-autoupdate" `
+# --protocol http2: QUIC/UDP to the edge times out on this network (Error 1033).
+Start-Process $cloudflared -ArgumentList "tunnel", "--url", "http://127.0.0.1:8787", "--no-autoupdate", "--protocol", "http2" `
   -RedirectStandardOutput $log -RedirectStandardError "$log.err" -NoNewWindow | Out-Null
 
 $tunnelUrl = $null
