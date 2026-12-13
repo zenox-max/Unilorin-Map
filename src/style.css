@@ -423,6 +423,7 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 .layers-bar > .mobile-sat-toggle { display: none; }
 .mobile-sat-toggle--visible { color: var(--accent); }
 .photoreal-toggle .lbl-short { display: none; }
+.photoreal-toggle .lbl-desc { display: none; }
 .photoreal-toggle[aria-busy="true"] { opacity: 0.65; pointer-events: none; }
 .settings-button, .theme-button {
   display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto;
@@ -2016,6 +2017,22 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
 .mobile-map-sheet .explorer-back-btn { display: none; }
 .mobile-map-sheet .photoreal-toggle .lbl-full { display: none !important; }
 .mobile-map-sheet .photoreal-toggle .lbl-short { display: inline !important; }
+/* Photoreal 3D gets its own full-width, explained row in the sheet so it is
+   not mistaken for the separate red "3D" basemap (extrusion) button. */
+.mobile-map-sheet .photoreal-toggle {
+  flex: 1 1 100%; order: 99; justify-content: flex-start; text-align: left;
+  flex-wrap: wrap; align-items: center; column-gap: var(--space-2);
+  box-sizing: border-box; min-width: 0; max-width: 100%;
+  height: auto; min-height: 44px; padding: var(--space-2) var(--space-3);
+}
+.mobile-map-sheet .photoreal-toggle .lbl-desc {
+  display: block !important; flex: 1 1 100%; min-width: 0;
+  white-space: normal; overflow-wrap: break-word;
+  font-size: 11px; font-weight: 400;
+  color: var(--muted); line-height: 1.4; margin-top: 2px;
+}
+.mobile-map-sheet .photoreal-toggle--active .lbl-desc,
+.mobile-map-sheet .photoreal-toggle.basemap-option--active .lbl-desc { color: rgba(255,255,255,0.82); }
 .mobile-map-sheet .survey-toolbar {
   display: flex; flex-wrap: wrap; gap: 6px; padding: 0;
   background: transparent; border: 0; box-shadow: none;

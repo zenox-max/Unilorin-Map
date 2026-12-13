@@ -8789,10 +8789,13 @@ photorealToggleBtn.id = "photorealToggleBtn";
 // Prominent home in the main basemap control cluster (next to Map/Satellite/
 // Terrain/3D), so it is always visible without opening 3D Explorer or settings.
 photorealToggleBtn.className = "basemap-option photoreal-toggle";
-photorealToggleBtn.innerHTML = `${ICON_3D}<span class="lbl lbl-full">Photorealistic Buildings</span><span class="lbl lbl-short">Photo 3D</span>`;
+photorealToggleBtn.innerHTML = `${ICON_3D}<span class="lbl lbl-full">Photorealistic Buildings</span><span class="lbl lbl-short">Photoreal 3D</span><span class="lbl lbl-desc">Detailed building models with roofs &amp; textures — replaces plain 3D extrusions</span>`;
 photorealToggleBtn.addEventListener("click", () => {
   updateSetting("photoreal3d", !appSettings.photoreal3d);
   void applyPhotorealMode();
+  toast(appSettings.photoreal3d
+    ? "Photorealistic 3D on — detailed building models (may be heavier on low-end phones)."
+    : "Photorealistic 3D off — plain 3D extrusions.");
 });
 basemapControl.insertBefore(photorealToggleBtn, settingsButton);
 explorerBar.append(explorerBackBtn, pitchGroup, bearingGroup, viewpointGroup, explorerMode, explorerHint);
@@ -9055,7 +9058,7 @@ export function maybeShowWelcome(): void {
 {
   const about = document.createElement("div");
   about.className = "settings-about";
-  about.innerHTML = `<img class="settings-logo" src="/logo.png" alt="University of Ilorin crest"><strong>About UNILORIN Maps</strong><br>Version 1.0 · University of Ilorin campus mapping<br><span style="color:var(--muted)">Base map © OpenFreeMap / OpenMapTiles · Imagery © Esri · Buildings © Overture Maps &amp; OpenStreetMap contributors · Terrain © AWS Terrain Tiles · Geocoding © Photon/OpenStreetMap · Elevation © OpenTopoData/SRTM</span>`;
+  about.innerHTML = `<img class="settings-logo" src="/logo.png" alt="University of Ilorin crest"><strong>About UNILORIN Maps</strong><br>Version 1.0 · University of Ilorin campus mapping<br>Campus survey by <strong>Popoola Francis</strong><br><span style="color:var(--muted)">Base map © OpenFreeMap / OpenMapTiles · Imagery © Esri · Buildings © Overture Maps &amp; OpenStreetMap contributors · Terrain © AWS Terrain Tiles · Geocoding © Photon/OpenStreetMap · Elevation © OpenTopoData/SRTM</span>`;
   settingsPanel.appendChild(about);
   const resetBtn = document.createElement("button");
   resetBtn.type = "button";
