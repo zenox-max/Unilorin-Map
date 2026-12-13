@@ -1730,11 +1730,14 @@ export function scorePlace(p: Place, rawQuery: string): number {
   if (altHaystack !== haystack && altQ.split(" ").filter(Boolean).every((t) => tokenPresent(t, altHaystack.split(" ").filter(Boolean)))) score = Math.max(score, 66);
   // Category discovery: searching "hostel" or "library" finds that category
   if (category === q || category.includes(q)) score = Math.max(score, 60);
-  // Typo tolerance: close token matches
+  // Typo tolerance: close token matches. Campus-generic tokens are skipped:
+  // matching "university"/"ilorin" by edit distance alone scored dozens of
+  // irrelevant places at 50 and flooded long queries (e.g. "...Teaching Hospital").
   if (score === 0 && qTokens.length > 0) {
+    const GENERIC_TOKENS = new Set(["university", "ilorin", "unilorin", "faculty", "department", "dept", "college", "school", "centre", "center", "hall", "building", "block", "new", "main", "central", "general"]);
     const nameTokens = haystack.split(" ").filter(Boolean);
     for (const qt of qTokens) {
-      if (qt.length < 3) continue;
+      if (qt.length < 3 || GENERIC_TOKENS.has(qt)) continue;
       const limit = qt.length >= 6 ? 2 : 1;
       if (nameTokens.some((nt) => levenshtein(qt, nt) <= limit)) { score = Math.max(score, 50); break; }
       // Require 3+ chars on BOTH sides: a 1-char name token ("i" in NSLT I,
@@ -7429,26 +7432,43 @@ function nearestEntrancesFor(destPlace: Place, destCoord: [number, number]) {
     : null;
   return resolveEntrances(destCoord, footprint, entrancePlaces);
 }
+const routeCache = new Map<string, { at: number; value: { routes: OsrmRoute[]; walkingPaceFallback: boolean } }>();
 export async function fetchOsrmRoutes(origin: [number, number], dest: [number, number], mode: "foot" | "car"): Promise<{ routes: OsrmRoute[]; walkingPaceFallback: boolean }> {
   const profile = mode === "foot" ? "routed-foot" : "routed-car";
   const coordsParam = `${origin[0]},${origin[1]};${dest[0]},${dest[1]}`;
   const query = `overview=full&geometries=geojson&alternatives=${appSettings.navAlternatives}&steps=true`;
+  // Brief in-memory cache: repeat taps, mode flapping and nearby reroutes
+  // (origin rounded to ~100 m) reuse the last answer instead of refetching.
+  const cacheKey = `${mode}|${origin[0].toFixed(3)},${origin[1].toFixed(3)}|${coordsParam.split(";")[1]}|${appSettings.navAlternatives}`;
+  const cached = routeCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 120_000) return cached.value;
   // Optional self-hosted OSRM instances (set VITE_OSRM_FOOT_URL /
-  // VITE_OSRM_CAR_URL to e.g. http://localhost:5000) are tried first;
-  // the public demo servers remain as fallback.
+  // VITE_OSRM_CAR_URL) are tried first — but a loopback base baked into a
+  // production build (via .env.local) points at the *visitor's own device*,
+  // so it is only used when this page itself runs on that same machine.
   const selfHostedBase = (mode === "foot" ? import.meta.env.VITE_OSRM_FOOT_URL : import.meta.env.VITE_OSRM_CAR_URL) as string | undefined;
-  const endpoints: Array<{ url: string; walkingPace: boolean }> = [];
+  const isLoopbackHost = (h: string): boolean => h === "localhost" || h === "127.0.0.1" || h === "::1" || h === "[::1]";
+  const pageIsLocal = isLoopbackHost(location.hostname);
+  const endpoints: Array<{ url: string; walkingPace: boolean; timeoutMs: number }> = [];
   if (selfHostedBase) {
-    endpoints.push({ url: `${selfHostedBase.replace(/\/$/, "")}/route/v1/${mode === "foot" ? "foot" : "driving"}/${coordsParam}?${query}`, walkingPace: false });
+    let host = "";
+    try { host = new URL(selfHostedBase).hostname; } catch { host = ""; }
+    if (!isLoopbackHost(host) || pageIsLocal) {
+      endpoints.push({ url: `${selfHostedBase.replace(/\/$/, "")}/route/v1/${mode === "foot" ? "foot" : "driving"}/${coordsParam}?${query}`, walkingPace: false, timeoutMs: 3500 });
+    }
   }
   endpoints.push(
-    { url: `https://routing.openstreetmap.org/${profile}/route/v1/${coordsParam}?${query}`, walkingPace: false },
-    { url: `https://router.project-osrm.org/route/v1/driving/${coordsParam}?${query}`, walkingPace: mode === "foot" },
+    { url: `https://routing.openstreetmap.org/${profile}/route/v1/${coordsParam}?${query}`, walkingPace: false, timeoutMs: 8000 },
+    { url: `https://router.project-osrm.org/route/v1/driving/${coordsParam}?${query}`, walkingPace: mode === "foot", timeoutMs: 8000 },
   );
-  let lastError: unknown = null;
-  for (const ep of endpoints) {
+  // Race the endpoints in parallel with per-endpoint timeouts: the fastest
+  // healthy service wins instead of waiting out each dead/slow one in turn
+  // (the previous sequential, timeout-less chain was the navigation lag).
+  const controllers = endpoints.map(() => new AbortController());
+  const attempts = endpoints.map(async (ep, i) => {
+    const timer = window.setTimeout(() => { try { controllers[i].abort(); } catch { /* noop */ } }, ep.timeoutMs);
     try {
-      const res = await fetch(ep.url);
+      const res = await fetch(ep.url, { signal: controllers[i].signal });
       if (!res.ok) throw new Error(`Routing service: HTTP ${res.status}`);
       const data = (await res.json()) as { routes?: OsrmRoute[]; message?: string };
       if (!data.routes || data.routes.length === 0) throw new Error(data.message ?? "No route returned.");
@@ -7456,11 +7476,22 @@ export async function fetchOsrmRoutes(origin: [number, number], dest: [number, n
         ? data.routes.map((r) => ({ ...r, duration: r.distance / 1.4 }))
         : data.routes;
       return { routes, walkingPaceFallback: ep.walkingPace };
-    } catch (err) {
-      lastError = err;
+    } finally {
+      window.clearTimeout(timer);
     }
+  });
+  try {
+    const winner = await Promise.any(attempts);
+    routeCache.set(cacheKey, { at: Date.now(), value: winner });
+    if (routeCache.size > 40) routeCache.clear();
+    return winner;
+  } catch (err) {
+    // Promise.any rejects with an AggregateError when every endpoint fails.
+    const first = err instanceof AggregateError ? (err.errors?.[0] as unknown) : err;
+    throw first instanceof Error ? first : new Error("Routing failed.");
+  } finally {
+    for (const c of controllers) { try { c.abort(); } catch { /* already settled */ } }
   }
-  throw lastError instanceof Error ? lastError : new Error("Routing failed.");
 }
 let routeComputeSeq = 0;
 export async function computeRoute(): Promise<void> {
@@ -7961,9 +7992,16 @@ export async function rerouteFrom(pos: [number, number]): Promise<void> {
   navState.lastRerouteAt = Date.now();
   updateNavHud();
   try {
-    const { routes } = await fetchOsrmRoutes(pos, navState.dest, navState.mode);
-    if (!navState || !routes[0]?.geometry?.coordinates) throw new Error("No reroute available.");
-    const route = routes[0];
+    let route: OsrmRoute | undefined;
+    try {
+      const { routes } = await fetchOsrmRoutes(pos, navState.dest, navState.mode);
+      route = routes[0];
+    } catch {
+      // Instant offline fallback for walkers: the local campus graph
+      // answers in milliseconds instead of leaving the HUD hanging.
+      if (navState.mode === "foot") route = localNavRoutes(pos, navState.dest)?.[0];
+    }
+    if (!navState || !route?.geometry?.coordinates) throw new Error("No reroute available.");
     const coords = route.geometry!.coordinates;
     navState.route = route;
     navState.coords = coords;
