@@ -39,7 +39,7 @@ jobs:
           done
           curl -sf http://127.0.0.1:5173/ > /dev/null
       - name: Globe tour end-to-end check
-        run: node globe-tour-test.mjs
+        run: node tests/manual/globe-tour-test.mjs
       - name: Show dev server log on failure
         if: failure()
         run: cat vite.log

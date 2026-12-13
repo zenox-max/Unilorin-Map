@@ -1989,6 +1989,19 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
   .toast { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* Icon-only basemap cluster on narrower desktops/laptops: with the
+   photoreal toggle + satellite caret the labelled cluster (~590px) slid
+   UNDER the search bar at <=1400px, hiding the Map/Satellite buttons
+   (clicks landed on the search bar). Icons-only keeps it ~340px wide. */
+@media (max-width: 1400px) {
+  .basemap-option span.lbl { display: none; }
+  .photoreal-toggle .lbl-full { display: none; }
+  .photoreal-toggle .lbl-short { display: inline; }
+}
+@media (max-width: 1180px) {
+  .basemap-control { top: 104px; }
+}
+
 /* ========================================================================
    MOBILE MAP-FIRST SHELL — one consolidated style/layers sheet, compact
    search that expands on focus, keyboard-safe results, icon-only map
