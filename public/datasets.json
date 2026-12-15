@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
-  "version": "0899981b62a4",
-  "generatedAt": "2026-12-13T14:28:06.237Z",
+  "version": "f1621a2c7e8b",
+  "generatedAt": "2026-12-15T23:16:32.314Z",
   "files": [
     {
       "name": "campus_buildings.geojson",
@@ -16,6 +16,13 @@
       "bytes": 33304,
       "sha256": "3c481b794f9251110fcef3f004166373078510ba52edcef29879f7a169a3d610",
       "features": 82
+    },
+    {
+      "name": "offline-routing.geojson",
+      "served": true,
+      "bytes": 216958,
+      "sha256": "9b44c5fd580ab0548a69460f8473dfad677e1d38a7649dab5621f4b2316bbf60",
+      "features": 430
     },
     {
       "name": "overture_buildings.geojson",
