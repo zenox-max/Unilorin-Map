@@ -81,9 +81,9 @@ settingsCentre.querySelector<HTMLButtonElement>("#scBackBtn")?.addEventListener(
     return;
   }
   if (scIntegrationDetail) { scIntegrationDetail = null; renderScContent(); return; }
-  // Desktop two-pane: Back first returns to the section list. On narrow
-  // (stacked) layouts the list stays visible, so Back closes Settings.
-  if (document.body.classList.contains("sc-detail-open") && window.matchMedia("(min-width: 701px)").matches) { document.body.classList.remove("sc-detail-open"); return; }
+  // Back always closes Settings (the section list stays visible in both the
+  // desktop two-pane and the stacked mobile layouts, so a "back to list"
+  // step would look like a dead button — it previously ate the first press).
   app.closeSettingsUI();
 });
 export function scQueryTokens(): string[] {
