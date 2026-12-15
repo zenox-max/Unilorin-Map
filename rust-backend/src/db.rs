@@ -8,6 +8,7 @@ use std::time::Duration;
 /// the Node API (place_profiles, place_media, reviews, moderation, …) are
 /// created by Node and intentionally not redefined here.
 const MIGRATION: &str = r#"
+CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
