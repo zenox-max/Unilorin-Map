@@ -327,7 +327,20 @@ without a custom domain at the root; any plain web server serving `dist/`
 at the web root also works. GeoJSON in `public/` is copied into `dist/`
 automatically.
 
-**Optional backend:**
+**Production backend (already deployed, no Docker needed):** the live
+site at <https://unilorin-map.pages.dev> is served by Cloudflare Pages via
+GitHub Actions; its backend API is the Rust service in `rust-backend/`,
+deployed free on **Render** (Blueprint: [`render.yaml`](render.yaml)) with
+a **Neon** free Postgres database. The GitHub Actions variables
+`VITE_API_URL` / `VITE_STUDIO_API_URL` are set to
+`https://unilorin-api.onrender.com` and baked into the production build —
+that URL is only called by the frontend; visitors always use the
+`.pages.dev` domain. Trade-offs of the free tier: the service sleeps
+after ~15 min idle (first request then waits ~1 min to wake) and
+API-uploaded media is ephemeral. Full deploy/verify steps:
+[`docs/backend-render-neon.md`](docs/backend-render-neon.md).
+
+**Optional local backend (Docker, development only):**
 
 ```powershell
 docker compose up -d --build     # db on :5433, api on :8787
@@ -352,10 +365,10 @@ Full details (including self-hosted OSRM steps): [docs/development/setup.md](doc
 | `npm --prefix server start` | Backend API in production mode |
 
 The repository also contains standalone end-to-end check scripts
-(`navigation-test.mjs`, `geo-sync-test.mjs`, `geo-sync-review-test.mjs`,
-`studio-id-test.mjs`, `studio-overhaul-test.mjs`,
-`place-community-test.mjs`, `place-community-api-test.mjs`,
-`open-geo-test.mjs`). They expect the dev server running at
+(`tests/manual/navigation-test.mjs`, `tests/manual/geo-sync-test.mjs`,
+`tests/manual/geo-sync-review-test.mjs`, `tests/manual/studio-id-test.mjs`,
+`tests/manual/studio-overhaul-test.mjs`, `tests/manual/place-community-test.mjs`,
+`tests/manual/place-community-api-test.mjs`, `tests/manual/open-geo-test.mjs`). They expect the dev server running at
 `http://127.0.0.1:5173`; install browsers once with
 `npx playwright install chromium`. Media/community API checks additionally
 need the backend running. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
