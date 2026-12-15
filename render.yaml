@@ -1,0 +1,26 @@
+# Render Blueprint for the UNILORIN Maps Rust API (free plan).
+# The frontend stays on Cloudflare Pages (https://unilorin-map.pages.dev);
+# this service only provides the backend API. See docs/backend-render-neon.md.
+services:
+  - type: web
+    name: unilorin-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./rust-backend/Dockerfile
+    dockerContext: ./rust-backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Neon direct (non-pooled) connection string, with ?sslmode=require
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://unilorin-map.pages.dev
+      - key: FRONTEND_URL
+        value: https://unilorin-map.pages.dev/
+      - key: PUBLIC_API_URL
+        value: https://unilorin-api.onrender.com
+      - key: INTEGRATION_ENC_KEY
+        sync: false # optional unless OAuth integrations are used; 32-byte hex key
