@@ -177,7 +177,7 @@ export const map = new maplibregl.Map({
   maxPitch: 75,
   center: [4.6718, 8.4799],
   zoom: 15,
-  maxZoom: 19,
+  maxZoom: 20,
   canvasContextAttributes: { antialias: true, powerPreference: "high-performance" },
 });
 
@@ -248,12 +248,14 @@ export function applyMapQuality(force = false): void {
     const dpr = window.devicePixelRatio || 1;
     const target = eff === "saver" ? 1 : eff === "high" ? Math.min(dpr, 2.5) : Math.min(dpr, 2);
     try { map.setPixelRatio(target); } catch { /* older renderer */ }
+    // Deep zoom stays available in every quality mode so users can always
+    // zoom in to a few metres when navigating or inspecting a building.
+    try { map.setMaxZoom(20); } catch { /* map not ready */ }
     if (eff === "saver") {
       // Saver mode must NOT disable 3D buildings: extrusions are cheap GPU
       // fills, and the photoreal mesh set is capped by quality (120 nearest
       // buildings in syncBuildingModels). Auto quality therefore never
       // flips/persists reducedDetail — that stays a manual user override.
-      try { map.setMaxZoom(17); } catch { /* map not ready */ }
       if (mapPreferences.terrain) {
         mapPreferences.terrain = false;
         try { setTerrain(false); } catch { /* map not ready */ }
@@ -695,6 +697,7 @@ export const UI_ICONS = {
   search: svgIcon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
   layers: svgIcon('<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>'),
   directions: svgIcon('<path d="M12 2 19 21l-7-4-7 4 7-19Z"/>'),
+  navigation: svgIcon('<path d="m3 11 19-9-9 19-2-8-8-2Z"/>'),
   pin: svgIcon('<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/>'),
   cube: svgIcon('<path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 12v10"/>'),
   settings: svgIcon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1Z"/>'),
@@ -1034,7 +1037,9 @@ addSetting("Terrain elevation", mapPreferences.terrain, (enabled) => {
 });
 addSetting("Reduced-detail mode", mapPreferences.reducedDetail, (enabled) => {
   mapPreferences.reducedDetail = enabled;
-  map.setMaxZoom(enabled ? 17 : 19);
+  // Reduced detail lightens 3D rendering; it must not cap zoom (the old
+  // zoom-17 cap stopped the scale bar at 50 m).
+  map.setMaxZoom(20);
   applyFootprintVisibility();
   saveMapPreferences();
   syncModeButtons();
@@ -1913,13 +1918,14 @@ sidebarHeader.append(logoWrap, collapseButton);
 
 export const sidebarNav = document.createElement("nav");
 sidebarNav.className = "sidebar-nav";
-export type ViewName = "home" | "search" | "layers" | "directions" | "places" | "3d" | "studio" | "settings" | "admin" | "admin-users" | "admin-login" | "admin-settings";
+export type ViewName = "home" | "search" | "layers" | "directions" | "navigation" | "places" | "3d" | "studio" | "settings" | "admin" | "admin-users" | "admin-login" | "admin-settings";
 export const viewButtons = new Map<ViewName, HTMLButtonElement>();
 export const navItems: Array<{ view: ViewName; label: string; icon: string }> = [
   { view: "home", label: "Home", icon: UI_ICONS.home },
   { view: "search", label: "Search", icon: UI_ICONS.search },
   { view: "layers", label: "Layers", icon: UI_ICONS.layers },
   { view: "directions", label: "Directions", icon: UI_ICONS.directions },
+  { view: "navigation", label: "Navigation", icon: UI_ICONS.navigation },
   { view: "places", label: "Places", icon: UI_ICONS.pin },
   { view: "3d", label: "3D View", icon: UI_ICONS.cube },
   { view: "studio", label: "Map Studio", icon: svgIcon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>') },
@@ -6122,11 +6128,13 @@ export function closeTopPanels(): void {
   adminPanel.hidden = true;
   adminUsersPanel.hidden = true;
   directionsPanel.hidden = true;
+  navigationPanel.hidden = true;
   locationPanel.hidden = true;
   placeMarker.remove();
   clearSelectionHighlight();
   closeSettingsUI();
   document.body.classList.remove("panel-open");
+  document.body.classList.remove("nav-view-open");
 }
 
 /* ========================================================================
@@ -6176,7 +6184,7 @@ export function screenFromHash(): NavScreen | null {
   if (seg === "admin/studio") return { type: "view", view: "studio" };
   if (seg === "admin/login") return { type: "view", view: "admin-login" };
   if (seg === "admin/settings") return { type: "view", view: "admin-settings" };
-  const views: ViewName[] = ["home", "search", "layers", "directions", "places", "3d", "studio", "settings", "admin", "admin-users", "admin-login", "admin-settings"];
+  const views: ViewName[] = ["home", "search", "layers", "directions", "navigation", "places", "3d", "studio", "settings", "admin", "admin-users", "admin-login", "admin-settings"];
   return views.includes(seg as ViewName) ? { type: "view", view: seg as ViewName } : null;
 }
 export function screenUrl(screen: NavScreen): string {
@@ -6216,12 +6224,19 @@ export function renderView(view: ViewName): void {
   dismissWelcome();
   underlyingView = view;
   if (view !== "3d") explorerBar.hidden = true;
-  if (view === "places" || view === "directions" || view === "settings" || view === "layers" || view === "admin" || view === "admin-users" || view === "admin-settings") {
+  if (view === "places" || view === "directions" || view === "navigation" || view === "settings" || view === "layers" || view === "admin" || view === "admin-users" || view === "admin-settings") {
     // Panels share the dock's corner — hide the survey toolbar so it cannot
     // peek out from behind the panel edge.
     document.body.classList.add("panel-open");
   }
-  if (view === "home") return;
+  if (view === "navigation") {
+    document.body.classList.add("nav-view-open");
+    navigationPanel.hidden = false;
+    renderNavPanel();
+    syncNavHudHeight();
+    return;
+  }
+  if (view === "home") { syncNavHudHeight(); return; }
   if (view === "search") { input.focus(); filterSearch(input.value); return; }
   if (view === "places") { placesPanel.hidden = false; buildPlacesPanel(); return; }
   if (view === "directions") { directionsPanel.hidden = false; refreshPlaceDatalists(); return; }
@@ -6446,7 +6461,8 @@ export function dismissTopmost(): boolean {
   }
   if (studioOpenFlag) { requestExitStudio(); return true; }
   if (adding) { requestCloseAdding(); return true; }
-  if (navState && !navHud.hidden) { cancelNavigation(); return true; }
+  const navPanelOpen = currentScreen.type === "view" && currentScreen.view === "navigation";
+  if (navState && !navHud.hidden && !navPanelOpen) { cancelNavigation(); return true; }
   if (currentScreen.type === "place" || currentScreen.type === "saved") { navigateBack(); return true; }
   if (currentScreen.type === "view" && currentScreen.view !== "home" && currentScreen.view !== "search") { navigateBack(); return true; }
   if (!welcomeCard.hidden) { dismissWelcome(); return true; }
@@ -7384,8 +7400,40 @@ function publishedStudioFeaturesForNav(): StudioFeature[] {
     return Array.isArray(parsed) ? (parsed as StudioFeature[]) : [];
   } catch { return []; }
 }
+/* Bundled OSM campus graph for offline routing (public/offline-routing.geojson,
+   generated by scripts/build-offline-graph.mjs). Loaded lazily and merged into
+   the local graph alongside surveyed paths and published Studio roads. */
+let offlineGraphSegments: NavSegment[] = [];
+let offlineGraphPromise: Promise<void> | null = null;
+export function loadOfflineGraph(): Promise<void> {
+  if (!offlineGraphPromise) {
+    offlineGraphPromise = (async () => {
+      try {
+        const res = await fetch("/offline-routing.geojson");
+        if (!res.ok) return;
+        const data = (await res.json()) as { features?: Array<{ properties?: Record<string, unknown>; geometry?: { coordinates?: [number, number][] } }> };
+        offlineGraphSegments = (data.features ?? []).flatMap((f) => {
+          const pts = f.geometry?.coordinates;
+          if (!pts || pts.length < 2) return [];
+          const p = f.properties ?? {};
+          return [{
+            id: `osm-${String(p.osm_id ?? pts[0].join(","))}`,
+            name: typeof p.name === "string" && p.name ? p.name : String(p.highway ?? "campus path"),
+            kind: "path" as const,
+            points: pts,
+            roadType: typeof p.highway === "string" ? p.highway : undefined,
+            pedestrian: p.pedestrian === "yes",
+            vehicle: p.vehicle === "yes",
+            steps: p.steps === "yes",
+          }];
+        });
+      } catch { /* offline graph is an enhancement; survey/Studio segments still route */ }
+    })();
+  }
+  return offlineGraphPromise;
+}
 export function localNavSegments(): NavSegment[] {
-  const segs: NavSegment[] = [];
+  const segs: NavSegment[] = [...offlineGraphSegments];
   for (const sp of surveyPaths) {
     if (!sp.points || sp.points.length < 2 || sp.status === "rejected") continue;
     segs.push({ id: sp.id, name: sp.name || sp.id, kind: "path", points: sp.points, roadType: "footway", pedestrian: true, vehicle: false });
@@ -7658,7 +7706,9 @@ export async function computeRoute(): Promise<void> {
     }
     let routes: OsrmRoute[] | null = null;
     let usedLocal = false;
-    if (dirMode === "foot" && dirStepFree) {
+    if (dirMode === "foot" && (dirStepFree || !navigator.onLine)) {
+      await loadOfflineGraph();
+      if (seq !== routeComputeSeq) return;
       routes = localNavRoutes(origin, dest);
       usedLocal = routes !== null;
     }
@@ -7754,6 +7804,7 @@ navHud.innerHTML = `
   <div class="nav-hud__handle" id="navHudHandle" role="button" tabindex="0" aria-label="Expand or collapse navigation details" aria-expanded="true"><span></span></div>
   <div class="nav-hud__head"><span class="nav-hud__badge">NAVIGATING</span><span class="nav-hud__dest" id="navHudDest"></span></div>
   <div class="nav-hud__instruction" id="navHudInstruction">Follow the route</div>
+  <div class="nav-hud__next" id="navHudNext" hidden></div>
   <div class="nav-hud__stats">
     <div><span>Remaining</span><strong id="navHudRemaining">—</strong></div>
     <div><span>Journey time</span><strong id="navHudEta">—</strong></div>
@@ -7762,6 +7813,7 @@ navHud.innerHTML = `
   <div class="nav-hud__progress"><div class="nav-hud__progress-fill" id="navHudProgressFill"></div></div>
   <div class="nav-hud__note" id="navHudNote"></div>
   <div class="nav-hud__actions">
+    <button type="button" class="button button--secondary button--small" id="navDetailsBtn">Details</button>
     <button type="button" class="button button--secondary button--small" id="navFollowBtn" aria-pressed="true">Follow: On</button>
     <button type="button" class="button button--secondary button--small" id="navCancelBtn">Cancel navigation</button>
     <button type="button" class="button button--primary button--small" id="navDoneBtn" hidden>Done</button>
@@ -7769,15 +7821,255 @@ navHud.innerHTML = `
 document.body.appendChild(navHud);
 export const navHudDest = navHud.querySelector<HTMLElement>("#navHudDest");
 export const navHudInstruction = navHud.querySelector<HTMLElement>("#navHudInstruction");
+export const navHudNext = navHud.querySelector<HTMLElement>("#navHudNext");
 export const navHudRemaining = navHud.querySelector<HTMLElement>("#navHudRemaining");
 export const navHudEta = navHud.querySelector<HTMLElement>("#navHudEta");
 export const navHudArrival = navHud.querySelector<HTMLElement>("#navHudArrival");
 export const navHudNote = navHud.querySelector<HTMLElement>("#navHudNote");
 export const navHudProgressFill = navHud.querySelector<HTMLElement>("#navHudProgressFill");
+export const navDetailsBtn = navHud.querySelector<HTMLButtonElement>("#navDetailsBtn");
 export const navFollowBtn = navHud.querySelector<HTMLButtonElement>("#navFollowBtn");
 export const navCancelBtn = navHud.querySelector<HTMLButtonElement>("#navCancelBtn");
 export const navDoneBtn = navHud.querySelector<HTMLButtonElement>("#navDoneBtn");
 export const navHudHandle = navHud.querySelector<HTMLElement>("#navHudHandle");
+
+/* ------------------------------------------------------------------------
+   Dedicated Navigation view (sidebar panel / mobile sheet).
+   A compact, detailed, live view of the journey while navigation runs:
+   next maneuver + distance, remaining/time/arrival stats, progress, up-next
+   preview, full turn-by-turn list, GPS voice/follow controls and end action.
+   ------------------------------------------------------------------------ */
+export const navigationPanelParts = makePanel("Navigation", "Live turn-by-turn guidance", () => navigateBack());
+export const navigationPanel = navigationPanelParts.panel;
+navigationPanel.classList.add("nav-panel");
+navigationPanelParts.footer.hidden = false;
+navigationPanelParts.body.innerHTML = `
+  <div class="nav-panel__empty" id="navPanelEmpty">
+    <div class="nav-panel__empty-icon">${UI_ICONS.navigation}</div>
+    <div class="nav-panel__empty-title">No active navigation</div>
+    <p>Plan a route in <strong>Directions</strong>, then press <strong>Start navigation</strong> to see compact live guidance, progress and every turn right here.</p>
+    <button type="button" class="button button--primary button--block" id="navPanelPlanBtn">Plan a route</button>
+  </div>
+  <div class="nav-panel__live" id="navPanelLive" hidden>
+    <div class="nav-panel__hero">
+      <div class="nav-panel__hero-top">
+        <span class="nav-panel__badge" id="navPanelBadge">LIVE</span>
+        <span class="nav-panel__mode" id="navPanelMode"></span>
+      </div>
+      <div class="nav-panel__dest" id="navPanelDest"></div>
+      <div class="nav-panel__hero-sub" id="navPanelSub"></div>
+    </div>
+    <div class="nav-panel__turn">
+      <div class="nav-panel__turn-icon" id="navPanelTurnIcon" aria-hidden="true"></div>
+      <div class="nav-panel__turn-copy">
+        <div class="nav-panel__turn-dist" id="navPanelNextDist"></div>
+        <div class="nav-panel__turn-text" id="navPanelInstruction">Follow the route</div>
+      </div>
+    </div>
+    <div class="nav-panel__stats">
+      <div><span>Remaining</span><strong id="navPanelRemaining">—</strong></div>
+      <div><span>Time left</span><strong id="navPanelEta">—</strong></div>
+      <div><span>Arrive by</span><strong id="navPanelArrival">—</strong></div>
+    </div>
+    <div class="nav-panel__progress-head"><span id="navPanelProgressLabel">0% complete</span><span id="navPanelTravelled">0 m done</span></div>
+    <div class="nav-panel__progress"><div class="nav-panel__progress-fill" id="navPanelProgressFill"></div></div>
+    <div class="nav-panel__note" id="navPanelNote" hidden></div>
+    <div class="panel-section-title">Up next</div>
+    <div class="nav-panel__upnext" id="navPanelUpNext">—</div>
+    <div class="nav-panel__steps-head">
+      <div class="panel-section-title">Turn by turn</div>
+      <span class="nav-panel__steps-count" id="navPanelStepsCount"></span>
+    </div>
+    <ol class="nav-steps" id="navPanelSteps"></ol>
+  </div>`;
+const navPanelFooterFollow = document.createElement("button");
+navPanelFooterFollow.type = "button";
+navPanelFooterFollow.className = "button button--secondary";
+navPanelFooterFollow.id = "navPanelFollowBtn";
+navPanelFooterFollow.setAttribute("aria-pressed", "true");
+navPanelFooterFollow.textContent = "Follow: On";
+const navPanelFooterVoice = document.createElement("button");
+navPanelFooterVoice.type = "button";
+navPanelFooterVoice.className = "button button--secondary";
+navPanelFooterVoice.id = "navPanelVoiceBtn";
+navPanelFooterVoice.setAttribute("aria-pressed", "true");
+navPanelFooterVoice.textContent = "Voice: On";
+const navPanelFooterCancel = document.createElement("button");
+navPanelFooterCancel.type = "button";
+navPanelFooterCancel.className = "button button--danger";
+navPanelFooterCancel.id = "navPanelCancelBtn";
+navPanelFooterCancel.textContent = "End navigation";
+const navPanelFooterDone = document.createElement("button");
+navPanelFooterDone.type = "button";
+navPanelFooterDone.className = "button button--primary";
+navPanelFooterDone.id = "navPanelDoneBtn";
+navPanelFooterDone.textContent = "Done";
+navPanelFooterDone.hidden = true;
+navigationPanelParts.footer.append(navPanelFooterFollow, navPanelFooterVoice, navPanelFooterCancel, navPanelFooterDone);
+export const navPanelEmpty = navigationPanel.querySelector<HTMLElement>("#navPanelEmpty");
+export const navPanelLive = navigationPanel.querySelector<HTMLElement>("#navPanelLive");
+export const navPanelBadge = navigationPanel.querySelector<HTMLElement>("#navPanelBadge");
+export const navPanelMode = navigationPanel.querySelector<HTMLElement>("#navPanelMode");
+export const navPanelDest = navigationPanel.querySelector<HTMLElement>("#navPanelDest");
+export const navPanelSub = navigationPanel.querySelector<HTMLElement>("#navPanelSub");
+export const navPanelTurnIcon = navigationPanel.querySelector<HTMLElement>("#navPanelTurnIcon");
+export const navPanelNextDist = navigationPanel.querySelector<HTMLElement>("#navPanelNextDist");
+export const navPanelInstruction = navigationPanel.querySelector<HTMLElement>("#navPanelInstruction");
+export const navPanelRemaining = navigationPanel.querySelector<HTMLElement>("#navPanelRemaining");
+export const navPanelEta = navigationPanel.querySelector<HTMLElement>("#navPanelEta");
+export const navPanelArrival = navigationPanel.querySelector<HTMLElement>("#navPanelArrival");
+export const navPanelProgressLabel = navigationPanel.querySelector<HTMLElement>("#navPanelProgressLabel");
+export const navPanelTravelled = navigationPanel.querySelector<HTMLElement>("#navPanelTravelled");
+export const navPanelProgressFill = navigationPanel.querySelector<HTMLElement>("#navPanelProgressFill");
+export const navPanelNote = navigationPanel.querySelector<HTMLElement>("#navPanelNote");
+export const navPanelUpNext = navigationPanel.querySelector<HTMLElement>("#navPanelUpNext");
+export const navPanelStepsCount = navigationPanel.querySelector<HTMLElement>("#navPanelStepsCount");
+export const navPanelSteps = navigationPanel.querySelector<HTMLElement>("#navPanelSteps");
+export const navPanelPlanBtn = navigationPanel.querySelector<HTMLButtonElement>("#navPanelPlanBtn");
+navPanelPlanBtn?.addEventListener("click", () => showView("directions"));
+export const navPanelFollowBtn = navPanelFooterFollow;
+export const navPanelVoiceBtn = navPanelFooterVoice;
+export const navPanelCancelBtn = navPanelFooterCancel;
+export const navPanelDoneBtn = navPanelFooterDone;
+
+function navManeuverIcon(instruction: string): string {
+  const t = instruction.toLowerCase();
+  if (t.includes("arrive")) return svgIcon('<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.4"/>', 20);
+  if (t.includes("u-turn")) return svgIcon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-1"/>', 20);
+  if (t.includes("left")) return svgIcon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/>', 20);
+  if (t.includes("right")) return svgIcon('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v5"/>', 20);
+  return svgIcon('<path d="M12 20V4"/><path d="m6 10 6-6 6 6"/>', 20);
+}
+function navPointAlongRoute(coords: [number, number][], cum: number[], dist: number): [number, number] | null {
+  if (coords.length === 0) return null;
+  if (dist <= 0) return coords[0];
+  for (let i = 1; i < coords.length; i++) {
+    if (cum[i] >= dist) {
+      const seg = cum[i] - cum[i - 1];
+      const t = seg > 0 ? Math.max(0, Math.min(1, (dist - cum[i - 1]) / seg)) : 0;
+      return [coords[i - 1][0] + (coords[i][0] - coords[i - 1][0]) * t, coords[i - 1][1] + (coords[i][1] - coords[i - 1][1]) * t];
+    }
+  }
+  return coords[coords.length - 1];
+}
+function navStepDistanceM(steps: NavStepInfo[], index: number, totalM: number): number {
+  const cur = steps[index];
+  const next = steps[index + 1];
+  if (!cur) return 0;
+  if (next) return Math.max(0, next.atM - cur.atM);
+  return Math.max(0, totalM - cur.atM);
+}
+export function renderNavPanel(): void {
+  if (!navPanelEmpty || !navPanelLive || !navPanelDest || !navPanelBadge || !navPanelMode || !navPanelSub
+    || !navPanelInstruction || !navPanelTurnIcon || !navPanelNextDist || !navPanelRemaining || !navPanelEta
+    || !navPanelArrival || !navPanelProgressLabel || !navPanelTravelled || !navPanelProgressFill || !navPanelNote
+    || !navPanelUpNext || !navPanelStepsCount) return;
+  const active = Boolean(navState);
+  navPanelEmpty.hidden = active;
+  navPanelLive.hidden = !active;
+  navPanelFooterFollow.hidden = !active;
+  navPanelFooterVoice.hidden = !active;
+  navPanelFooterCancel.hidden = !active;
+  if (!active || !navState) {
+    navPanelFooterDone.hidden = true;
+    navPanelSteps?.replaceChildren();
+    return;
+  }
+  const s = navState;
+  const remainingSec = Math.max(0, s.remainingM / Math.max(0.3, s.paceMps));
+  const pct = s.totalM > 0 ? Math.min(100, Math.max(0, (s.travelledM / s.totalM) * 100)) : 0;
+  const arrival = new Date(Date.now() + remainingSec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const next = s.finished ? undefined : (s.steps.find((st) => st.atM > s.travelledM + 15) ?? s.steps[s.steps.length - 1]);
+  const nextIdx = next ? s.steps.indexOf(next) : s.steps.length;
+  const following = next ? s.steps[nextIdx + 1] : undefined;
+  navPanelBadge.textContent = s.finished ? "ARRIVED" : s.rerouting ? "REROUTING" : "LIVE NAVIGATION";
+  navPanelBadge.className = `nav-panel__badge${s.finished ? " nav-panel__badge--arrived" : s.rerouting ? " nav-panel__badge--warn" : " nav-panel__badge--live"}`;
+  navPanelMode.textContent = `${s.mode === "foot" ? "Walking" : "Driving"} · ${fmtRouteDistance(s.totalM)} route`;
+  navPanelDest.textContent = `to ${s.destName}`;
+  navPanelSub.textContent = s.finished
+    ? "Destination reached — journey complete."
+    : s.gpsLive
+      ? "Live GPS guidance active."
+      : "Planned route — live GPS will update progress as you move.";
+  navPanelInstruction.textContent = s.finished ? `You have arrived at ${s.destName}` : next ? next.instruction : "Follow the route";
+  navPanelTurnIcon.innerHTML = navManeuverIcon(navPanelInstruction.textContent);
+  if (s.finished || !next) {
+    navPanelNextDist.textContent = s.finished ? "Journey complete" : "";
+  } else {
+    const distToNext = Math.max(0, next.atM - s.travelledM);
+    navPanelNextDist.textContent = distToNext < 5 ? "Now" : `in ${fmtRouteDistance(distToNext)}`;
+  }
+  navPanelRemaining.textContent = s.finished ? "0 m" : fmtRouteDistance(s.remainingM);
+  navPanelEta.textContent = s.finished ? "—" : fmtDuration(remainingSec);
+  navPanelArrival.textContent = s.finished ? "Now" : arrival;
+  navPanelProgressLabel.textContent = `${Math.round(pct)}% complete`;
+  navPanelTravelled.textContent = `${fmtRouteDistance(s.travelledM)} done`;
+  navPanelProgressFill.style.width = `${s.finished ? 100 : pct}%`;
+  if (s.finished) {
+    navPanelNote.hidden = true;
+  } else if (s.rerouting) {
+    navPanelNote.hidden = false;
+    navPanelNote.className = "nav-panel__note nav-panel__note--warn";
+    navPanelNote.textContent = "Off route — finding a new route…";
+  } else if (!s.gpsLive) {
+    navPanelNote.hidden = false;
+    navPanelNote.className = "nav-panel__note nav-panel__note--warn";
+    navPanelNote.textContent = "Live GPS unavailable — showing the planned route. Enable location for live guidance, progress and rerouting.";
+  } else {
+    navPanelNote.hidden = true;
+  }
+  if (s.finished) {
+    navPanelUpNext.textContent = "Destination reached.";
+  } else if (following) {
+    navPanelUpNext.innerHTML = `<span class="nav-panel__upnext-icon">${navManeuverIcon(following.instruction)}</span><span class="nav-panel__upnext-copy"><strong></strong><span></span></span>`;
+    const strong = navPanelUpNext.querySelector("strong");
+    const span = navPanelUpNext.querySelector(".nav-panel__upnext-copy span");
+    if (strong) strong.textContent = following.instruction;
+    if (span) span.textContent = `in ${fmtRouteDistance(Math.max(0, following.atM - s.travelledM))}`;
+  } else {
+    navPanelUpNext.textContent = "You're on the final stretch — arrive at your destination.";
+  }
+  navPanelStepsCount.textContent = `${s.steps.length} step${s.steps.length === 1 ? "" : "s"}`;
+  if (navPanelSteps) {
+    navPanelSteps.replaceChildren();
+    s.steps.forEach((step, i) => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `nav-step${s.finished || i < nextIdx ? " nav-step--done" : i === nextIdx ? " nav-step--current" : ""}`;
+      btn.setAttribute("aria-label", `Step ${i + 1}: ${step.instruction}${i === nextIdx && !s.finished ? " (next)" : ""}`);
+      const icon = document.createElement("span");
+      icon.className = "nav-step__icon";
+      icon.innerHTML = s.finished || i < nextIdx ? UI_ICONS.check : navManeuverIcon(step.instruction);
+      const label = document.createElement("span");
+      label.className = "nav-step__label";
+      label.textContent = step.instruction;
+      const dist = document.createElement("span");
+      dist.className = "nav-step__dist";
+      const dM = navStepDistanceM(s.steps, i, s.totalM);
+      dist.textContent = i === s.steps.length - 1 ? "Arrive" : dM > 0 ? fmtRouteDistance(dM) : "";
+      btn.append(icon, label, dist);
+      btn.addEventListener("click", () => {
+        if (!navState) return;
+        const pt = navPointAlongRoute(navState.coords, navState.cumM, step.atM);
+        if (pt) {
+          map.easeTo({ center: pt, zoom: Math.max(map.getZoom(), 17), duration: 500 });
+          toast(`Step ${i + 1}: ${step.instruction}`);
+        }
+      });
+      li.appendChild(btn);
+      navPanelSteps.appendChild(li);
+    });
+  }
+  navPanelFooterFollow.setAttribute("aria-pressed", String(navFollow));
+  navPanelFooterFollow.textContent = navFollow ? "Follow: On" : "Follow: Off";
+  navPanelFooterVoice.setAttribute("aria-pressed", String(appSettings.navVoice));
+  navPanelFooterVoice.textContent = appSettings.navVoice ? "Voice: On" : "Voice: Off";
+  navPanelFooterFollow.hidden = s.finished;
+  navPanelFooterVoice.hidden = s.finished;
+  navPanelFooterCancel.hidden = s.finished;
+  navPanelFooterDone.hidden = !s.finished;
+}
 /* Mobile nav instructions are a draggable three-state bottom sheet:
    collapsed (next turn + remaining/time), mid (progress) and expanded
    (notes + follow/cancel). Desktop keeps the existing full card. */
@@ -7849,20 +8141,77 @@ navHudHandle?.addEventListener("keydown", (event) => {
     cycleNavHudState(-1);
   }
 });
-navFollowBtn?.addEventListener("click", () => {
-  navFollow = !navFollow;
-  navFollowBtn.setAttribute("aria-pressed", String(navFollow));
-  navFollowBtn.textContent = navFollow ? "Follow: On" : "Follow: Off";
+export function setNavFollow(value: boolean): void {
+  navFollow = value;
+  navFollowBtn?.setAttribute("aria-pressed", String(navFollow));
+  if (navFollowBtn) navFollowBtn.textContent = navFollow ? "Follow: On" : "Follow: Off";
+  renderNavPanel();
+}
+navFollowBtn?.addEventListener("click", () => setNavFollow(!navFollow));
+navPanelFollowBtn?.addEventListener("click", () => setNavFollow(!navFollow));
+navPanelVoiceBtn?.addEventListener("click", () => {
+  updateSetting("navVoice", !appSettings.navVoice);
+  renderNavPanel();
 });
+navDetailsBtn?.addEventListener("click", () => showView("navigation"));
 navCancelBtn?.addEventListener("click", cancelNavigation);
-navDoneBtn?.addEventListener("click", () => {
+navPanelCancelBtn?.addEventListener("click", cancelNavigation);
+function closeFinishedNavigation(): void {
+  const wasNavView = currentScreen.type === "view" && currentScreen.view === "navigation";
   clearRouteLayer();
   navHud.hidden = true;
   document.body.classList.remove("nav-active");
   navState = null;
   resetDirGoBtn();
-});
+  renderNavPanel();
+  if (wasNavView) navigateBack();
+}
+navDoneBtn?.addEventListener("click", closeFinishedNavigation);
+navPanelDoneBtn?.addEventListener("click", closeFinishedNavigation);
 
+/** Derive turn-by-turn steps from route geometry when the routing engine did
+ *  not supply maneuvers (local campus graph routes and offline fallback).
+ *  Detects meaningful heading changes and reports distance to each turn. */
+export function deriveNavStepsFromCoords(coords: [number, number][]): NavStepInfo[] {
+  if (!coords || coords.length < 2) return [];
+  const cum = routeCumulative(coords);
+  const total = cum[cum.length - 1] ?? 0;
+  if (total < 1) return [];
+  const bearingDeg = (a: [number, number], b: [number, number]): number => {
+    const kx = Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
+    const dx = (b[0] - a[0]) * kx;
+    const dy = b[1] - a[1];
+    return (Math.atan2(dx, dy) * 180) / Math.PI;
+  };
+  // Build simplified points (skip near-duplicate / tiny wobble segments).
+  const pts: Array<[number, number]> = [coords[0]];
+  const dist: number[] = [0];
+  for (let i = 1; i < coords.length; i++) {
+    const last = pts[pts.length - 1];
+    if (haversineM(last, coords[i]) < 3) continue;
+    pts.push(coords[i]);
+    dist.push(cum[i]);
+  }
+  if (pts.length < 2) return [{ instruction: "Follow the route to your destination", atM: 0 }];
+  const steps: NavStepInfo[] = [{ instruction: "Head out along the route", atM: 0 }];
+  let lastTurnAt = 0;
+  let prevBearing = bearingDeg(pts[0], pts[1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const nextBearing = bearingDeg(pts[i], pts[i + 1]);
+    let diff = nextBearing - prevBearing;
+    while (diff > 180) diff -= 360;
+    while (diff < -180) diff += 360;
+    const sinceTurn = dist[i] - lastTurnAt;
+    if (Math.abs(diff) > 38 && sinceTurn > 12) {
+      const instruction = Math.abs(diff) > 150 ? "Make a U-turn" : diff > 0 ? "Turn right" : "Turn left";
+      steps.push({ instruction, atM: dist[i] });
+      lastTurnAt = dist[i];
+    }
+    prevBearing = nextBearing;
+  }
+  steps.push({ instruction: "Arrive at your destination", atM: total });
+  return steps;
+}
 export function buildNavSteps(route: OsrmRoute): NavStepInfo[] {
   const steps: NavStepInfo[] = [];
   let at = 0;
@@ -7872,7 +8221,11 @@ export function buildNavSteps(route: OsrmRoute): NavStepInfo[] {
       at += step.distance ?? 0;
     }
   }
-  if (steps.length === 0) steps.push({ instruction: "Follow the route to your destination", atM: 0 });
+  if (steps.length === 0) {
+    const derived = deriveNavStepsFromCoords(route.geometry?.coordinates ?? []);
+    if (derived.length > 1) return derived;
+    steps.push({ instruction: "Follow the route to your destination", atM: 0 });
+  }
   return steps;
 }
 export function routeCumulative(coords: [number, number][]): number[] {
@@ -7953,6 +8306,19 @@ export function updateNavHud(): void {
   navHudProgressFill.style.width = `${pct}%`;
   const next = navState.steps.find((s) => s.atM > navState!.travelledM + 15) ?? navState.steps[navState.steps.length - 1];
   navHudInstruction.textContent = next ? next.instruction : "Follow the route";
+  if (navHudNext) {
+    if (next && !navState.finished) {
+      const nextIdx = navState.steps.indexOf(next);
+      const following = navState.steps[nextIdx + 1];
+      const distToNext = Math.max(0, next.atM - navState.travelledM);
+      navHudNext.textContent = distToNext < 5
+        ? following ? `Now · then ${following.instruction}` : "Now"
+        : `in ${fmtRouteDistance(distToNext)}${following ? ` · then ${following.instruction}` : ""}`;
+      navHudNext.hidden = false;
+    } else {
+      navHudNext.hidden = true;
+    }
+  }
   if (next) speakInstruction(next.instruction);
   if (navHudNote) {
     navHudNote.textContent = navState.rerouting
@@ -7962,6 +8328,7 @@ export function updateNavHud(): void {
         : "Live GPS unavailable — showing the planned route. Enable location for live guidance, progress and rerouting.";
     navHudNote.hidden = navState.gpsLive && !navState.rerouting;
   }
+  renderNavPanel();
 }
 export function handleNavFix(coords: [number, number], speed: number | null): void {
   if (!navState || navState.finished) return;
@@ -8030,19 +8397,24 @@ export function finishNavigation(): void {
   if (navHudEta) navHudEta.textContent = "—";
   if (navHudProgressFill) navHudProgressFill.style.width = "100%";
   if (navHudNote) navHudNote.hidden = true;
+  if (navHudNext) navHudNext.hidden = true;
   navDoneBtn?.removeAttribute("hidden");
   navCancelBtn?.setAttribute("hidden", "");
   recordNavHistory(navState.destName, navState.totalM);
+  renderNavPanel();
   toast(`Arrived at ${navState.destName}.`);
 }
 export function cancelNavigation(): void {
   stopNavWatch();
+  const wasNavView = currentScreen.type === "view" && currentScreen.view === "navigation";
   navState = null;
   navHud.hidden = true;
   document.body.classList.remove("nav-active");
   clearRouteLayer();
   resetDirGoBtn();
+  renderNavPanel();
   toast("Navigation cancelled.");
+  if (wasNavView) navigateBack();
 }
 export function startNativeNavigation(): void {
   const route = lastRoutes[activeRouteIndex] ?? lastRoutes[0];
@@ -8076,7 +8448,12 @@ export function startNativeNavigation(): void {
   if (navFollowBtn) navFollowBtn.textContent = navFollow ? "Follow: On" : "Follow: Off";
   navDoneBtn?.setAttribute("hidden", "");
   navCancelBtn?.removeAttribute("hidden");
-  showView("home");
+  // Desktop opens the dedicated Navigation view (compact live panel) and
+  // keeps the floating HUD as a fallback when the panel is closed. Phones
+  // keep the map-first bottom-sheet HUD; its "Details" button opens the
+  // same full Navigation view on demand.
+  const compactShell = window.matchMedia("(max-width: 860px)").matches;
+  showView(compactShell ? "home" : "navigation");
   drawRoutes([route], 0);
   navHud.hidden = false;
   document.body.classList.add("nav-active");
@@ -8935,6 +9312,113 @@ fullscreenBtn.addEventListener("click", () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen?.();
 });
+/* --- Offline packs (tile downloads into the service-worker tile cache) ----
+   Vector pack: OpenFreeMap tiles z12–14 for the campus bbox (the basemap
+   itself maxes at z14 and MapLibre overzooms). Satellite pack: Esri/Stadia
+   raster tiles z14–16 for the same bbox (~313 tiles). Templates are read
+   from the live map style so cache keys always match real map requests. */
+export const OFFLINE_TILE_CACHE = "unilorin-tiles-v1";
+const CAMPUS_BBOX = { minLng: 4.63, minLat: 8.45, maxLng: 4.71, maxLat: 8.52 };
+function tileRangeAtZoom(z: number): Array<{ z: number; x: number; y: number }> {
+  const n = 2 ** z;
+  const x1 = Math.floor(((CAMPUS_BBOX.minLng + 180) / 360) * n);
+  const x2 = Math.floor(((CAMPUS_BBOX.maxLng + 180) / 360) * n);
+  const yAt = (lat: number): number => Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
+  const y1 = yAt(CAMPUS_BBOX.maxLat);
+  const y2 = yAt(CAMPUS_BBOX.minLat);
+  const out: Array<{ z: number; x: number; y: number }> = [];
+  for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) out.push({ z, x, y });
+  return out;
+}
+function styleTileTemplate(sourceIds: string[]): string | undefined {
+  try {
+    const sources = map.getStyle().sources as Record<string, { tiles?: string[] }>;
+    for (const id of sourceIds) {
+      const t = sources[id]?.tiles?.[0];
+      if (t) return t;
+    }
+  } catch { /* style not ready */ }
+  return undefined;
+}
+async function resolveTileTemplate(sourceIds: string[]): Promise<string | undefined> {
+  const direct = styleTileTemplate(sourceIds);
+  if (direct) return direct;
+  // Remote vector styles reference a TileJSON `url` instead of inline tiles
+  // (e.g. OpenFreeMap "openmaptiles"); fetch it to learn the tile template.
+  try {
+    const sources = map.getStyle().sources as Record<string, { url?: string }>;
+    for (const id of sourceIds) {
+      const url = sources[id]?.url;
+      if (!url) continue;
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const tj = (await res.json().catch(() => null)) as { tiles?: string[] } | null;
+      if (tj?.tiles?.[0]) return tj.tiles[0];
+    }
+  } catch { /* fall through */ }
+  return undefined;
+}
+export async function downloadOfflinePack(
+  kind: "vector" | "satellite",
+  onProgress?: (done: number, total: number, failed: number) => void,
+): Promise<{ total: number; cached: number; failed: number }> {
+  const template = kind === "vector"
+    ? await resolveTileTemplate(["openmaptiles"])
+    : styleTileTemplate(isSatellite && satelliteProvider === "stadia" ? ["stadia-imagery", "satellite-imagery"] : ["satellite-imagery", "stadia-imagery"]);
+  if (!template) throw new Error(kind === "vector" ? "Vector basemap tiles unavailable right now." : "Satellite imagery unavailable right now.");
+  const zooms = kind === "vector" ? [12, 13, 14] : [14, 15, 16];
+  const urls = zooms.flatMap((z) => tileRangeAtZoom(z).map(({ x, y }) => template.replaceAll("{z}", String(z)).replaceAll("{x}", String(x)).replaceAll("{y}", String(y))));
+  try { await navigator.storage?.persist(); } catch { /* persistence is best-effort */ }
+  const cache = await caches.open(OFFLINE_TILE_CACHE);
+  let index = 0;
+  let done = 0;
+  let failed = 0;
+  let cached = 0;
+  const worker = async (): Promise<void> => {
+    while (index < urls.length) {
+      const url = urls[index++];
+      try {
+        if (await cache.match(url)) cached++;
+        else { await cache.add(url); cached++; }
+      } catch { failed++; }
+      done++;
+      onProgress?.(done, urls.length, failed);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return { total: urls.length, cached, failed };
+}
+export async function offlinePackStatus(): Promise<{ tileEntries: number; usage: number; quota: number }> {
+  let tileEntries = 0;
+  try {
+    const cache = await caches.open(OFFLINE_TILE_CACHE);
+    tileEntries = (await cache.keys()).length;
+  } catch { /* caches unavailable */ }
+  let usage = 0;
+  let quota = 0;
+  try {
+    const est = await navigator.storage?.estimate();
+    usage = est?.usage ?? 0;
+    quota = est?.quota ?? 0;
+  } catch { /* estimate unavailable */ }
+  return { tileEntries, usage, quota };
+}
+export const offlinePill = document.createElement("div");
+offlinePill.className = "offline-pill";
+offlinePill.hidden = navigator.onLine;
+offlinePill.textContent = "Offline — showing downloaded campus data";
+offlinePill.setAttribute("role", "status");
+document.body.appendChild(offlinePill);
+function syncOfflinePill(): void {
+  offlinePill.hidden = navigator.onLine;
+  if (!navigator.onLine) toast("You are offline — downloaded campus map, places and walking routes remain available.");
+}
+window.addEventListener("online", syncOfflinePill);
+window.addEventListener("offline", syncOfflinePill);
+void loadOfflineGraph();
+/* Support/test hook (also handy from devtools): same functions the Settings UI uses. */
+(window as unknown as { __UNILORIN_OFFLINE__?: unknown }).__UNILORIN_OFFLINE__ = { downloadOfflinePack, offlinePackStatus, loadOfflineGraph };
+
 /* --- Hard refresh / optimize ---------------------------------------------
    One-tap recovery when the app feels stuck or slow, or seems to be running
    an older build (the service worker caches static assets cache-first):

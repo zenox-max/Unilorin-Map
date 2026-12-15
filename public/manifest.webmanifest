@@ -1,0 +1,15 @@
+{
+  "name": "UNILORIN Maps",
+  "short_name": "UNILORIN",
+  "description": "UNILORIN Maps — explore, navigate and discover the University of Ilorin campus.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07080e",
+  "theme_color": "#07080e",
+  "icons": [
+    { "src": "/favicon-64.png", "sizes": "64x64", "type": "image/png" },
+    { "src": "/logo.png", "sizes": "681x800", "type": "image/png", "purpose": "any" }
+  ]
+}

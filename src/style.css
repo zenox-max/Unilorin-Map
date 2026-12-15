@@ -151,8 +151,11 @@ svg { flex: 0 0 auto; }
   background: var(--surface);
   border-right: 1px solid var(--border);
   transition: width var(--ease-smooth);
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
 }
+.map-sidebar::-webkit-scrollbar { display: none; }
 .sidebar-brand {
   display: flex; align-items: center; gap: var(--space-3);
   padding: var(--space-1) var(--space-1) var(--space-4);
@@ -485,6 +488,13 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 }
 .map-tool--active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .map-tool--busy svg { animation: spin 0.8s linear infinite; }
+.offline-pill {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--status-h, 36px) + 10px);
+  z-index: 60; padding: 6px 14px; border-radius: var(--radius-pill);
+  background: var(--surface-elevated); color: var(--ink); border: 1px solid var(--accent);
+  font-size: var(--text-xs); font-weight: 700; box-shadow: var(--shadow-md); pointer-events: none;
+  white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+}
 /* Numeric readouts use tabular figures (focus outlines: see base rules). */
 .status-bar, .meta-row__value, .route-card__time { font-variant-numeric: tabular-nums; }
 .compass-needle { display: block; transition: transform 0.1s linear; }
@@ -713,7 +723,8 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
   font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
 }
 .nav-hud__dest { font-size: var(--text-sm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nav-hud__instruction { font-size: var(--text-xl); font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; margin-bottom: var(--space-3); }
+.nav-hud__instruction { font-size: var(--text-xl); font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; margin-bottom: var(--space-1); }
+.nav-hud__next { font-size: var(--text-xs); font-weight: 600; color: var(--muted); margin-bottom: var(--space-3); line-height: 1.4; }
 .nav-hud__stats { display: flex; gap: var(--space-6); margin-bottom: var(--space-3); }
 .nav-hud__stats div { display: flex; flex-direction: column; gap: 1px; }
 .nav-hud__stats span { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -723,6 +734,75 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 .nav-hud__note { font-size: var(--text-xs); color: var(--accent-amber); line-height: 1.5; margin-bottom: var(--space-2); }
 .nav-hud__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
 .nav-hud__handle { display: none; }
+/* When the dedicated Navigation panel is open it replaces the floating HUD
+   (desktop) / bottom sheet (mobile) so guidance is never duplicated. */
+body.nav-view-open .nav-hud { display: none !important; }
+
+/* Dedicated live Navigation panel ("Navigation" sidebar view) */
+.nav-panel {
+  width: min(392px, calc(100vw - var(--shell-l) - 32px));
+  max-height: calc(100vh - 132px - var(--status-h) - 16px);
+}
+.nav-panel .app-panel__body { padding-top: var(--space-2); }
+.nav-panel__hero, .nav-panel__turn { margin-bottom: var(--space-2); }
+.nav-panel__stats { margin-bottom: var(--space-2); }
+.nav-panel__progress { margin-bottom: var(--space-2); }
+.nav-panel .app-panel__footer { flex-wrap: wrap; }
+.nav-panel .app-panel__footer .button { flex: 1 1 calc(50% - var(--space-1)); }
+.nav-panel__empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-3); padding: var(--space-5) var(--space-2) var(--space-3); }
+.nav-panel__empty-icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.nav-panel__empty-title { font-size: var(--text-base); font-weight: 800; }
+.nav-panel__empty p { margin: 0; font-size: var(--text-sm); color: var(--muted); line-height: 1.55; }
+.nav-panel__hero { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: linear-gradient(135deg, var(--accent-soft), var(--surface-elevated) 70%); margin-bottom: var(--space-3); }
+.nav-panel__hero-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.nav-panel__badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: var(--radius-pill); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
+.nav-panel__badge--live { background: rgba(16, 185, 129, 0.16); color: var(--accent-emerald); }
+.nav-panel__badge--live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22); animation: voice-pulse 1.6s ease-in-out infinite; }
+.nav-panel__badge--warn { background: rgba(245, 158, 11, 0.16); color: var(--accent-amber); }
+.nav-panel__badge--arrived { background: rgba(16, 185, 129, 0.18); color: var(--accent-emerald); }
+.nav-panel__mode { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-panel__dest { font-size: var(--text-lg); font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; overflow-wrap: anywhere; }
+.nav-panel__hero-sub { font-size: var(--text-xs); color: var(--muted); margin-top: 3px; line-height: 1.4; }
+.nav-panel__turn { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-elevated); margin-bottom: var(--space-3); }
+.nav-panel__turn-icon { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--accent-blue); color: #fff; box-shadow: 0 0 0 4px var(--accent-blue-soft); }
+.nav-panel__turn-copy { min-width: 0; }
+.nav-panel__turn-dist { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-blue); margin-bottom: 2px; }
+.nav-panel__turn-text { font-size: var(--text-base); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.nav-panel__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-3); }
+.nav-panel__stats div { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-solid); min-width: 0; }
+.nav-panel__stats span { font-size: 9px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.nav-panel__stats strong { font-size: var(--text-sm); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-panel__progress-head { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--text-xs); font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+.nav-panel__progress { height: 8px; border-radius: 8px; background: var(--surface-hover); overflow: hidden; margin-bottom: var(--space-3); }
+.nav-panel__progress-fill { height: 100%; width: 0%; border-radius: 8px; background: linear-gradient(90deg, var(--accent-blue), var(--accent-emerald)); transition: width var(--ease-slow); }
+.nav-panel__note { font-size: var(--text-xs); line-height: 1.5; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); margin-bottom: var(--space-2); }
+.nav-panel__note--warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); color: var(--accent-amber); }
+.nav-panel__upnext { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-elevated); border: 1px solid var(--border); font-size: var(--text-sm); color: var(--ink-secondary); margin-bottom: var(--space-2); }
+.nav-panel__upnext-icon { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--surface-solid); color: var(--ink-secondary); }
+.nav-panel__upnext-copy { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.nav-panel__upnext-copy strong { font-size: var(--text-sm); color: var(--ink); line-height: 1.3; }
+.nav-panel__upnext-copy span { font-size: var(--text-xs); color: var(--muted); }
+.nav-panel__steps-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.nav-panel__steps-head .panel-section-title { margin-bottom: var(--space-2); }
+.nav-panel__steps-count { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-top: var(--space-4); }
+.nav-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.nav-step { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 8px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--ink-secondary); text-align: left; cursor: pointer; font: inherit; transition: background var(--ease-standard), border-color var(--ease-standard); }
+.nav-step:hover { background: var(--surface-elevated); }
+.nav-step--done { opacity: 0.55; }
+.nav-step--current { background: var(--accent-blue-soft); border-color: rgba(79, 143, 247, 0.45); color: var(--ink); }
+.nav-step__icon { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--surface-elevated); color: var(--ink-secondary); }
+.nav-step--current .nav-step__icon { background: var(--accent-blue); color: #fff; }
+.nav-step--done .nav-step__icon { background: var(--accent-emerald); color: #fff; }
+.nav-step__label { flex: 1; min-width: 0; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
+.nav-step__dist { font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
+/* Live pulse on the sidebar "Navigation" link while guidance is running. */
+body.nav-active .sidebar-link[data-view="navigation"]::after {
+  content: ""; width: 8px; height: 8px; margin-left: auto; flex: 0 0 auto;
+  border-radius: 50%; background: var(--accent-emerald);
+  box-shadow: 0 0 0 3px var(--accent-emerald-soft);
+  animation: voice-pulse 1.6s ease-in-out infinite;
+}
+body.sidebar-collapsed .sidebar-link[data-view="navigation"]::after { display: none; }
 .mobile-only-tool { display: none; }
 .mobile-brand { display: none; }
 .search-mobile-close { display: none; }
@@ -2210,6 +2290,7 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
     font-size: var(--text-sm); margin-bottom: var(--space-1);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .nav-hud[data-sheet-state="collapsed"] .nav-hud__next,
   .nav-hud[data-sheet-state="collapsed"] .nav-hud__progress,
   .nav-hud[data-sheet-state="collapsed"] .nav-hud__note,
   .nav-hud[data-sheet-state="collapsed"] .nav-hud__actions { display: none; }
@@ -2220,6 +2301,17 @@ body.studio-density-compact .studio__left { padding: var(--space-2); }
   .nav-hud[data-sheet-state="collapsed"] .nav-hud__stats strong { font-size: var(--text-sm); }
   .nav-hud[data-sheet-state="mid"] .nav-hud__note,
   .nav-hud[data-sheet-state="mid"] .nav-hud__actions { display: none; }
+  .nav-hud__actions { flex-wrap: wrap; }
+  /* Navigation panel on phones replaces the HUD bottom sheet and uses the
+     same map-first corner, leaving the bottom nav reachable. */
+  body.nav-view-open .app-panel.nav-panel {
+    bottom: calc(60px + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    max-height: min(68vh, calc(var(--app-vvh, 100vh) - 84px));
+  }
+  body.nav-view-open .map-tools { bottom: calc(68px + var(--space-2) + env(safe-area-inset-bottom, 0px)); }
+  body.nav-view-open .maplibregl-ctrl-attrib {
+    bottom: calc(68px + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
   .nav-hud[data-sheet-state="mid"] .nav-hud__stats { margin-bottom: var(--space-2); }
 
   /* Attribution must stay legible above the bottom navigation. */

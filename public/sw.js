@@ -1,81 +1,132 @@
-/* UNILORIN Maps service worker — same-origin static caching for repeat
-   visits and offline campus data. Cross-origin tiles (Esri/OpenFreeMap/AWS
-   DEM) are deliberately NOT intercepted: they stay under each provider's
-   HTTP caching/licensing terms. Bump CACHE_VERSION to invalidate. */
-const CACHE_VERSION = "unilorin-static-v2";
-const MAX_ENTRIES = 250;
-const STATIC_RE = /\.(js|mjs|css|geojson|json|jpg|jpeg|png|svg|ico|webp|woff2)$/i;
+/* UNILORIN Maps service worker — offline-first shell, data and tiles.
+   TEMPLATE: scripts/generate-sw.mjs replaces __CACHE_VERSION__ and
+   __PRECACHE_URLS__ in the built copy (dist/sw.js) at build time.
+   - App shell + same-origin data: precached / network-first with cache fallback.
+   - Map tiles (vector + satellite + DEM, cross-origin): cache-first in a
+     stable tile cache that survives shell updates (offline packs live here).
+   Bump by rebuilding — the generator hashes the precache list into the version. */
+const CACHE_VERSION = "__CACHE_VERSION__";
+const SHELL_CACHE = CACHE_VERSION + "-shell";
+const DATA_CACHE = CACHE_VERSION + "-data";
+const TILE_CACHE = "unilorin-tiles-v1";
+const MAX_TILE_ENTRIES = 2500;
+const PRECACHE_URLS = __PRECACHE_URLS__;
+const STATIC_RE = /\.(js|mjs|css|png|svg|ico|webp|woff2|webmanifest)$/i;
+const TILE_HOSTS = [
+  "tiles.openfreemap.org",
+  "services.arcgisonline.com",
+  "tiles.stadiamaps.com",
+  "elevation-tiles-prod.s3.amazonaws.com",
+];
 
-async function trim(cache) {
-  const keys = await cache.keys();
-  for (let i = 0; i < keys.length - MAX_ENTRIES; i++) await cache.delete(keys[i]);
+async function trim(cache, max) {
+  try {
+    const keys = await cache.keys();
+    for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
+  } catch { /* best effort */ }
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then((cache) => cache.add("/"))
-      .then(() => self.skipWaiting())
-      .catch(() => undefined),
+    (async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      for (const url of PRECACHE_URLS) {
+        try { await cache.add(url); } catch { /* one bad asset must not fail install */ }
+      }
+      await self.skipWaiting();
+    })(),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((names) => Promise.all(names.filter((n) => n !== CACHE_VERSION).map((n) => caches.delete(n))))
-      .then(() => caches.open(CACHE_VERSION).then(trim))
-      .then(() => self.clients.claim()),
+    (async () => {
+      const keep = new Set([SHELL_CACHE, DATA_CACHE, TILE_CACHE]);
+      const names = await caches.keys();
+      await Promise.all(names.filter((n) => !keep.has(n)).map((n) => caches.delete(n)));
+      await self.clients.claim();
+    })(),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // provider tiles: leave to HTTP cache
+  let url;
+  try { url = new URL(request.url); } catch { return; }
+
+  // Cross-origin map tiles: cache-first (offline packs + viewed areas).
+  if (url.origin !== self.location.origin && TILE_HOSTS.includes(url.hostname)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(TILE_CACHE);
+        const hit = await cache.match(request, { ignoreVary: true });
+        if (hit) return hit;
+        const res = await fetch(request);
+        if (res && (res.ok || res.type === "opaque")) {
+          const copy = res.clone();
+          cache.put(request, copy).then(() => trim(cache, MAX_TILE_ENTRIES)).catch(() => undefined);
+        }
+        return res;
+      })(),
+    );
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return; // other cross-origin: leave alone
+
+  // Document navigations: network-first, precached shell as offline fallback.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put("/", copy)).catch(() => undefined);
+          caches.open(SHELL_CACHE).then((c) => c.put("/", copy)).catch(() => undefined);
           return res;
         })
-        .catch(() => caches.match("/")),
+        .catch(async () => (await caches.match("/")) || (await caches.match("/index.html"))),
     );
     return;
   }
-  if (url.pathname.endsWith(".geojson")) {
-    // Campus data updates must reach returning phones immediately:
-    // network-first, cache only as offline fallback.
+
+  // Campus data: network-first so updates land immediately, cache as fallback.
+  if (/\.(geojson|json)$/i.test(url.pathname)) {
     event.respondWith(
-      fetch(request)
-        .then((res) => {
+      (async () => {
+        try {
+          const res = await fetch(request);
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_VERSION).then((c) => c.put(request, copy)).catch(() => undefined);
+            caches.open(DATA_CACHE).then((c) => c.put(request, copy)).catch(() => undefined);
           }
           return res;
-        })
-        .catch(() => caches.match(request)),
+        } catch {
+          const hit = (await caches.match(request, { ignoreVary: true })) || (await caches.open(DATA_CACHE).then((c) => c.match(request, { ignoreVary: true })));
+          if (hit) return hit;
+          throw new Error("offline and not cached: " + url.pathname);
+        }
+      })(),
     );
     return;
   }
+
+  // App shell assets: cache-first.
   if (STATIC_RE.test(url.pathname)) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_VERSION)
-              .then((c) => c.put(request, copy).then(() => trim(c)))
-              .catch(() => undefined);
-          }
-          return res;
-        });
-      }),
+      (async () => {
+        const hit = await caches.match(request, { ignoreSearch: true, ignoreVary: true });
+        if (hit) return hit;
+        const res = await fetch(request);
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(SHELL_CACHE).then((c) => c.put(request, copy)).catch(() => undefined);
+        }
+        return res;
+      })(),
     );
   }
 });

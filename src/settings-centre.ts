@@ -303,7 +303,7 @@ function setMapBooleanPref(key: "footprints" | "placeLabels" | "surveyPins" | "b
   else app.mapPreferences[key] = value;
   if (key === "buildings3d" && value) app.mapPreferences.reducedDetail = false;
   if (key === "terrain") app.setTerrain(value);
-  if (key === "reducedDetail") app.map.setMaxZoom(value ? 17 : 19);
+  if (key === "reducedDetail") app.map.setMaxZoom(20);
   if (key === "placeLabels") {
     app.setLayerGroupVisibility(["places-labels"], value);
     app.setLayerGroupVisibility(["survey-labels"], value && app.mapPreferences.surveyPins);
@@ -571,7 +571,7 @@ function renderScMap(host: HTMLElement): void {
   host.appendChild(scToggleRow("Building footprints", "Flat footprint fills under the 3D extrusions.", () => app.footprintsVisible, (v) => setMapBooleanPref("footprints", v)));
   host.appendChild(scToggleRow("Place labels", "Name labels for campus places.", () => app.mapPreferences.placeLabels, (v) => setMapBooleanPref("placeLabels", v)));
   host.appendChild(scToggleRow("Survey pins", "Your contributed/saved places layer.", () => app.mapPreferences.surveyPins, (v) => setMapBooleanPref("surveyPins", v)));
-  host.appendChild(scToggleRow("Reduced-detail mode", "Caps zoom at 17 and disables 3D extrusions for weaker devices.", () => app.mapPreferences.reducedDetail, (v) => setMapBooleanPref("reducedDetail", v)));
+  host.appendChild(scToggleRow("Reduced-detail mode", "Disables 3D extrusions and heavy detail for weaker devices — zoom stays full.", () => app.mapPreferences.reducedDetail, (v) => setMapBooleanPref("reducedDetail", v)));
   host.appendChild(scRangeRow("Default zoom", "Applied now and used as the opening zoom.", 12, 19, 0.5, () => app.appSettings.defaultZoom, (v) => { app.updateSetting("defaultZoom", v); app.map.setZoom(v); }, (v) => v.toFixed(1)));
   host.appendChild(scRangeRow("Default tilt", "Opening pitch in degrees (0 = top-down, 75 = oblique).", 0, 75, 1, () => app.appSettings.defaultPitch, (v) => { app.updateSetting("defaultPitch", v); app.map.easeTo({ pitch: v, duration: 400 }); }, (v) => `${Math.round(v)}°`));
   host.appendChild(scRangeRow("Imagery opacity", "Satellite imagery transparency (active Esri or Stadia layer).", 0.2, 1, 0.05, () => app.appSettings.imageryOpacity, (v) => app.updateSetting("imageryOpacity", v), (v) => `${Math.round(v * 100)}%`));
@@ -589,12 +589,42 @@ function renderScMap(host: HTMLElement): void {
     scButton("3D buildings", "3D", "primary", () => app.threeDButton.click()),
   );
   host.appendChild(scRow("Base style", "Switch the live basemap now (OpenFreeMap vector, Esri or Stadia imagery, DEM terrain). Stadia production domains must be registered in the Stadia dashboard.", modeWrap));
+  const offlineDesc = document.createElement("div");
+  offlineDesc.className = "sc-history";
+  offlineDesc.textContent = "Checking downloaded tiles…";
+  const refreshOfflineStatus = (): void => {
+    void app.offlinePackStatus().then((s) => {
+      const mb = (n: number): string => `${(n / 1024 / 1024).toFixed(1)} MB`;
+      offlineDesc.textContent = `${s.tileEntries.toLocaleString()} map tiles stored locally${s.quota ? ` · ${mb(s.usage)} used of ${mb(s.quota)} storage quota` : ""}.`;
+    }).catch(() => { offlineDesc.textContent = "Offline storage unavailable in this browser."; });
+  };
+  const offlineWrap = document.createElement("div");
+  offlineWrap.className = "sc-inline";
+  const downloadPack = (kind: "vector" | "satellite", btn: HTMLButtonElement): void => {
+    btn.disabled = true;
+    const label = btn.textContent ?? "";
+    void app.downloadOfflinePack(kind, (done, total) => { btn.textContent = `Downloading ${done}/${total}…`; })
+      .then((r) => {
+        app.toast(r.failed ? `Offline pack: ${r.cached}/${r.total} tiles saved (${r.failed} failed — check connection and retry).` : `Offline pack ready: ${r.cached} tiles saved. The campus map now works without network.`);
+        refreshOfflineStatus();
+      })
+      .catch((e) => app.toast(e instanceof Error ? e.message : "Offline download failed."))
+      .finally(() => { btn.disabled = false; btn.textContent = label; });
+  };
+  const vectorBtn = scButton("Download campus vector map tiles (z12–14, small) for offline use", "Vector pack", "secondary", () => downloadPack("vector", vectorBtn));
+  const satelliteBtn = scButton("Download campus satellite imagery tiles (z14–16, larger) for offline use", "Satellite pack", "secondary", () => downloadPack("satellite", satelliteBtn));
+  offlineWrap.append(vectorBtn, satelliteBtn);
+  const offlineRow = scRow("Offline campus pack", "Download campus map tiles to this device so the whole map — roads, labels, places and 3D buildings — works with no network. Vector is small; satellite is larger.", offlineWrap);
+  const offlineRowDesc = offlineRow.querySelector<HTMLElement>(".sc-row__desc");
+  if (offlineRowDesc) offlineRowDesc.replaceChildren(offlineDesc);
+  host.appendChild(offlineRow);
+  refreshOfflineStatus();
   host.appendChild(scRow("Hard refresh & optimize", "Scan for the newest deployed build, clear the offline cache/service worker and reload — use when the app feels stuck, slow or out of date.", scButton("Hard refresh now", "Hard refresh", "primary", () => { void app.hardRefreshApp(); })));
   host.appendChild(scResetRow("Map & Display", ["defaultZoom", "defaultPitch", "imageryOpacity", "coordinateDisplay", "rotationEnabled"], () => {
     app.mapPreferences.buildings3d = true; app.mapPreferences.terrain = false; app.mapPreferences.footprints = false;
     app.mapPreferences.placeLabels = true; app.mapPreferences.surveyPins = true; app.mapPreferences.reducedDetail = false;
     app.setFootprintsVisible(false);
-    app.map.setMaxZoom(19);
+    app.map.setMaxZoom(20);
     app.setTerrain(false);
     app.applyFootprintVisibility();
     app.setLayerGroupVisibility(["places-labels"], true);
@@ -1096,10 +1126,10 @@ function renderScLocation(host: HTMLElement): void {
 }
 function renderScPerformance(host: HTMLElement): void {
   host.appendChild(scHead("Performance", "Renderer-affecting options for weaker devices and connections."));
-  host.appendChild(scSelectRow("Map quality", "Automatic adapts to your connection and device. Data Saver caps resolution and zoom, turns terrain off, and delays detailed footprints until you zoom in. High Quality always loads full detail.", [
+  host.appendChild(scSelectRow("Map quality", "Automatic adapts to your connection and device. Data Saver lowers render resolution, turns terrain off, and delays detailed footprints until you zoom in. High Quality always loads full detail.", [
     { value: "auto", label: "Automatic" }, { value: "data-saver", label: "Data Saver" }, { value: "balanced", label: "Balanced" }, { value: "high", label: "High Quality" },
   ], () => app.appSettings.mapQuality, (v) => app.updateSetting("mapQuality", v)));
-  host.appendChild(scToggleRow("Low-bandwidth mode", "Disables 3D extrusions and caps zoom — fewer tiles, lighter rendering.", () => app.appSettings.perfLowBandwidth, (v) => {
+  host.appendChild(scToggleRow("Low-bandwidth mode", "Disables 3D extrusions and heavy detail — lighter rendering without limiting zoom.", () => app.appSettings.perfLowBandwidth, (v) => {
     app.updateSetting("perfLowBandwidth", v);
     setMapBooleanPref("reducedDetail", v);
     if (v) setMapBooleanPref("buildings3d", false);
