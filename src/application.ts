@@ -3389,11 +3389,30 @@ export async function communityFetch(path: string, init: RequestInit = {}): Prom
   if (serverToken) headers.Authorization = `Bearer ${serverToken}`;
   const given = (init.headers ?? {}) as Record<string, string>;
   for (const [k, v] of Object.entries(given)) headers[k] = v;
-  return fetch(`${API_URL}${path}`, { ...init, headers });
+  const isRead = !init.method || init.method.toUpperCase() === "GET";
+  const delays = [2000, 6000, 12000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+      // Free-tier cold start: the platform answers 503 while waking. Retry
+      // reads through it instead of flashing "backend offline".
+      if (isRead && res.status >= 503 && attempt < delays.length) {
+        await new Promise((r) => window.setTimeout(r, delays[attempt]));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      if (!isRead || attempt >= delays.length) throw err;
+      await new Promise((r) => window.setTimeout(r, delays[attempt]));
+    }
+  }
 }
 export async function communityJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!API_URL) throw new Error("Backend not configured (VITE_API_URL unset). Community contributions need the backend — see README.");
-  const res = await communityFetch(path, { ...init, headers: { "Content-Type": "application/json", ...((init.headers ?? {}) as Record<string, string>) } });
+  // Only send Content-Type with a body: sending it on plain GETs forces a
+  // CORS preflight, which is exactly what fails during free-tier wake-ups.
+  const jsonHeaders = init.body !== undefined ? { "Content-Type": "application/json" } : {};
+  const res = await communityFetch(path, { ...init, headers: { ...jsonHeaders, ...((init.headers ?? {}) as Record<string, string>) } });
   const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
   if (!res.ok) throw new Error(data?.error || `Request failed (HTTP ${res.status})`);
   return data as T;
@@ -7314,11 +7333,44 @@ export type OsrmStep = { name?: string; distance?: number; modifier?: string; ma
 export type OsrmRoute = { distance: number; duration: number; summary?: string; geometry?: { coordinates: [number, number][] }; legs?: Array<{ steps?: OsrmStep[] }> };
 export let activeDestCoords: [number, number] | null = null;
 export let activeOriginCoords: [number, number] | null = null;
+/** Drop every trace of the previous route plan (stops, results, highlights,
+ *  active destination/origin) so a new trip never inherits old navigation data. */
+export function clearDirectionsTrip(opts?: { clearInputs?: boolean }): void {
+  lastRoutes = [];
+  activeRouteIndex = 0;
+  activeDestCoords = null;
+  activeOriginCoords = null;
+  dirDestEntranceCoord = null;
+  dirEntranceWrap.hidden = true;
+  dirStopsWrap.replaceChildren();
+  dirResultsEl.replaceChildren();
+  resetDirGoBtn();
+  clearRouteLayer();
+  if (opts?.clearInputs !== false) {
+    dirOriginInput.value = "";
+    dirDestInput.value = "";
+  }
+}
+/** Stop a running navigation session without touching screen history (used
+ *  when the user starts planning a different trip from a place card). */
+function stopActiveNavigationSession(): void {
+  if (!navState) return;
+  stopNavWatch();
+  navState = null;
+  lastSpokenInstruction = "";
+  navHud.hidden = true;
+  document.body.classList.remove("nav-active");
+  renderNavPanel();
+}
 export function openDirectionsForSelected(): void {
   if (!selectedPlace) return;
+  clearDirectionsTrip({ clearInputs: false });
+  stopActiveNavigationSession();
   showView("directions");
+  // Fresh trip from the selected place: no stale stops, route results or
+  // destination from an earlier/cancelled navigation session.
+  dirOriginInput.value = userLocation ? "Your location" : "";
   dirDestInput.value = selectedPlace.properties.common_name;
-  if (!dirOriginInput.value.trim()) dirOriginInput.value = userLocation ? "Your location" : "";
   void computeRoute();
 }
 export function resolvePoint(text: string, isOrigin: boolean): [number, number] | null {
@@ -8158,11 +8210,10 @@ navCancelBtn?.addEventListener("click", cancelNavigation);
 navPanelCancelBtn?.addEventListener("click", cancelNavigation);
 function closeFinishedNavigation(): void {
   const wasNavView = currentScreen.type === "view" && currentScreen.view === "navigation";
-  clearRouteLayer();
   navHud.hidden = true;
   document.body.classList.remove("nav-active");
   navState = null;
-  resetDirGoBtn();
+  clearDirectionsTrip();
   renderNavPanel();
   if (wasNavView) navigateBack();
 }
@@ -8408,10 +8459,12 @@ export function cancelNavigation(): void {
   stopNavWatch();
   const wasNavView = currentScreen.type === "view" && currentScreen.view === "navigation";
   navState = null;
+  lastSpokenInstruction = "";
   navHud.hidden = true;
   document.body.classList.remove("nav-active");
-  clearRouteLayer();
-  resetDirGoBtn();
+  // Cancelling must wipe the old trip completely (destination, stops, route
+  // results and drawn route) so planning another place starts clean.
+  clearDirectionsTrip();
   renderNavPanel();
   toast("Navigation cancelled.");
   if (wasNavView) navigateBack();
