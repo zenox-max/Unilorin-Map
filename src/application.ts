@@ -3411,7 +3411,7 @@ export async function communityJson<T>(path: string, init: RequestInit = {}): Pr
   if (!API_URL) throw new Error("Backend not configured (VITE_API_URL unset). Community contributions need the backend — see README.");
   // Only send Content-Type with a body: sending it on plain GETs forces a
   // CORS preflight, which is exactly what fails during free-tier wake-ups.
-  const jsonHeaders = init.body !== undefined ? { "Content-Type": "application/json" } : {};
+  const jsonHeaders: Record<string, string> = init.body !== undefined ? { "Content-Type": "application/json" } : {};
   const res = await communityFetch(path, { ...init, headers: { ...jsonHeaders, ...((init.headers ?? {}) as Record<string, string>) } });
   const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
   if (!res.ok) throw new Error(data?.error || `Request failed (HTTP ${res.status})`);
