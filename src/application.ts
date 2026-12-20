@@ -3417,6 +3417,45 @@ export async function communityJson<T>(path: string, init: RequestInit = {}): Pr
   if (!res.ok) throw new Error(data?.error || `Request failed (HTTP ${res.status})`);
   return data as T;
 }
+/**
+ * Fire-and-forget wake-up ping. The Render free tier sleeps the API after
+ * ~15 min idle and the next request waits ~1 min for it to boot; pinging at
+ * app start (and when a sign-in dialog opens) overlaps that wait with the
+ * user reading/typing instead of stalling their first POST.
+ */
+let backendWarm: Promise<void> | null = null;
+export function warmBackend(): Promise<void> {
+  if (!API_URL) return Promise.resolve();
+  if (!backendWarm) {
+    backendWarm = fetch(`${API_URL}/api/health`)
+      .then(() => undefined)
+      .catch(() => undefined)
+      .finally(() => { backendWarm = null; });
+  }
+  return backendWarm;
+}
+// Deferred one tick: API_URL is declared later in this module, so calling
+// warmBackend() inline would hit the temporal dead zone.
+window.setTimeout(() => void warmBackend(), 0);
+/**
+ * After a few seconds of waiting, tell the user honestly why a request is
+ * slow (free-tier cold start) instead of leaving "Signing in…" forever.
+ * Returns a cancel function to call when the request settles.
+ */
+export function slowRequestHint(status: HTMLElement, base: string): () => void {
+  status.textContent = base;
+  const timer = window.setTimeout(() => {
+    status.textContent = `${base} The free-tier server is waking from idle — this can take up to a minute…`;
+  }, 4000);
+  return () => window.clearTimeout(timer);
+}
+const LAST_EMAIL_KEY = "unilorin-last-email-v1";
+export function lastSignInEmail(): string {
+  try { return localStorage.getItem(LAST_EMAIL_KEY) ?? ""; } catch { return ""; }
+}
+export function rememberSignInEmail(email: string): void {
+  try { localStorage.setItem(LAST_EMAIL_KEY, email); } catch { /* optional */ }
+}
 export function communityRole(): string {
   try { return serverUser?.role ?? studioRole; } catch { return "viewer"; }
 }
@@ -3469,6 +3508,7 @@ export function openCommunityOverlay(opts: { title: string; wide?: boolean; onCl
 }
 export function openCommunitySignIn(after?: () => void): void {
   const { body } = openCommunityOverlay({ title: "Sign in to contribute" });
+  void warmBackend();
   const hint = document.createElement("div");
   hint.className = "survey-hint";
   hint.textContent = "Ratings, reviews, photos and place submissions need a UNILORIN Maps account. Nothing is posted without signing in.";
@@ -3478,6 +3518,7 @@ export function openCommunitySignIn(after?: () => void): void {
   email.placeholder = "Email";
   email.setAttribute("aria-label", "Email");
   email.autocomplete = "email";
+  email.value = lastSignInEmail();
   const pass = document.createElement("input");
   pass.type = "password";
   pass.className = "form-field";
@@ -3499,7 +3540,8 @@ export function openCommunitySignIn(after?: () => void): void {
   status.className = "survey-hint";
   body.append(hint, email, pass, row, status);
   const doAuth = async (path: string): Promise<void> => {
-    status.textContent = "Signing in…";
+    void warmBackend();
+    const clearSlow = slowRequestHint(status, path.includes("register") ? "Creating account…" : "Signing in…");
     try {
       const res = await fetch(`${API_URL}${path}`, {
         method: "POST",
@@ -3508,6 +3550,7 @@ export function openCommunitySignIn(after?: () => void): void {
       });
       const data = (await res.json().catch(() => null)) as { token?: string; user?: ServerUser; error?: string } | null;
       if (!res.ok || !data?.token || !data.user) throw new Error(data?.error || `HTTP ${res.status}`);
+      rememberSignInEmail(data.user.email);
       serverToken = data.token;
       serverUser = data.user;
       studioRole = data.user.role;
@@ -3523,6 +3566,8 @@ export function openCommunitySignIn(after?: () => void): void {
       after?.();
     } catch (err) {
       status.textContent = err instanceof Error ? err.message : "Sign-in failed. Is the backend running?";
+    } finally {
+      clearSlow();
     }
   };
   loginBtn.addEventListener("click", () => void doAuth("/api/auth/login"));
@@ -3545,6 +3590,7 @@ export function openAdminSignIn(after?: () => void): void {
     return;
   }
   const { body, close } = openCommunityOverlay({ title: "Administrator sign-in" });
+  void warmBackend();
   const hint = document.createElement("div");
   hint.className = "survey-hint";
   hint.textContent = "For the project owner / administrators only. Sign in with an existing administrator account — administrator registration is not public. Normal users: use the Map Studio or community sign-in instead.";
@@ -3554,6 +3600,7 @@ export function openAdminSignIn(after?: () => void): void {
   email.placeholder = "Administrator email";
   email.setAttribute("aria-label", "Administrator email");
   email.autocomplete = "email";
+  email.value = lastSignInEmail();
   const pass = document.createElement("input");
   pass.type = "password";
   pass.className = "form-field";
@@ -3570,9 +3617,10 @@ export function openAdminSignIn(after?: () => void): void {
   const status = document.createElement("div");
   status.className = "survey-hint";
   body.append(hint, email, pass, row, status);
-  email.focus();
+  (email.value ? pass : email).focus();
   const submit = async (): Promise<void> => {
-    status.textContent = "Signing in…";
+    void warmBackend();
+    const clearSlow = slowRequestHint(status, "Signing in…");
     try {
       const res = await fetch(`${API_URL}/api/auth/login`, {
         method: "POST",
@@ -3587,6 +3635,7 @@ export function openAdminSignIn(after?: () => void): void {
         status.textContent = `"${data.user.email}" is a ${data.user.role} account, not an administrator, so it was not signed in here. Administrator accounts are provisioned by the project owner (server/scripts/create-admin.js).`;
         return;
       }
+      rememberSignInEmail(data.user.email);
       serverToken = data.token;
       serverUser = data.user;
       studioRole = data.user.role;
@@ -3603,6 +3652,8 @@ export function openAdminSignIn(after?: () => void): void {
       else showView("admin");
     } catch (err) {
       status.textContent = err instanceof Error ? err.message : "Administrator sign-in failed. Is the backend running?";
+    } finally {
+      clearSlow();
     }
   };
   loginBtn.addEventListener("click", () => void submit());
