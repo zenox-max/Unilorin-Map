@@ -32,7 +32,9 @@ export async function fetchPublishedFeatures(timeoutMs = 5000): Promise<any[]> {
   try {
     const url = new URL(`${API_BASE}/api/public/features`);
     url.searchParams.set("perPage", "200");
-    const res = await fetch(url.toString(), { credentials: "include", signal: ctrl.signal });
+    // No `credentials`: the API authenticates with bearer tokens, and a
+    // credentialed request is rejected by CORS (no allow-credentials header).
+    const res = await fetch(url.toString(), { signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     return data.features || [];
