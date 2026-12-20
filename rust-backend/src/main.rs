@@ -45,12 +45,22 @@ async fn main() -> anyhow::Result<()> {
         tracing::warn!("CORS_ORIGIN is '*': any origin may call this API. Restrict it outside local development.");
         CorsLayer::permissive()
     } else {
-        CorsLayer::new().allow_origin(
-            cfg.cors_origin
-                .split(',')
-                .filter_map(|s| s.trim().parse().ok())
-                .collect::<Vec<_>>(),
-        )
+        use axum::http::{header, Method};
+        CorsLayer::new()
+            .allow_origin(
+                cfg.cors_origin
+                    .split(',')
+                    .filter_map(|s| s.trim().parse().ok())
+                    .collect::<Vec<_>>(),
+            )
+            .allow_methods([
+                Method::GET,
+                Method::POST,
+                Method::PUT,
+                Method::PATCH,
+                Method::DELETE,
+            ])
+            .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
     };
 
     let app = Router::new()
@@ -161,7 +171,7 @@ async fn shutdown_signal() {
         }
     };
     #[cfg(not(unix))]
-    let terminate = std::future::pending::<()>;
+    let terminate = std::future::pending::<()>();
 
     tokio::select! {
         _ = ctrl_c => {}

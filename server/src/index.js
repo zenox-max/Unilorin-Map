@@ -389,14 +389,14 @@ async function migrate() {
   await pool.query(`ALTER TABLE place_profiles ADD COLUMN IF NOT EXISTS cover_media_id INT REFERENCES place_media(id) ON DELETE SET NULL`);
   // Seed the first administrator ONLY from an explicit environment password.
   // There is deliberately no default/fallback admin password: provision with
-  // STUDIO_ADMIN_PASSWORD (>= 12 chars) set in the environment, or use the
+  // STUDIO_ADMIN_PASSWORD set in the environment, or use the
   // CLI instead: node server/scripts/create-admin.js (see docs/architecture/RBAC.md).
   const adminEmail = (process.env.STUDIO_ADMIN_EMAIL || "admin@unilorin.local").toLowerCase();
   const existing = await pool.query("SELECT id FROM users WHERE email = $1", [adminEmail]);
   if (existing.rowCount === 0) {
     const pw = process.env.STUDIO_ADMIN_PASSWORD || "";
-    if (pw.length < 12 || pw === "admin1234") {
-      console.warn("[seed] no administrator exists and STUDIO_ADMIN_PASSWORD is unset/too weak — NOT seeding a default admin. Provision one with server/scripts/create-admin.js.");
+    if (!pw) {
+      console.warn("[seed] no administrator exists and STUDIO_ADMIN_PASSWORD is unset — NOT seeding a default admin. Provision one with server/scripts/create-admin.js.");
     } else {
       const hash = await bcrypt.hash(pw, 10);
       await pool.query(

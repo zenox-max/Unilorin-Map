@@ -10,8 +10,7 @@
  *
  * - Creates the account as `administrator` when the email is new, or
  *   promotes + resets the password when the email already exists.
- * - Refuses weak passwords (minimum 12 characters; the old dev default
- *   `admin1234` is rejected). The password is never printed.
+ * - Requires a non-empty password. The password is never printed.
  * - Writes an `admin-provisioned` row to audit_log.
  * - DATABASE_URL comes from the environment; locally it falls back to the
  *   docker-compose development database on localhost:5433.
@@ -32,8 +31,8 @@ async function main() {
     console.error("ADMIN_EMAIL must be a valid email address.");
     process.exit(2);
   }
-  if (password.length < 12 || password === "admin1234") {
-    console.error("ADMIN_PASSWORD must be at least 12 characters and not a known default. Nothing was changed.");
+  if (!password || !password.trim()) {
+    console.error("ADMIN_PASSWORD must not be empty. Nothing was changed.");
     process.exit(2);
   }
 

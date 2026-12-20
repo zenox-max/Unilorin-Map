@@ -171,8 +171,8 @@ pub async fn stats(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
 }
 
 /// `create-admin` subcommand: provision/promote an administrator from
-/// ADMIN_EMAIL + ADMIN_PASSWORD env vars. Refuses weak passwords, never
-/// prints the password, and writes an audit row. See docs/architecture/RBAC.md.
+/// ADMIN_EMAIL + ADMIN_PASSWORD env vars. Never prints the password,
+/// and writes an audit row. See docs/architecture/RBAC.md.
 pub async fn create_admin_cli(pool: &PgPool) -> anyhow::Result<()> {
     let email = std::env::var("ADMIN_EMAIL").unwrap_or_default().trim().to_lowercase();
     let password = std::env::var("ADMIN_PASSWORD").unwrap_or_default();
@@ -180,8 +180,8 @@ pub async fn create_admin_cli(pool: &PgPool) -> anyhow::Result<()> {
     if !email.contains('@') || !email.contains('.') {
         anyhow::bail!("ADMIN_EMAIL must be a valid email address (nothing was changed)");
     }
-    if password.len() < 12 || password == "admin1234" {
-        anyhow::bail!("ADMIN_PASSWORD must be at least 12 characters and not a known default (nothing was changed)");
+    if password.trim().is_empty() {
+        anyhow::bail!("ADMIN_PASSWORD must not be empty (nothing was changed)");
     }
     let hash = bcrypt::hash(&password, 10)?;
     let row = sqlx::query(

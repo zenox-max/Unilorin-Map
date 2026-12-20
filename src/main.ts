@@ -1,5 +1,6 @@
 import { ModuleRegistry } from "./core/registry/loader";
 import "./style.css";
+import { initPlacesManager } from "./places-manager";
 
 async function bootstrap(): Promise<void> {
   // Repeat-visit/offline caching of same-origin static assets (production
@@ -8,6 +9,7 @@ async function bootstrap(): Promise<void> {
     navigator.serviceWorker.register("/sw.js").catch(() => { /* caching is best-effort */ });
   }
   const modules = new ModuleRegistry();
+  // @ts-ignore - dynamic module registry
   (window as Window & { __UNILORIN_MODULES__?: ModuleRegistry }).__UNILORIN_MODULES__ = modules;
   // Defer module discovery/registration (and the chunks it pulls, e.g.
   // campus-models/Three.js) until after the app's first paint: the registry
@@ -41,6 +43,30 @@ async function bootstrap(): Promise<void> {
   }
   await import("./application");
 }
+
+// Initialize the standalone Places Manager (independent of Map Studio)
+const placesManager = initPlacesManager();
+// Manual fallback / debugging: placesManager.show() in the console
+(window as Window & { placesManager?: typeof placesManager }).placesManager = placesManager;
+
+// Ensure Places Manager panel is NOT suppressed by Map Studio's studio-open state.
+// The Places Manager uses its own .places-manager-panel class which is distinct
+// from the .app-panel used by Studio, so it remains accessible independently.
+if (import.meta.env.DEV) {
+  console.info("[places-manager] Places Manager initialized — press Ctrl+Shift+P to toggle");
+}
+
+// Toggle Places Manager with Ctrl+Shift+P (Esc closes). Capture-phase +
+// preventDefault stops Chrome's Print shortcut from swallowing it.
+document.addEventListener("keydown", (ev: KeyboardEvent) => {
+  if (ev.ctrlKey && ev.shiftKey && ev.key.toLowerCase() === "p") {
+    ev.preventDefault();
+    ev.stopPropagation();
+    placesManager.toggle();
+  } else if (ev.key === "Escape" && !placesManager.panel.hidden) {
+    placesManager.hide();
+  }
+}, true);
 
 void bootstrap().catch((error: unknown) => {
   console.error("Application bootstrap failed:", error);

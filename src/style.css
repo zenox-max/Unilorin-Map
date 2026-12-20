@@ -253,6 +253,10 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
   display: flex; flex-direction: column; gap: var(--space-2);
   transition: left var(--ease-smooth), width var(--ease-smooth);
   pointer-events: none;
+  /* Old style: the wrapper is invisible — only the search field and the
+     individual category pills carry a surface. No solid bar behind them. */
+  background: transparent; border: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 .search-panel { position: relative; pointer-events: auto; }
 .search-field {
@@ -312,7 +316,11 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 .category-chips {
   display: flex; align-items: center; gap: var(--space-1);
   overflow-x: auto; padding: 2px 2px 4px; pointer-events: auto;
-  scrollbar-width: none; max-width: 100%;
+  scrollbar-width: none; max-width: 100%; width: 100%; box-sizing: border-box;
+  /* Old style: chips float directly on the map — no container surface,
+     border, shadow or full-width bar behind them. */
+  background: transparent; border: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
   -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
   mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
 }
@@ -618,6 +626,34 @@ body.sidebar-collapsed .sidebar-brand__logo { justify-content: center; }
 .app-panel__body { overflow-y: auto; padding: var(--space-3) var(--space-4) var(--space-4); }
 .app-panel__footer { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); display: flex; gap: var(--space-2); }
 .app-panel__footer .button { flex: 1; }
+
+/* Standalone Places Manager — mirrors .app-panel geometry but on the right
+   and above the Studio overlay (z 40), and deliberately NOT matched by the
+   body.studio-open suppression list above. Hidden until toggled. */
+.places-manager-panel {
+  position: fixed; z-index: 45;
+  top: 132px; right: var(--space-4);
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 132px - var(--status-h) - 84px);
+  display: flex; flex-direction: column;
+  background: var(--surface-solid); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl); box-shadow: var(--shadow-lg);
+  overflow: hidden; animation: slide-up var(--ease-smooth);
+}
+.places-manager-panel .places-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  padding-bottom: var(--space-3); margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.places-manager-panel .places-manager__search { flex: 1 1 160px; min-width: 0; }
+.places-manager-panel .places-list { overflow-y: auto; }
+.places-manager-panel .inspector-panel__actions {
+  display: flex; gap: var(--space-2); padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 720px) {
+  .places-manager-panel { top: auto; bottom: var(--space-3); right: var(--space-3); left: var(--space-3); width: auto; max-height: 55vh; }
+}
 
 .panel-section-title {
   margin: var(--space-4) 0 var(--space-2);

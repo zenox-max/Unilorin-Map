@@ -75,7 +75,7 @@ before (`optionalAuth`, now also DB-resolved when a token is present).
 ## Administrator provisioning (no default credentials)
 
 - **No seeded fallback password.** Boot seeding happens only when
-  `STUDIO_ADMIN_PASSWORD` is set (≥12 chars) in the environment; otherwise
+  `STUDIO_ADMIN_PASSWORD` is set (non-empty) in the environment; otherwise
   no admin is created and the server logs provisioning instructions.
   `docker-compose.yml` now passes `${STUDIO_ADMIN_PASSWORD:-}` (empty =
   skip) and `${JWT_SECRET:-}`; in `NODE_ENV=production` (Node) /
@@ -85,9 +85,9 @@ before (`optionalAuth`, now also DB-resolved when a token is present).
   writes an `admin-provisioned` audit row, never prints the password):
   ```bash
   # Node API (host, after `npm --prefix server install`):
-  ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='<≥12 chars>' node server/scripts/create-admin.js
+  ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='<any non-empty value>' node server/scripts/create-admin.js
   # Rust API (inside its container):
-  docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='<≥12 chars>' \
+  docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='<any non-empty value>' \
     rust-api unilorin-maps-rust create-admin
   ```
 - Existing accounts/passwords are untouched by this change; the previously

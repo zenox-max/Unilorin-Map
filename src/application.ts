@@ -6272,7 +6272,7 @@ export function renderView(view: ViewName): void {
     openAdminSignIn(() => showView("admin"));
     return;
   }
-  if (view === "studio") { enterStudio(); return; }
+  if (view === "studio") { renderStudio(); return; }
   if (view === "admin") { adminPanel.hidden = false; void renderAdminOverview(); return; }
   if (view === "admin-users") { adminUsersPanel.hidden = false; void renderAdminUsers(); return; }
   if (view === "3d") {
@@ -6605,6 +6605,34 @@ export const adminPanelParts = makePanel("Admin Overview", "Platform status, dat
 export const adminPanel = adminPanelParts.panel;
 export const adminUsersPanelParts = makePanel("User Management", "Accounts and roles — changes apply immediately", () => navigateBack());
 export const adminUsersPanel = adminUsersPanelParts.panel;
+
+/* --- Map Studio panel (lazy-loaded chunk) ----------------------------------- */
+export const studioPanelParts = makePanel("Map Studio", "Edit places and features in Map Studio", () => navigateBack());
+export const studioPanel = studioPanelParts.panel;
+
+/* --- Studio loading state ---------------------------------------------------- */
+export let studioLoading = false;
+
+/* --- RenderStudio ------------------------------------------------------------ */
+export function renderStudio(): void {
+  if (!studioMod) {
+    // Studio chunk not yet loaded; show loading overlay.
+    studioPanel.hidden = false;
+    studioPanel.setAttribute("aria-busy", "true");
+    studioPanel.innerHTML = `
+      <div class="studio-loading">
+        <div class="studio-loading__spinner"></div>
+        <p>Loading Map Studio…</p>
+      </div>`;
+    ensureStudio().then(() => {
+      studioPanel.hidden = true;
+      studioPanel.removeAttribute("aria-busy");
+    });
+    return;
+  }
+  // Studio chunk already initialized; show it immediately.
+  studioPanel.hidden = false;
+}
 
 export type AdminStats = {
   users?: { total?: number; administrators?: number; editors?: number; reviewers?: number; viewers?: number };

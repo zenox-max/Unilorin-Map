@@ -52,7 +52,7 @@ DATABASE_URL=postgres://unilorin:change-me-db-password@localhost:5433/unilorin_m
 Provision or rotate the administrator account without a server restart:
 
 ```bash
-docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='<≥12 chars>' \
+docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='<any non-empty value>' \
   rust-api unilorin-maps-rust create-admin
 ```
 | `POST /api/auth/register` | Register (Viewer default; elevated roles only bootstrap/admin-granted, Node-identical rules) |
