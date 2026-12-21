@@ -756,6 +756,7 @@ export function refreshDiagnostics(): void {
   const center = map.getCenter();
   const failures = [...sourceStatus.entries()].map(([id, status]) => `${id}: ${status}`).join(" | ") || "No failures recorded";
   diagnosticsContent.textContent = [
+    `Build: ${__BUILD_COMMIT__} · ${__BUILD_TIME__}`,
     `Provider: OpenFreeMap vector basemap, Esri World Imagery + Stadia Alidade Satellite (imagery-only, z18 overzoom)${satelliteProvider === "stadia" ? " [Stadia selected]" : ""}, AWS Terrain Tiles DEM`,
     `Style: ${map.getStyle().name ?? "OpenFreeMap Liberty"}`,
     `Zoom: ${map.getZoom().toFixed(2)} | Pitch: ${map.getPitch().toFixed(1)}° | Center: ${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`,
@@ -8870,7 +8871,13 @@ export async function fetchPublicStudioFeatures(): Promise<void> {
         updated_at: typeof props.updated_at === "string" ? props.updated_at : new Date().toISOString(),
       });
     }
-    if (mapped.length > 0) mergeStudioIntoMain(mapped);
+    if (mapped.length > 0) {
+      // The Studio chunk is lazy-loaded. Merging before it is ready silently
+      // drops backend-published places (they never reach search). Wait for the
+      // same promise mergePublishedStudioOnLoad() already started.
+      await ensureStudio().catch(() => null);
+      mergeStudioIntoMain(mapped);
+    }
   } catch { /* backend offline: static dataset remains authoritative */ }
 }
 /* ========================================================================

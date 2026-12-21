@@ -92,8 +92,13 @@ const waitToast = (text, timeout = 15000) => page.waitForFunction(
   text,
   { timeout },
 );
+function stableJson(v) {
+  if (Array.isArray(v)) return v.map(stableJson);
+  if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map((k) => [k, stableJson(v[k])]));
+  return v;
+}
 function sameCoords(a, b) {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return JSON.stringify(stableJson(a)) === JSON.stringify(stableJson(b));
 }
 function featureById(list, id) {
   return list.find((f) => f.id === id);
@@ -288,7 +293,7 @@ try {
     check("backend has both published features with names/geometries", serverFeats.length === 2
       && sp?.publishState === "published" && sp?.properties?.name === PLACE_NAME
       && sr?.publishState === "published" && sr?.properties?.name === ROAD_NAME
-      && sameCoords(sr?.geometry, roadGeometryBeforeReload), JSON.stringify(serverFeats.map((f) => ({ id: f.id, state: f.publishState, name: f.properties?.name }))));
+      && sameCoords(sr?.geometry, roadGeometryBeforeReload), JSON.stringify({ feats: serverFeats.map((f) => ({ id: f.id, state: f.publishState, name: f.properties?.name })), server: sr?.geometry, local: roadGeometryBeforeReload }));
     const pubFeed = await jsonReq("/api/public/features");
     const publicFeats = pubFeed.body?.features ?? [];
     check("public feed exposes both published features", publicFeats.length === 2 && publicFeats.some((f) => f.id === pointFeat.id) && publicFeats.some((f) => f.id === roadFeat.id), `count=${publicFeats.length}`);

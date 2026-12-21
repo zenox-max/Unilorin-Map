@@ -1,7 +1,21 @@
 import { defineConfig } from 'vite'
+import { execSync } from 'node:child_process'
+
+// Build identity: the commit this bundle is built from (safe to expose).
+function gitCommit(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'dev'
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __BUILD_COMMIT__: JSON.stringify(gitCommit()),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   server: {
     // Allow the Cloudflare quick-tunnel hostname (phone secure-context access)
     allowedHosts: ['.trycloudflare.com'],

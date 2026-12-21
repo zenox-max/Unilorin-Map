@@ -44,6 +44,12 @@ async function bootstrap(): Promise<void> {
   await import("./application");
 }
 
+// Build identity for deployment verification (commit SHA only - no secrets).
+(window as Window & { __UNILORIN_BUILD__?: { commit: string; builtAt: string } }).__UNILORIN_BUILD__ = {
+  commit: __BUILD_COMMIT__,
+  builtAt: __BUILD_TIME__,
+};
+
 // Initialize the standalone Places Manager (independent of Map Studio)
 const placesManager = initPlacesManager();
 // Manual fallback / debugging: placesManager.show() in the console
