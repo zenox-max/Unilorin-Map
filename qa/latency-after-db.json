@@ -1,0 +1,103 @@
+{
+  "base": "http://127.0.0.1:8789",
+  "rounds": 6,
+  "at": "2026-12-21T18:33:29.010Z",
+  "results": [
+    {
+      "id": "GET",
+      "path": "/api/health",
+      "status": 200,
+      "min": 199,
+      "median": 301,
+      "max": 428
+    },
+    {
+      "id": "GET",
+      "path": "/api/public/features?perPage=200",
+      "status": 200,
+      "min": 199,
+      "median": 318,
+      "max": 517
+    },
+    {
+      "id": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "min": 849,
+      "median": 1081,
+      "max": 1453
+    },
+    {
+      "id": "GET",
+      "path": "/api/auth/me",
+      "status": 200,
+      "min": 409,
+      "median": 506,
+      "max": 772
+    },
+    {
+      "id": "GET",
+      "path": "/api/admin/users",
+      "status": 200,
+      "min": 405,
+      "median": 424,
+      "max": 732
+    },
+    {
+      "id": "GET",
+      "path": "/api/admin/stats",
+      "status": 200,
+      "min": 423,
+      "median": 841,
+      "max": 2566
+    },
+    {
+      "id": "GET",
+      "path": "/api/moderation/queue",
+      "status": 200,
+      "min": 1245,
+      "median": 2499,
+      "max": 3081
+    },
+    {
+      "id": "GET",
+      "path": "/api/studio/features",
+      "status": 200,
+      "min": 384,
+      "median": 617,
+      "max": 899
+    },
+    {
+      "id": "GET",
+      "path": "/api/studio/versions",
+      "status": 200,
+      "min": 562,
+      "median": 629,
+      "max": 981
+    },
+    {
+      "id": "GET",
+      "path": "/api/places/qa-missing/profile",
+      "status": 200,
+      "min": 688,
+      "median": 1322,
+      "max": 1726
+    },
+    {
+      "id": "PUT",
+      "path": "/api/places/qa-bench/rating",
+      "status": 200,
+      "min": 784,
+      "median": 1330,
+      "max": 2202
+    },
+    {
+      "id": "DELETE",
+      "path": "/api/places/qa-bench/rating",
+      "status": 200,
+      "min": 636,
+      "median": 800,
+      "max": 807
+    }
+  ]
+}

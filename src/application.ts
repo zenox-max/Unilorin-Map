@@ -6197,6 +6197,7 @@ export function closeTopPanels(): void {
   placesPanel.hidden = true;
   adminPanel.hidden = true;
   adminUsersPanel.hidden = true;
+  studioPanel.hidden = true;
   directionsPanel.hidden = true;
   navigationPanel.hidden = true;
   locationPanel.hidden = true;
@@ -6675,14 +6676,18 @@ export function renderStudio(): void {
         <div class="studio-loading__spinner"></div>
         <p>Loading Map Studio…</p>
       </div>`;
-    ensureStudio().then(() => {
+    ensureStudio().then((m) => {
       studioPanel.hidden = true;
       studioPanel.removeAttribute("aria-busy");
-    });
+      // The studio UI itself lives in `.studio`, which stays hidden until
+      // enterStudio() reveals and initializes it.
+      m.enterStudio();
+    }).catch((error: unknown) => console.error("[studio] failed to load:", error));
     return;
   }
-  // Studio chunk already initialized; show it immediately.
+  // Studio chunk already initialized; enter it directly.
   studioPanel.hidden = false;
+  studioMod.enterStudio();
 }
 
 export type AdminStats = {

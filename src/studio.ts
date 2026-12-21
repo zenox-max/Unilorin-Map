@@ -5480,63 +5480,8 @@ app.map.on("dblclick", () => {
   if (!app.studioOpenFlag) return;
   if (app.studioTool === "building" || app.studioTool === "road" || app.studioTool === "path" || app.studioTool === "hole") finishDraft();
 });;
-studioImportInput?.addEventListener("change", async () => {
-  const file = studioImportInput.files?.[0];
-  studioImportInput.value = "";
-  if (!file || denyIfViewer()) return;
-  try {
-    const data: unknown = JSON.parse(await file.text());
-    const feats = (data as { features?: unknown[] }).features;
-    if (!Array.isArray(feats)) throw new Error("Expected a GeoJSON FeatureCollection.");
-    pushUndoSnapshot("Import GeoJSON");
-    let added = 0;
-    let skipped = 0;
-    for (const raw of feats) {
-      if (typeof raw !== "object" || raw === null) { skipped++; continue; }
-      const fe = raw as { id?: unknown; properties?: Record<string, unknown>; geometry?: { type?: string; coordinates?: unknown } };
-      if (!fe.geometry?.type || fe.geometry.coordinates === undefined) { skipped++; continue; }
-      const props = fe.properties ?? {};
-      const kindRaw = typeof props.kind === "string" ? props.kind : "";
-      const kind: StudioKind = kindRaw === "road" || kindRaw === "path" || kindRaw === "building" || kindRaw === "place"
-        ? kindRaw
-        : fe.geometry.type === "Polygon" || fe.geometry.type === "MultiPolygon" ? "building"
-        : fe.geometry.type === "LineString" ? "path" : "place";
-      const fid = typeof fe.id === "string" && fe.id ? fe.id : typeof props.id === "string" && props.id ? props.id : newStudioId(kind);
-      if (app.studioFeatures.some((x) => x.id === fid)) { skipped++; continue; }
-      app.studioFeatures.push({
-        id: fid,
-        kind,
-        geometry: fe.geometry as StudioFeature["geometry"],
-        properties: {
-          name: typeof props.name === "string" ? props.name : typeof props.common_name === "string" ? props.common_name : "",
-          category: typeof props.category === "string" ? props.category : undefined,
-          description: typeof props.description === "string" ? props.description : typeof props.notes === "string" ? props.notes : undefined,
-          photograph: typeof props.photograph === "string" ? props.photograph : undefined,
-          verification: app.validSurveyStatus(props.verification ?? props.verification_status ?? props.status),
-        },
-        source: "import",
-        updated_at: new Date().toISOString(),
-      });
-      added++;
-    }
-    commitStudioChange();
-    studioAudit("import", `${added} added, ${skipped} skipped`);
-    app.toast(`Imported ${added} features; skipped ${skipped} duplicates/invalid.`);
-  } catch (err) {
-    app.toast(err instanceof Error ? `Import failed: ${err.message}` : "Import failed: could not read that file.");
-  }
-});;
   if (studioRoleSelect) studioRoleSelect.value = app.studioRole;
   app.map.on("move", updateStudioScalebar);
-  app.map
-app.map
-app.map
-app.map
-app.map
-app.map
-app.map
-app.map
-app.map
 ensureBuildingModelBackendSync();
 ensureGeoSyncSystems();
 }

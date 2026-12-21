@@ -48,40 +48,39 @@ pub async fn queue(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
     if let Err(r) = mod_actor(&pool, &headers).await {
         return r;
     }
-    let subs = sqlx::query(
-        "SELECT * FROM place_submissions WHERE status IN ('submitted','under_review','needs_correction','approved') ORDER BY updated_at DESC LIMIT 50",
-    )
-    .fetch_all(&pool)
-    .await
-    .unwrap_or_default();
-    let media = sqlx::query(
-        "SELECT m.*, u.name AS uploader_name, u.email AS uploader_email, \
-         (SELECT count(*) FROM helpful_votes hv WHERE hv.target_type='media' AND hv.target_id=m.id)::int AS helpful_count, \
-         false AS mine, false AS my_helpful \
-         FROM place_media m LEFT JOIN users u ON u.id = m.uploader_id \
-         WHERE m.status = 'pending' ORDER BY m.created_at ASC LIMIT 50",
-    )
-    .fetch_all(&pool)
-    .await
-    .unwrap_or_default();
-    let reviews = sqlx::query(
-        "SELECT r.*, u.name AS author_name, u.email AS author_email, \
-         (SELECT count(*) FROM helpful_votes hv WHERE hv.target_type='review' AND hv.target_id=r.id)::int AS helpful_count, \
-         false AS mine, false AS my_helpful \
-         FROM place_reviews r LEFT JOIN users u ON u.id = r.user_id \
-         WHERE r.status = 'pending' ORDER BY r.created_at ASC LIMIT 50",
-    )
-    .fetch_all(&pool)
-    .await
-    .unwrap_or_default();
-    let edits = sqlx::query("SELECT * FROM suggested_edits WHERE status = 'pending' ORDER BY created_at ASC LIMIT 50")
-        .fetch_all(&pool)
-        .await
-        .unwrap_or_default();
-    let reports = sqlx::query("SELECT * FROM content_reports WHERE status = 'open' ORDER BY created_at ASC LIMIT 50")
-        .fetch_all(&pool)
-        .await
-        .unwrap_or_default();
+    // These five reads are independent: run them concurrently so the queue
+    // costs one database round trip instead of five (~200 ms each to Neon).
+    let (subs, media, reviews, edits, reports) = tokio::join!(
+        sqlx::query(
+            "SELECT * FROM place_submissions WHERE status IN ('submitted','under_review','needs_correction','approved') ORDER BY updated_at DESC LIMIT 50",
+        )
+        .fetch_all(&pool),
+        sqlx::query(
+            "SELECT m.*, u.name AS uploader_name, u.email AS uploader_email, \
+             (SELECT count(*) FROM helpful_votes hv WHERE hv.target_type='media' AND hv.target_id=m.id)::int AS helpful_count, \
+             false AS mine, false AS my_helpful \
+             FROM place_media m LEFT JOIN users u ON u.id = m.uploader_id \
+             WHERE m.status = 'pending' ORDER BY m.created_at ASC LIMIT 50",
+        )
+        .fetch_all(&pool),
+        sqlx::query(
+            "SELECT r.*, u.name AS author_name, u.email AS author_email, \
+             (SELECT count(*) FROM helpful_votes hv WHERE hv.target_type='review' AND hv.target_id=r.id)::int AS helpful_count, \
+             false AS mine, false AS my_helpful \
+             FROM place_reviews r LEFT JOIN users u ON u.id = r.user_id \
+             WHERE r.status = 'pending' ORDER BY r.created_at ASC LIMIT 50",
+        )
+        .fetch_all(&pool),
+        sqlx::query("SELECT * FROM suggested_edits WHERE status = 'pending' ORDER BY created_at ASC LIMIT 50")
+            .fetch_all(&pool),
+        sqlx::query("SELECT * FROM content_reports WHERE status = 'open' ORDER BY created_at ASC LIMIT 50")
+            .fetch_all(&pool),
+    );
+    let subs = subs.unwrap_or_default();
+    let media = media.unwrap_or_default();
+    let reviews = reviews.unwrap_or_default();
+    let edits = edits.unwrap_or_default();
+    let reports = reports.unwrap_or_default();
     Json(json!({
         "submissions": subs.iter().map(submission_view).collect::<Vec<_>>(),
         "media": media.iter().map(|m| media_view(m, None)).collect::<Vec<_>>(),

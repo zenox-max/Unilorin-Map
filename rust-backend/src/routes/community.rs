@@ -100,6 +100,30 @@ async fn upsert_rating(pool: &PgPool, feature_id: &str, user_id: i64, rating: i3
     Ok(())
 }
 
+/// Ensure the profile row and upsert the rating in a single round trip.
+/// The profile insert is a no-op when it already exists.
+async fn ensure_profile_and_upsert_rating(
+    pool: &PgPool,
+    feature_id: &str,
+    user_id: i64,
+    rating: i32,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "WITH p AS ( \
+             INSERT INTO place_profiles (feature_id, updated_by) VALUES ($1,$2) \
+             ON CONFLICT (feature_id) DO NOTHING \
+         ) \
+         INSERT INTO place_ratings (feature_id, user_id, rating, updated_at) VALUES ($1,$2,$3, now()) \
+         ON CONFLICT (feature_id, user_id) DO UPDATE SET rating = EXCLUDED.rating, updated_at = now()",
+    )
+    .bind(feature_id)
+    .bind(user_id as i32)
+    .bind(rating)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 #[derive(Deserialize)]
 pub struct RatingBody {
     pub rating: Option<serde_json::Number>,
@@ -120,11 +144,7 @@ pub async fn put_rating(
         Some(v) if (1..=5).contains(&v) => v as i32,
         _ => return err(StatusCode::BAD_REQUEST, "rating must be a whole number from 1 to 5"),
     };
-    if let Err(e) = ensure_profile(&pool, &feature_id, claims.sub).await {
-        tracing::error!(error = %e, "ensure profile failed");
-        return err(StatusCode::INTERNAL_SERVER_ERROR, "server error");
-    }
-    if let Err(e) = upsert_rating(&pool, &feature_id, claims.sub, rating).await {
+    if let Err(e) = ensure_profile_and_upsert_rating(&pool, &feature_id, claims.sub, rating).await {
         tracing::error!(error = %e, "rating upsert failed");
         return err(StatusCode::INTERNAL_SERVER_ERROR, "server error");
     }
@@ -667,10 +687,23 @@ pub async fn media_content(
     let kind: String = row.get("kind");
     let storage_key: Option<String> = row.try_get("storage_key").unwrap_or(None);
     let thumb_key: Option<String> = row.try_get("thumbnail_storage_key").unwrap_or(None);
-    let key = if want_thumb {
-        thumb_key.or_else(|| if kind == "image" { storage_key.clone() } else { None })
+    let (key, thumb_mime) = if want_thumb {
+        match thumb_key {
+            Some(tk) => {
+                let mime = match std::path::Path::new(&tk).extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
+                    Some("jpg") | Some("jpeg") => Some("image/jpeg"),
+                    Some("png") => Some("image/png"),
+                    Some("webp") => Some("image/webp"),
+                    Some("gif") => Some("image/gif"),
+                    _ => None,
+                };
+                (Some(tk), mime)
+            }
+            None if kind == "image" => (storage_key.clone(), None),
+            None => (None, None),
+        }
     } else {
-        storage_key.clone()
+        (storage_key.clone(), None)
     };
     let key = match key {
         Some(k) => k,
@@ -685,7 +718,9 @@ pub async fn media_content(
         Ok(f) => f,
         Err(_) => return err(StatusCode::NOT_FOUND, "media file missing on storage"),
     };
-    let mime: String = row.try_get::<String, _>("mime_type").unwrap_or_else(|_| "application/octet-stream".to_string());
+    let mime: String = thumb_mime
+        .map(|m| m.to_string())
+        .unwrap_or_else(|| row.try_get::<String, _>("mime_type").unwrap_or_else(|_| "application/octet-stream".to_string()));
     let cache = if status == "approved" { "public, max-age=86400" } else { "private, no-store" };
     let stream = ReaderStream::new(file);
     Response::builder()

@@ -30,7 +30,7 @@ pub fn issue_token(claims: &Claims) -> Result<String, jsonwebtoken::errors::Erro
     if full.exp.is_none() {
         full.exp = Some(chrono::Utc::now().timestamp() + 7 * 24 * 60 * 60);
     }
-    let key = jsonwebtoken::EncodingKey::from_secret(jwt_secret().as_bytes());
+    let key = jsonwebtoken::EncodingKey::from_secret(jwt_secret().as_bytes())?;
     jsonwebtoken::encode(&jsonwebtoken::Header::default(), &full, &key)
 }
 
@@ -69,7 +69,14 @@ pub fn authenticate(headers: &HeaderMap) -> Result<Claims, Response> {
         )
             .into_response());
     }
-    let key = jsonwebtoken::DecodingKey::from_secret(jwt_secret().as_bytes());
+    let key = match jsonwebtoken::DecodingKey::from_secret(jwt_secret().as_bytes()) {
+        Ok(k) => k,
+        Err(_) => return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid or expired token" })),
+        )
+            .into_response()),
+    };
     let validation = jsonwebtoken::Validation::default();
     match jsonwebtoken::decode::<Claims>(token, &key, &validation) {
         Ok(data) => Ok(data.claims),

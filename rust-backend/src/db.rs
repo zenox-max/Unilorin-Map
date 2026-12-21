@@ -1,5 +1,6 @@
 use anyhow::Context;
 use sqlx::postgres::{PgPool, PgPoolOptions};
+use sqlx::Connection;
 use std::time::Duration;
 
 /// All tables mirror the Node backend's `migrate()` definitions exactly
@@ -234,6 +235,23 @@ pub async fn connect(database_url: &str) -> anyhow::Result<PgPool> {
     for attempt in 1..=10 {
         let pool = PgPoolOptions::new()
             .max_connections(10)
+            // Keep two warm connections so a request after idle does not pay
+            // a fresh TLS + TCP handshake to the database (~200 ms RTT each).
+            .min_connections(2)
+            // sqlx defaults to a ping round-trip before EVERY acquire; against
+            // a remote Neon DB one RTT is ~200 ms, so that health check doubled
+            // the cost of every single query. Only ping connections that have
+            // actually been idle long enough to be stale (Neon suspends or
+            // closes idle sockets). Active connections skip it entirely.
+            .test_before_acquire(false)
+            .before_acquire(|conn, meta| {
+                Box::pin(async move {
+                    if meta.idle_for.as_secs() > 60 {
+                        conn.ping().await?;
+                    }
+                    Ok(true)
+                })
+            })
             .acquire_timeout(Duration::from_secs(10))
             .connect(database_url)
             .await;

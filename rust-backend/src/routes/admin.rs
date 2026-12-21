@@ -61,30 +61,35 @@ pub async fn stats(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
         return r;
     }
     // Real aggregates from the live tables (same shape as the Node API).
-    let users_row = sqlx::query(
+    // Round-trip batching: each query costs ~one network RTT to the database,
+    // so the independent aggregates run concurrently and the five scalar
+    // counts share a single statement instead of nine sequential round trips.
+    let counts = sqlx::query(
+        "SELECT \
+         (SELECT count(*) FROM place_submissions WHERE status IN ('submitted','under_review','needs_correction'))::bigint AS pending_subs, \
+         (SELECT count(*) FROM place_reviews WHERE status = 'pending')::bigint AS pending_reviews, \
+         (SELECT count(*) FROM content_reports WHERE status = 'open')::bigint AS pending_reports, \
+         (SELECT count(*) FROM place_media WHERE status = 'pending')::bigint AS pending_media, \
+         (SELECT count(*) FROM integration_connections)::bigint AS integrations",
+    )
+    .fetch_one(&pool);
+    let users_q = sqlx::query(
         "SELECT count(*)::bigint AS total, \
          count(*) FILTER (WHERE role = 'administrator')::bigint AS administrators, \
          count(*) FILTER (WHERE role = 'editor')::bigint AS editors, \
          count(*) FILTER (WHERE role = 'reviewer')::bigint AS reviewers, \
          count(*) FILTER (WHERE role = 'viewer')::bigint AS viewers FROM users",
     )
-    .fetch_one(&pool)
-    .await;
-    let features_rows = sqlx::query(
+    .fetch_one(&pool);
+    let features_q = sqlx::query(
         "SELECT kind, publish_state, count(*)::bigint AS c FROM features GROUP BY kind, publish_state",
     )
-    .fetch_all(&pool)
-    .await;
-    let pending_subs = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM place_submissions WHERE status IN ('submitted','under_review','needs_correction')").fetch_one(&pool).await;
-    let pending_reviews = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM place_reviews WHERE status = 'pending'").fetch_one(&pool).await;
-    let pending_reports = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM content_reports WHERE status = 'open'").fetch_one(&pool).await;
-    let pending_media = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM place_media WHERE status = 'pending'").fetch_one(&pool).await;
-    let integrations = sqlx::query_scalar::<_, i64>("SELECT count(*)::bigint FROM integration_connections").fetch_one(&pool).await;
-    let audit_rows = sqlx::query(
+    .fetch_all(&pool);
+    let audit_q = sqlx::query(
         "SELECT actor_email, action, detail, created_at FROM audit_log ORDER BY id DESC LIMIT 8",
     )
-    .fetch_all(&pool)
-    .await;
+    .fetch_all(&pool);
+    let (users_row, features_rows, audit_rows, counts) = tokio::join!(users_q, features_q, audit_q, counts);
 
     let (users_row, features_rows, audit_rows) = match (users_row, features_rows, audit_rows) {
         (Ok(u), Ok(f), Ok(a)) => (u, f, a),
@@ -101,13 +106,26 @@ pub async fn stats(State(pool): State<PgPool>, headers: HeaderMap) -> Response {
             return err(axum::http::StatusCode::INTERNAL_SERVER_ERROR, "failed to load admin stats");
         }
     };
-    let pending = |r: Result<i64, sqlx::Error>, what: &str| -> i64 {
+    let pending = |r: Option<i64>, what: &str| -> i64 {
         match r {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::error!(error = %e, query = what, "admin stats count query failed");
+            Some(v) => v,
+            None => {
+                tracing::error!(query = what, "admin stats count query failed");
                 0
             }
+        }
+    };
+    let (pending_subs, pending_reviews, pending_reports, pending_media, integrations) = match counts {
+        Ok(r) => (
+            Some(r.get::<i64, _>("pending_subs")),
+            Some(r.get::<i64, _>("pending_reviews")),
+            Some(r.get::<i64, _>("pending_reports")),
+            Some(r.get::<i64, _>("pending_media")),
+            Some(r.get::<i64, _>("integrations")),
+        ),
+        Err(e) => {
+            tracing::error!(error = %e, "admin stats counts query failed");
+            (None, None, None, None, None)
         }
     };
     let mut features = json!({

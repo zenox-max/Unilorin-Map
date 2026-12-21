@@ -31,19 +31,21 @@ fn ts(v: Option<DateTime<Utc>>) -> Value {
 }
 
 pub(crate) async fn rating_aggregate(pool: &PgPool, feature_id: &str) -> Result<Value, sqlx::Error> {
-    let row = sqlx::query(
-        "SELECT count(*)::int AS count, COALESCE(avg(rating),0)::float8 AS average FROM place_ratings WHERE feature_id = $1",
-    )
-    .bind(feature_id)
-    .fetch_one(pool)
-    .await?;
-    let count: i32 = row.get("count");
-    let average: f64 = row.get("average");
-    let dist_rows =
+    // Aggregate rows and histogram are independent; fetch them in parallel.
+    let (agg_row, dist_rows) = tokio::join!(
+        sqlx::query(
+            "SELECT count(*)::int AS count, COALESCE(avg(rating),0)::float8 AS average FROM place_ratings WHERE feature_id = $1",
+        )
+        .bind(feature_id)
+        .fetch_one(pool),
         sqlx::query("SELECT rating, count(*)::int AS c FROM place_ratings WHERE feature_id = $1 GROUP BY rating")
             .bind(feature_id)
-            .fetch_all(pool)
-            .await?;
+            .fetch_all(pool),
+    );
+    let row = agg_row?;
+    let count: i32 = row.get("count");
+    let average: f64 = row.get("average");
+    let dist_rows = dist_rows?;
     let mut dist = Map::new();
     for k in ["1", "2", "3", "4", "5"] {
         dist.insert(k.to_string(), json!(0));
@@ -136,25 +138,30 @@ pub async fn get_profile(
     Path(feature_id): Path<String>,
 ) -> Response {
     let user = optional_auth(&headers);
-    let profile_row = match sqlx::query("SELECT * FROM place_profiles WHERE feature_id = $1")
-        .bind(&feature_id)
-        .fetch_optional(&pool)
-        .await
-    {
+    // Profile row, rating aggregate and this user's rating are independent:
+    // fetch them concurrently (one round trip instead of four).
+    let (profile_res, agg_res, my_res) = tokio::join!(
+        sqlx::query("SELECT * FROM place_profiles WHERE feature_id = $1")
+            .bind(&feature_id)
+            .fetch_optional(&pool),
+        rating_aggregate(&pool, &feature_id),
+        my_rating(&pool, &feature_id, &user),
+    );
+    let profile_row = match profile_res {
         Ok(r) => r,
         Err(e) => {
             tracing::error!(error = %e, "profile lookup failed");
             return err(StatusCode::INTERNAL_SERVER_ERROR, "profile lookup failed");
         }
     };
-    let aggregate = match rating_aggregate(&pool, &feature_id).await {
+    let aggregate = match agg_res {
         Ok(a) => a,
         Err(e) => {
             tracing::error!(error = %e, "rating aggregate failed");
             return err(StatusCode::INTERNAL_SERVER_ERROR, "rating lookup failed");
         }
     };
-    let my = match my_rating(&pool, &feature_id, &user).await {
+    let my = match my_res {
         Ok(v) => v,
         Err(e) => {
             tracing::error!(error = %e, "my rating lookup failed");
@@ -192,14 +199,18 @@ pub async fn get_rating(
     Path(feature_id): Path<String>,
 ) -> Response {
     let user = optional_auth(&headers);
-    let aggregate = match rating_aggregate(&pool, &feature_id).await {
+    let (agg_res, my_res) = tokio::join!(
+        rating_aggregate(&pool, &feature_id),
+        my_rating(&pool, &feature_id, &user),
+    );
+    let aggregate = match agg_res {
         Ok(a) => a,
         Err(e) => {
             tracing::error!(error = %e, "rating aggregate failed");
             return err(StatusCode::INTERNAL_SERVER_ERROR, "rating lookup failed");
         }
     };
-    let my = match my_rating(&pool, &feature_id, &user).await {
+    let my = match my_res {
         Ok(v) => v,
         Err(_) => Value::Null,
     };
@@ -240,14 +251,6 @@ pub async fn list_media(
     let limit = q.limit.unwrap_or(60).clamp(1, 100);
     let offset = q.offset.unwrap_or(0).max(0);
     let user_id: Option<i32> = user.as_ref().map(|u| u.sub as i32);
-    let cover_id: Option<i32> = match sqlx::query("SELECT cover_media_id FROM place_profiles WHERE feature_id = $1")
-        .bind(&feature_id)
-        .fetch_optional(&pool)
-        .await
-    {
-        Ok(Some(r)) => r.get("cover_media_id"),
-        _ => None,
-    };
     let kind_clause = if kind == "all" { "" } else { "AND m.kind = $5" };
     let sql = format!(
         "{MEDIA_COLUMNS}, ($1::int IS NOT NULL AND m.uploader_id = $1) AS mine, \
@@ -263,26 +266,38 @@ pub async fn list_media(
     if kind != "all" {
         query = query.bind(&kind);
     }
-    let rows = match query.fetch_all(&pool).await {
+    let cover_fut = sqlx::query("SELECT cover_media_id FROM place_profiles WHERE feature_id = $1")
+        .bind(&feature_id)
+        .fetch_optional(&pool);
+    let mine_fut = async {
+        if let Some(u) = &user {
+            sqlx::query(&format!(
+                "{MEDIA_COLUMNS}, true AS mine, false AS my_helpful \
+                 FROM place_media m LEFT JOIN users u ON u.id = m.uploader_id \
+                 WHERE m.feature_id = $1 AND m.uploader_id = $2 AND m.status <> 'approved' ORDER BY m.created_at DESC LIMIT 60"
+            ))
+            .bind(&feature_id)
+            .bind(u.sub as i32)
+            .fetch_all(&pool)
+            .await
+            .unwrap_or_default()
+        } else {
+            Vec::new()
+        }
+    };
+    // Cover lookup, approved rows and the caller's pending rows are independent.
+    let (cover_res, rows_res, mine_rows) = tokio::join!(cover_fut, query.fetch_all(&pool), mine_fut);
+    let cover_id: Option<i32> = match cover_res {
+        Ok(Some(r)) => r.get("cover_media_id"),
+        _ => None,
+    };
+    let rows = match rows_res {
         Ok(r) => r,
         Err(e) => {
             tracing::error!(error = %e, "media list failed");
             return err(StatusCode::INTERNAL_SERVER_ERROR, "media lookup failed");
         }
     };
-    let mut mine_rows: Vec<sqlx::postgres::PgRow> = Vec::new();
-    if let Some(u) = &user {
-        mine_rows = sqlx::query(&format!(
-            "{MEDIA_COLUMNS}, true AS mine, false AS my_helpful \
-             FROM place_media m LEFT JOIN users u ON u.id = m.uploader_id \
-             WHERE m.feature_id = $1 AND m.uploader_id = $2 AND m.status <> 'approved' ORDER BY m.created_at DESC LIMIT 60"
-        ))
-        .bind(&feature_id)
-        .bind(u.sub as i32)
-        .fetch_all(&pool)
-        .await
-        .unwrap_or_default();
-    }
     Json(json!({
         "media": rows.iter().map(|r| media_view(r, cover_id)).collect::<Vec<_>>(),
         "mine": mine_rows.iter().map(|r| media_view(r, cover_id)).collect::<Vec<_>>(),
@@ -342,52 +357,55 @@ pub async fn list_reviews(
     let limit = q.limit.unwrap_or(10).clamp(1, 50);
     let offset = q.offset.unwrap_or(0).max(0);
     let user_id: Option<i32> = user.as_ref().map(|u| u.sub as i32);
-    let total: i32 = match sqlx::query_scalar(
-        "SELECT count(*)::int FROM place_reviews WHERE feature_id = $1 AND status = 'published'",
-    )
-    .bind(&feature_id)
-    .fetch_one(&pool)
-    .await
-    {
-        Ok(c) => c,
-        Err(e) => {
-            tracing::error!(error = %e, "reviews total failed");
-            return err(StatusCode::INTERNAL_SERVER_ERROR, "reviews lookup failed");
-        }
-    };
     let sql = format!(
         "{REVIEW_COLUMNS}, ($1::int IS NOT NULL AND r.user_id = $1) AS mine, \
          EXISTS (SELECT 1 FROM helpful_votes hv WHERE hv.target_type='review' AND hv.target_id=r.id AND hv.user_id=$1) AS my_helpful \
          FROM place_reviews r LEFT JOIN users u ON u.id = r.user_id \
          WHERE r.feature_id = $2 AND r.status = 'published' ORDER BY {order} LIMIT $3 OFFSET $4"
     );
-    let rows = match sqlx::query(&sql)
+    let total_fut = sqlx::query_scalar::<_, i32>(
+        "SELECT count(*)::int FROM place_reviews WHERE feature_id = $1 AND status = 'published'",
+    )
+    .bind(&feature_id)
+    .fetch_one(&pool);
+    let rows_fut = sqlx::query(&sql)
         .bind(user_id)
         .bind(&feature_id)
         .bind(limit)
         .bind(offset)
-        .fetch_all(&pool)
-        .await
-    {
+        .fetch_all(&pool);
+    let mine_fut = async {
+        if let Some(u) = &user {
+            sqlx::query(&format!(
+                "{REVIEW_COLUMNS}, true AS mine, false AS my_helpful \
+                 FROM place_reviews r LEFT JOIN users u ON u.id = r.user_id \
+                 WHERE r.feature_id = $1 AND r.user_id = $2 AND r.status = 'pending' ORDER BY r.created_at DESC LIMIT 20"
+            ))
+            .bind(&feature_id)
+            .bind(u.sub as i32)
+            .fetch_all(&pool)
+            .await
+            .unwrap_or_default()
+        } else {
+            Vec::new()
+        }
+    };
+    // Count, published page and the caller's pending rows are independent.
+    let (total_res, rows_res, mine_rows) = tokio::join!(total_fut, rows_fut, mine_fut);
+    let total = match total_res {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::error!(error = %e, "reviews total failed");
+            return err(StatusCode::INTERNAL_SERVER_ERROR, "reviews lookup failed");
+        }
+    };
+    let rows = match rows_res {
         Ok(r) => r,
         Err(e) => {
             tracing::error!(error = %e, "reviews list failed");
             return err(StatusCode::INTERNAL_SERVER_ERROR, "reviews lookup failed");
         }
     };
-    let mut mine_rows: Vec<sqlx::postgres::PgRow> = Vec::new();
-    if let Some(u) = &user {
-        mine_rows = sqlx::query(&format!(
-            "{REVIEW_COLUMNS}, true AS mine, false AS my_helpful \
-             FROM place_reviews r LEFT JOIN users u ON u.id = r.user_id \
-             WHERE r.feature_id = $1 AND r.user_id = $2 AND r.status = 'pending' ORDER BY r.created_at DESC LIMIT 20"
-        ))
-        .bind(&feature_id)
-        .bind(u.sub as i32)
-        .fetch_all(&pool)
-        .await
-        .unwrap_or_default();
-    }
     Json(json!({
         "reviews": rows.iter().map(review_view).collect::<Vec<_>>(),
         "mine": mine_rows.iter().map(review_view).collect::<Vec<_>>(),

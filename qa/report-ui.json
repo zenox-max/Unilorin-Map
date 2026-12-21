@@ -1,0 +1,1574 @@
+{
+  "base": "http://127.0.0.1:5173/",
+  "startedAt": "2026-12-21T19:01:18.632Z",
+  "viewports": [
+    {
+      "viewport": "desktop",
+      "views": {
+        "search": {
+          "loadMs": 1567,
+          "errors": [],
+          "controls": 149,
+          "clicked": []
+        },
+        "navigation": {
+          "loadMs": 1469,
+          "errors": [],
+          "controls": 672,
+          "clicked": [
+            {
+              "label": "Unauthorized",
+              "clicked": true,
+              "clickMs": 735,
+              "errors": []
+            },
+            {
+              "label": "Map",
+              "clicked": true,
+              "clickMs": 45,
+              "errors": []
+            },
+            {
+              "label": "Satellite imagery (Esri World Imagery)",
+              "clicked": true,
+              "clickMs": 46,
+              "errors": []
+            },
+            {
+              "label": "Choose satellite provider",
+              "clicked": true,
+              "clickMs": 63,
+              "errors": []
+            },
+            {
+              "label": "✓\nEsri World Imagery\nGlobal high-resolution imagery (current",
+              "clicked": true,
+              "clickMs": 36,
+              "errors": []
+            },
+            {
+              "label": "Terrain",
+              "clicked": true,
+              "clickMs": 47,
+              "errors": []
+            },
+            {
+              "label": "3D",
+              "clicked": false,
+              "clickMs": 2515,
+              "errors": []
+            },
+            {
+              "label": "Toggle light / dark appearance",
+              "clicked": false,
+              "clickMs": 2524,
+              "errors": []
+            },
+            {
+              "label": "Photorealistic Buildings on",
+              "clicked": true,
+              "clickMs": 192,
+              "errors": []
+            },
+            {
+              "label": "Photorealistic Buildings off",
+              "clicked": false,
+              "clickMs": 2512,
+              "errors": []
+            },
+            {
+              "label": "Open map settings",
+              "clicked": true,
+              "clickMs": 948,
+              "errors": []
+            },
+            {
+              "label": "Collapse navigation",
+              "clicked": true,
+              "clickMs": 71,
+              "errors": []
+            },
+            {
+              "label": "16",
+              "clicked": true,
+              "clickMs": 59,
+              "errors": []
+            }
+          ]
+        }
+      },
+      "layoutIssues": [
+        {
+          "view": "layers",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Health",
+              "left": 1309,
+              "right": 1370
+            },
+            {
+              "label": "Hostel",
+              "left": 1374,
+              "right": 1434
+            },
+            {
+              "label": "Laboratory",
+              "left": 1438,
+              "right": 1522
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1526,
+              "right": 1615
+            },
+            {
+              "label": "Library",
+              "left": 1619,
+              "right": 1683
+            },
+            {
+              "label": "Parking",
+              "left": 1687,
+              "right": 1753
+            },
+            {
+              "label": "Recreation",
+              "left": 1757,
+              "right": 1841
+            },
+            {
+              "label": "Residential Area",
+              "left": 1845,
+              "right": 1957
+            },
+            {
+              "label": "Security",
+              "left": 1961,
+              "right": 2032
+            },
+            {
+              "label": "Sports",
+              "left": 2036,
+              "right": 2097
+            },
+            {
+              "label": "Transport",
+              "left": 2101,
+              "right": 2179
+            },
+            {
+              "label": "Utility",
+              "left": 2183,
+              "right": 2240
+            },
+            {
+              "label": "Venue",
+              "left": 2244,
+              "right": 2304
+            },
+            {
+              "label": "Water",
+              "left": 2308,
+              "right": 2366
+            },
+            {
+              "label": "Worship",
+              "left": 2370,
+              "right": 2440
+            }
+          ]
+        }
+      ],
+      "controlsClicked": 60,
+      "controlFailures": []
+    },
+    {
+      "viewport": "laptop",
+      "views": {
+        "home": {
+          "loadMs": 1705,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "search": {
+          "loadMs": 868,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "layers": {
+          "loadMs": 839,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "directions": {
+          "loadMs": 839,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "places": {
+          "loadMs": 988,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "3d": {
+          "loadMs": 1010,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "settings": {
+          "loadMs": 822,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "navigation": {
+          "loadMs": 914,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        }
+      },
+      "layoutIssues": [
+        {
+          "view": "places",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Grounds",
+              "left": 1233,
+              "right": 1305
+            },
+            {
+              "label": "Health",
+              "left": 1309,
+              "right": 1370
+            },
+            {
+              "label": "Hostel",
+              "left": 1374,
+              "right": 1434
+            },
+            {
+              "label": "Laboratory",
+              "left": 1438,
+              "right": 1522
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1526,
+              "right": 1615
+            },
+            {
+              "label": "Library",
+              "left": 1619,
+              "right": 1683
+            },
+            {
+              "label": "Parking",
+              "left": 1687,
+              "right": 1753
+            },
+            {
+              "label": "Recreation",
+              "left": 1757,
+              "right": 1841
+            },
+            {
+              "label": "Residential Area",
+              "left": 1845,
+              "right": 1957
+            },
+            {
+              "label": "Security",
+              "left": 1961,
+              "right": 2032
+            },
+            {
+              "label": "Sports",
+              "left": 2036,
+              "right": 2097
+            },
+            {
+              "label": "Transport",
+              "left": 2101,
+              "right": 2179
+            },
+            {
+              "label": "Utility",
+              "left": 2183,
+              "right": 2240
+            },
+            {
+              "label": "Venue",
+              "left": 2244,
+              "right": 2304
+            },
+            {
+              "label": "Water",
+              "left": 2308,
+              "right": 2366
+            }
+          ]
+        },
+        {
+          "view": "3d",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Grounds",
+              "left": 1233,
+              "right": 1305
+            },
+            {
+              "label": "Health",
+              "left": 1309,
+              "right": 1370
+            },
+            {
+              "label": "Hostel",
+              "left": 1374,
+              "right": 1434
+            },
+            {
+              "label": "Laboratory",
+              "left": 1438,
+              "right": 1522
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1526,
+              "right": 1615
+            },
+            {
+              "label": "Library",
+              "left": 1619,
+              "right": 1683
+            },
+            {
+              "label": "Parking",
+              "left": 1687,
+              "right": 1753
+            },
+            {
+              "label": "Recreation",
+              "left": 1757,
+              "right": 1841
+            },
+            {
+              "label": "Residential Area",
+              "left": 1845,
+              "right": 1957
+            },
+            {
+              "label": "Security",
+              "left": 1961,
+              "right": 2032
+            },
+            {
+              "label": "Sports",
+              "left": 2036,
+              "right": 2097
+            },
+            {
+              "label": "Transport",
+              "left": 2101,
+              "right": 2179
+            },
+            {
+              "label": "Utility",
+              "left": 2183,
+              "right": 2240
+            },
+            {
+              "label": "Venue",
+              "left": 2244,
+              "right": 2304
+            },
+            {
+              "label": "Water",
+              "left": 2308,
+              "right": 2366
+            }
+          ]
+        },
+        {
+          "view": "settings",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Grounds",
+              "left": 1233,
+              "right": 1305
+            },
+            {
+              "label": "Health",
+              "left": 1309,
+              "right": 1370
+            },
+            {
+              "label": "Hostel",
+              "left": 1374,
+              "right": 1434
+            },
+            {
+              "label": "Laboratory",
+              "left": 1438,
+              "right": 1522
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1526,
+              "right": 1615
+            },
+            {
+              "label": "Library",
+              "left": 1619,
+              "right": 1683
+            },
+            {
+              "label": "Parking",
+              "left": 1687,
+              "right": 1753
+            },
+            {
+              "label": "Recreation",
+              "left": 1757,
+              "right": 1841
+            },
+            {
+              "label": "Residential Area",
+              "left": 1845,
+              "right": 1957
+            },
+            {
+              "label": "Security",
+              "left": 1961,
+              "right": 2032
+            },
+            {
+              "label": "Sports",
+              "left": 2036,
+              "right": 2097
+            },
+            {
+              "label": "Transport",
+              "left": 2101,
+              "right": 2179
+            },
+            {
+              "label": "Utility",
+              "left": 2183,
+              "right": 2240
+            },
+            {
+              "label": "Venue",
+              "left": 2244,
+              "right": 2304
+            },
+            {
+              "label": "Water",
+              "left": 2308,
+              "right": 2366
+            }
+          ]
+        },
+        {
+          "view": "navigation",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Grounds",
+              "left": 1233,
+              "right": 1305
+            },
+            {
+              "label": "Health",
+              "left": 1309,
+              "right": 1370
+            },
+            {
+              "label": "Hostel",
+              "left": 1374,
+              "right": 1434
+            },
+            {
+              "label": "Laboratory",
+              "left": 1438,
+              "right": 1522
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1526,
+              "right": 1615
+            },
+            {
+              "label": "Library",
+              "left": 1619,
+              "right": 1683
+            },
+            {
+              "label": "Parking",
+              "left": 1687,
+              "right": 1753
+            },
+            {
+              "label": "Recreation",
+              "left": 1757,
+              "right": 1841
+            },
+            {
+              "label": "Residential Area",
+              "left": 1845,
+              "right": 1957
+            },
+            {
+              "label": "Security",
+              "left": 1961,
+              "right": 2032
+            },
+            {
+              "label": "Sports",
+              "left": 2036,
+              "right": 2097
+            },
+            {
+              "label": "Transport",
+              "left": 2101,
+              "right": 2179
+            },
+            {
+              "label": "Utility",
+              "left": 2183,
+              "right": 2240
+            },
+            {
+              "label": "Venue",
+              "left": 2244,
+              "right": 2304
+            },
+            {
+              "label": "Water",
+              "left": 2308,
+              "right": 2366
+            }
+          ]
+        }
+      ],
+      "controlsClicked": 0,
+      "controlFailures": []
+    },
+    {
+      "viewport": "tablet",
+      "views": {
+        "home": {
+          "loadMs": 1486,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "search": {
+          "loadMs": 858,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "layers": {
+          "loadMs": 889,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "directions": {
+          "loadMs": 885,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "places": {
+          "loadMs": 918,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "3d": {
+          "loadMs": 1007,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "settings": {
+          "loadMs": 809,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "navigation": {
+          "loadMs": 865,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        }
+      },
+      "layoutIssues": [
+        {
+          "view": "directions",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            },
+            {
+              "label": "Residential Area",
+              "left": 1483,
+              "right": 1587
+            },
+            {
+              "label": "Security",
+              "left": 1591,
+              "right": 1654
+            },
+            {
+              "label": "Sports",
+              "left": 1658,
+              "right": 1711
+            },
+            {
+              "label": "Transport",
+              "left": 1715,
+              "right": 1785
+            }
+          ]
+        },
+        {
+          "view": "places",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            },
+            {
+              "label": "Residential Area",
+              "left": 1483,
+              "right": 1587
+            },
+            {
+              "label": "Security",
+              "left": 1591,
+              "right": 1654
+            },
+            {
+              "label": "Sports",
+              "left": 1658,
+              "right": 1711
+            },
+            {
+              "label": "Transport",
+              "left": 1715,
+              "right": 1785
+            }
+          ]
+        },
+        {
+          "view": "3d",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            },
+            {
+              "label": "Residential Area",
+              "left": 1483,
+              "right": 1587
+            },
+            {
+              "label": "Security",
+              "left": 1591,
+              "right": 1654
+            },
+            {
+              "label": "Sports",
+              "left": 1658,
+              "right": 1711
+            },
+            {
+              "label": "Transport",
+              "left": 1715,
+              "right": 1785
+            }
+          ]
+        },
+        {
+          "view": "settings",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            },
+            {
+              "label": "Residential Area",
+              "left": 1483,
+              "right": 1587
+            },
+            {
+              "label": "Security",
+              "left": 1591,
+              "right": 1654
+            },
+            {
+              "label": "Sports",
+              "left": 1658,
+              "right": 1711
+            },
+            {
+              "label": "Transport",
+              "left": 1715,
+              "right": 1785
+            }
+          ]
+        },
+        {
+          "view": "navigation",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            },
+            {
+              "label": "Residential Area",
+              "left": 1483,
+              "right": 1587
+            },
+            {
+              "label": "Security",
+              "left": 1591,
+              "right": 1654
+            },
+            {
+              "label": "Sports",
+              "left": 1658,
+              "right": 1711
+            },
+            {
+              "label": "Transport",
+              "left": 1715,
+              "right": 1785
+            }
+          ]
+        }
+      ],
+      "controlsClicked": 0,
+      "controlFailures": []
+    },
+    {
+      "viewport": "mobile-portrait",
+      "views": {
+        "home": {
+          "loadMs": 1412,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "search": {
+          "loadMs": 859,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "layers": {
+          "loadMs": 816,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "directions": {
+          "loadMs": 1200,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "places": {
+          "loadMs": 974,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "3d": {
+          "loadMs": 1058,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "settings": {
+          "loadMs": 1077,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "navigation": {
+          "loadMs": 982,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        }
+      },
+      "layoutIssues": [
+        {
+          "view": "layers",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Map Preferences",
+              "left": 337,
+              "right": 466
+            },
+            {
+              "label": "Navigation",
+              "left": 472,
+              "right": 561
+            },
+            {
+              "label": "Location",
+              "left": 567,
+              "right": 644
+            },
+            {
+              "label": "Performance",
+              "left": 650,
+              "right": 753
+            },
+            {
+              "label": "Notifications",
+              "left": 759,
+              "right": 862
+            },
+            {
+              "label": "Privacy",
+              "left": 868,
+              "right": 937
+            },
+            {
+              "label": "Connected Accounts",
+              "left": 943,
+              "right": 1097
+            },
+            {
+              "label": "About",
+              "left": 1103,
+              "right": 1163
+            }
+          ]
+        },
+        {
+          "view": "places",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Bank",
+              "left": 384,
+              "right": 429
+            },
+            {
+              "label": "Commercial",
+              "left": 433,
+              "right": 514
+            },
+            {
+              "label": "Covered Walkway",
+              "left": 518,
+              "right": 632
+            },
+            {
+              "label": "Department Building",
+              "left": 636,
+              "right": 763
+            },
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            }
+          ]
+        },
+        {
+          "view": "3d",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Bank",
+              "left": 384,
+              "right": 429
+            },
+            {
+              "label": "Commercial",
+              "left": 433,
+              "right": 514
+            },
+            {
+              "label": "Covered Walkway",
+              "left": 518,
+              "right": 632
+            },
+            {
+              "label": "Department Building",
+              "left": 636,
+              "right": 763
+            },
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            }
+          ]
+        },
+        {
+          "view": "settings",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Bank",
+              "left": 384,
+              "right": 429
+            },
+            {
+              "label": "Commercial",
+              "left": 433,
+              "right": 514
+            },
+            {
+              "label": "Covered Walkway",
+              "left": 518,
+              "right": 632
+            },
+            {
+              "label": "Department Building",
+              "left": 636,
+              "right": 763
+            },
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            }
+          ]
+        },
+        {
+          "view": "navigation",
+          "issue": "offscreen-controls",
+          "items": [
+            {
+              "label": "Bank",
+              "left": 384,
+              "right": 429
+            },
+            {
+              "label": "Commercial",
+              "left": 433,
+              "right": 514
+            },
+            {
+              "label": "Covered Walkway",
+              "left": 518,
+              "right": 632
+            },
+            {
+              "label": "Department Building",
+              "left": 636,
+              "right": 763
+            },
+            {
+              "label": "Facility",
+              "left": 767,
+              "right": 823
+            },
+            {
+              "label": "Faculty",
+              "left": 827,
+              "right": 884
+            },
+            {
+              "label": "Gate",
+              "left": 888,
+              "right": 931
+            },
+            {
+              "label": "Grounds",
+              "left": 935,
+              "right": 999
+            },
+            {
+              "label": "Health",
+              "left": 1003,
+              "right": 1056
+            },
+            {
+              "label": "Hostel",
+              "left": 1060,
+              "right": 1112
+            },
+            {
+              "label": "Laboratory",
+              "left": 1116,
+              "right": 1192
+            },
+            {
+              "label": "Lecture Hall",
+              "left": 1196,
+              "right": 1277
+            },
+            {
+              "label": "Library",
+              "left": 1281,
+              "right": 1337
+            },
+            {
+              "label": "Parking",
+              "left": 1341,
+              "right": 1399
+            },
+            {
+              "label": "Recreation",
+              "left": 1403,
+              "right": 1479
+            }
+          ]
+        }
+      ],
+      "controlsClicked": 0,
+      "controlFailures": []
+    },
+    {
+      "viewport": "mobile-landscape",
+      "views": {
+        "home": {
+          "loadMs": 2196,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "search": {
+          "loadMs": 1241,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "layers": {
+          "loadMs": 1051,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "directions": {
+          "loadMs": 1050,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "places": {
+          "loadMs": 862,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "3d": {
+          "loadMs": 1076,
+          "errors": [
+            {
+              "source": "pageerror",
+              "text": "TypeError: Cannot read properties of undefined (reading 'name')"
+            }
+          ],
+          "controls": 0,
+          "clicked": []
+        },
+        "settings": {
+          "loadMs": 1650,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        },
+        "navigation": {
+          "loadMs": 824,
+          "errors": [],
+          "controls": 0,
+          "clicked": []
+        }
+      },
+      "layoutIssues": [],
+      "controlsClicked": 0,
+      "controlFailures": []
+    }
+  ],
+  "memory": {
+    "before": {
+      "heap": 39600000,
+      "nodes": 2089
+    },
+    "after": {
+      "heap": 39600000,
+      "nodes": 2714
+    },
+    "cycles": 40
+  },
+  "findings": [
+    {
+      "kind": "view-crash",
+      "viewport": "desktop",
+      "view": "home",
+      "error": "Error: page.waitForTimeout: Page crashed",
+      "at": "2026-12-21T19:03:59.674Z"
+    },
+    {
+      "kind": "view-crash",
+      "viewport": "desktop",
+      "view": "layers",
+      "error": "Error: page.waitForTimeout: Page crashed",
+      "at": "2026-12-21T19:05:35.613Z"
+    },
+    {
+      "kind": "view-crash",
+      "viewport": "desktop",
+      "view": "directions",
+      "error": "Error: page.waitForTimeout: Page crashed",
+      "at": "2026-12-21T19:07:30.091Z"
+    },
+    {
+      "kind": "view-crash",
+      "viewport": "desktop",
+      "view": "places",
+      "error": "Error: page.waitForTimeout: Page crashed",
+      "at": "2026-12-21T19:10:00.440Z"
+    },
+    {
+      "kind": "view-crash",
+      "viewport": "desktop",
+      "view": "3d",
+      "error": "Error: page.waitForTimeout: Page crashed",
+      "at": "2026-12-21T19:11:55.906Z"
+    },
+    {
+      "kind": "view-crash",
+      "viewport": "desktop",
+      "view": "settings",
+      "error": "Error: page.waitForTimeout: Page crashed",
+      "at": "2026-12-21T19:13:05.297Z"
+    }
+  ],
+  "finishedAt": "2026-12-21T19:18:07.454Z"
+}

@@ -305,13 +305,39 @@ pub async fn delete_feature(
     if let Err(r) = require_permission(&user, "mapstudio.access") {
         return r;
     }
-    match sqlx::query("DELETE FROM features WHERE id = $1").bind(&id).execute(&pool).await {
+    // place_profiles / building_models have no FK to features, so deleting
+    // only the feature row would orphan the profile (and, through it, media,
+    // ratings, reviews and suggested edits). Clean up in one transaction;
+    // place_profiles children cascade.
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => {
+            tracing::error!(error = %e, "studio delete: begin failed");
+            return err_response(StatusCode::INTERNAL_SERVER_ERROR, "failed to delete feature");
+        }
+    };
+    let models = sqlx::query("DELETE FROM building_models WHERE feature_id = $1").bind(&id).execute(&mut *tx).await;
+    let profile = sqlx::query("DELETE FROM place_profiles WHERE feature_id = $1").bind(&id).execute(&mut *tx).await;
+    let feature = sqlx::query("DELETE FROM features WHERE id = $1").bind(&id).execute(&mut *tx).await;
+    let outcome = match (models, profile, feature) {
+        (Ok(_), Ok(_), Ok(res)) => Ok(res),
+        (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => Err(e),
+    };
+    match outcome {
         Ok(res) if res.rows_affected() > 0 => {
+            if let Err(e) = tx.commit().await {
+                tracing::error!(error = %e, "studio delete: commit failed");
+                return err_response(StatusCode::INTERNAL_SERVER_ERROR, "failed to delete feature");
+            }
             audit(&pool, user.id, &user.email, "delete", &id).await;
             Json(json!({ "deleted": id })).into_response()
         }
-        Ok(_) => err_response(StatusCode::NOT_FOUND, "feature not found"),
+        Ok(_) => {
+            let _ = tx.rollback().await;
+            err_response(StatusCode::NOT_FOUND, "feature not found")
+        }
         Err(e) => {
+            let _ = tx.rollback().await;
             tracing::error!(error = %e, "studio delete failed");
             err_response(StatusCode::INTERNAL_SERVER_ERROR, "failed to delete feature")
         }
